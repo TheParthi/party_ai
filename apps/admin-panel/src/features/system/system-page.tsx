@@ -3,7 +3,11 @@ import { FactList, PageHeader, Section } from '@/components/ui/page'
 import { LoadingNote, Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
 import { StatusBadge } from '@/components/ui/status-badge'
+import { useSettings } from '@/features/settings/api'
+import { AI_SETTINGS } from './ai-settings'
+import { AiSwitch } from './ai-switch'
 import { useSystemStatus } from './api'
+import { SettingsForm } from './settings-form'
 
 const ENVIRONMENTS: Record<Schema<'Environment'>, string> = {
   development: 'Development',
@@ -15,7 +19,16 @@ export function Component() {
   const { data, error, refetch, isFetching } = useSystemStatus()
   return (
     <>
-      <PageHeader title="System Configuration" description="How this installation is running." />
+      <PageHeader
+        title="System Configuration"
+        description="Turn AI on or off, and set its limits. Changes apply at once to everyone."
+      />
+      {data && (
+        <Section split title="AI requests" description="The quickest way to stop all spending.">
+          <AiSwitch on={data.ai_enabled} />
+        </Section>
+      )}
+      <AiSettings />
       <Section
         split
         title="Installation"
@@ -42,6 +55,28 @@ export function Component() {
       </Section>
     </>
   )
+}
+
+function AiSettings() {
+  const { data, error, refetch, isFetching } = useSettings()
+  if (error && !data) {
+    return (
+      <ErrorState title="The settings could not be loaded" error={error} onRetry={() => void refetch()} retrying={isFetching} />
+    )
+  }
+  return AI_SETTINGS.map((group) => (
+    <Section key={group.title} split title={group.title} description={group.description}>
+      {data ? (
+        <SettingsForm settings={data} fields={group.fields} saveLabel={group.saveLabel} />
+      ) : (
+        <div className="max-w-md space-y-5">
+          <LoadingNote>{`Loading ${group.title.toLowerCase()}`}</LoadingNote>
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+        </div>
+      )}
+    </Section>
+  ))
 }
 
 function Installation({ status }: { status: Schema<'SystemStatus'> }) {

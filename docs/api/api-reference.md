@@ -1,0 +1,138 @@
+# API reference
+
+Base path `/api/v1`. The running backend serves the complete, always current schema at
+[/api/v1/docs](http://localhost:8200/api/v1/docs) and `/api/v1/openapi.json`. This page lists the endpoints
+and the rules that a schema cannot express.
+
+## Conventions
+
+- **Authentication:** `Authorization: Bearer <access token>`.
+- **Access:** *Public*, *User* (anyone signed in), *Admin* (`ADMIN` or `SUPER_ADMIN`), *Super* (`SUPER_ADMIN`).
+- **Money and prices** are decimal strings in JSON, for example `"0.250000"`. **Times** are UTC.
+- **Lists** marked *paged* take `limit` and `offset` and return `items` and `total`.
+- **Unknown fields** are rejected with 422.
+
+### Errors
+
+```json
+{"error": {"code": "not_configured", "message": "Add an API key before enabling this provider.", "details": null, "request_id": "…"}}
+```
+
+| Status | Meaning |
+|---|---|
+| 401 | Not signed in, or the session has ended |
+| 402 | `budget_exhausted` or `request_cost_limit` |
+| 403 | The role is not allowed to do this |
+| 404 | Not found, or it belongs to someone else |
+| 409 | Conflicts with the current state |
+| 422 | Not valid. `details` lists fields and reasons |
+| 429 | Too many requests. See `Retry-After` |
+| 502, 503, 504 | An AI provider failed, is busy or timed out; or AI is turned off (`ai_disabled`) |
+
+## Authentication
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `POST /auth/login` | Public | Returns an access token and sets the `qa_refresh` and `qa_csrf` cookies |
+| `POST /auth/refresh` | Cookie | Send the value of `qa_csrf` as `X-CSRF-Token`. 409 `refresh_in_progress`: another tab just did it, try again |
+| `POST /auth/logout` | Cookie or token | Ends the session |
+| `GET`, `PATCH /auth/me` | User | Own profile; change name and theme |
+| `POST /auth/change-password` | User | Signs out the account's other sessions |
+
+## Answers and conversations
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `POST /answer/text` | User | Complete answer, or events with `"stream": true` |
+| `POST /answer/text/stream` | User | Always events |
+| `GET`, `POST /conversations` | User | Own conversations, *paged*; start an empty one |
+| `GET /conversations/{id}` | User | With messages, *paged*, oldest first |
+| `DELETE /conversations/{id}` | User | Usage records stay, without the link |
+
+```sh
+curl http://localhost:8200/api/v1/answer/text \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"message": "Explain Java dependency injection with an example."}'
+```
+
+```json
+{
+  "request_id": "…", "conversation_id": "…", "message_id": "…",
+  "provider": "Google Gemini", "model": "…", "used_fallback": false, "finish_reason": "stop",
+  "tokens": {"input": 41, "output": 212, "total": 253, "source": "PROVIDER"},
+  "cost": {"amount": "0.012300", "currency": "INR", "status": "CALCULATED"},
+  "latency_ms": 1830,
+  "answer": "…"
+}
+```
+
+Send `conversation_id` with the next message to continue. `cost.amount` is `null` when it cannot be worked out.
+
+Events of a streamed answer:
+
+```
+event: start
+data: {"request_id": "…", "conversation_id": "…", "provider": "…", "model": "…", "used_fallback": false}
+
+event: delta
+data: {"text": "Dependency "}
+
+event: done
+data: {"finish_reason": "stop", "tokens": {…}, "cost": {…}, …}
+```
+
+An `error` event (`code`, `message`, `request_id`, `retryable`) replaces `done` when the answer breaks off.
+Failures before the first text are ordinary HTTP errors.
+
+## Providers and keys
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET /provider-types` | Admin | Integrations this backend has |
+| `GET`, `POST /providers` | Admin | |
+| `GET`, `PATCH /providers/{id}` | Admin | Detail includes earlier keys. The address cannot change while a key is stored |
+| `POST /providers/{id}/test` | Admin | A failed test is still a 200: read `ok` |
+| `POST /providers/{id}/enable`, `/disable` | Admin | Enabling needs a key and a successful test |
+| `GET /providers/{id}/available-models` | Admin | Asked from the provider now |
+| `POST /providers/{id}/credentials` | Admin | Add the first key |
+| `PATCH /providers/{id}/credentials` | Admin | Replace at once; the provider is off until tested |
+| `POST /providers/{id}/credentials/rotate` | Admin | Switch only if the new key works |
+| `DELETE /providers/{id}/credentials` | Admin | Erase the key and turn the provider off |
+
+No response ever contains a key. `masked_hint` has its last four characters.
+
+## Models and routing
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET`, `POST /models` | Admin | New models are off |
+| `PATCH /models/{id}` | Admin | Enabling needs a model the provider has confirmed. `null` clears a limit or price |
+| `POST /models/{id}/validate` | Admin | Asks the provider whether it exists. Uses no tokens |
+| `GET /routing` | Admin | `problem` says why a model is skipped at the moment |
+| `PUT /routing/{task_type}` | Admin | `model_ids` in priority order, up to five |
+
+## Usage, budgets and control
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET /overview` | Admin | Figures for the overview page |
+| `GET /usage` | Admin | *Paged*. Filters: `since`, `until`, `user_id`, `provider_id`, `model_id`, `status`, `task_type` |
+| `GET /usage/summary` | Admin | Totals by provider, model, user and day; same filters |
+| `GET`, `PUT /budgets` | Admin | `PUT` replaces the whole set |
+| `GET`, `PATCH /settings` | Admin | Limits, timeouts, retries, context, safety margin, exchange rate |
+| `POST /system/ai/disable`, `/enable` | Admin | The kill switch |
+| `GET /system/status` | Admin | Database, encryption and AI state |
+| `GET /audit-logs` | Admin | *Paged* |
+
+## Users
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET`, `POST /users` | Admin | *Paged*. Only Super may create administrators |
+| `GET /users/{id}` | Admin | |
+| `POST /users/{id}/activate`, `/deactivate`, `/revoke-sessions` | Admin | Deactivating ends all sessions |
+| `PUT /users/{id}/role` | Super | |
+
+## Public status
+
+`GET /health` (process only) and `GET /api/v1/health` (includes the database), `GET /api/v1/system/version`.

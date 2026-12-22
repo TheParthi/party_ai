@@ -22,6 +22,9 @@ erDiagram
   users ||--o{ budget_reservations : holds
   users ||--o{ budget_limits : "may have own"
   users ||--o{ audit_logs : acts
+  users ||--o{ conversations : owns
+  conversations ||--o{ conversation_messages : contains
+  conversations |o--o{ usage_records : "asked in"
 ```
 
 ## Tables
@@ -39,6 +42,7 @@ erDiagram
 | `usage_records` | One row per AI request, with tokens, cost, budget charge and every provider attempt |
 | `budget_limits` | `GLOBAL`, `USER_DEFAULT` or `USER` scope, daily or monthly |
 | `budget_reservations` | Money held while a request runs |
+| `conversations`, `conversation_messages` | Owned by one user. Messages are numbered within the conversation. Deleting a conversation deletes its messages and keeps the usage records |
 | `feature_flags` | `ai_requests` is the kill switch |
 | `system_settings` | Changed settings only; defaults live in code |
 | `audit_logs` | Append-only, enforced by a trigger |
@@ -54,11 +58,18 @@ erDiagram
   audit records keep their references.
 - User-owned rows carry `user_id`. That column is where organisation scoping would be added.
 
+## Migrations
+
+| Revision | Contents |
+|---|---|
+| `0001` | Identity, providers, models, routing, usage, budgets, flags, settings, audit log and its trigger; seeds the roles, the kill switch, one route per task type and the ₹500 monthly budget |
+| `0002` | Conversations and messages; `usage_records.conversation_id` |
+
 ## Working with migrations
 
 ```sh
 npm run db:migrate
-node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0002 -m "short name"
+node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0003 -m "short name"
 ```
 
 Review generated migrations before committing them: autogenerate does not see triggers or seed data.

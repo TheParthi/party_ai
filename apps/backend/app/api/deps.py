@@ -8,6 +8,7 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.orchestrator import Orchestrator
 from app.core.config import Settings
 from app.core.errors import ForbiddenError, UnauthenticatedError
 from app.core.security import read_access_token
@@ -36,7 +37,13 @@ def get_provider_service(request: Request) -> ProviderService:
     return service
 
 
+def get_orchestrator(request: Request) -> Orchestrator:
+    orchestrator: Orchestrator = request.app.state.orchestrator
+    return orchestrator
+
+
 ProvidersDep = Annotated[ProviderService, Depends(get_provider_service)]
+OrchestratorDep = Annotated[Orchestrator, Depends(get_orchestrator)]
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 SessionsDep = Annotated[SessionFactory, Depends(get_sessions)]
 

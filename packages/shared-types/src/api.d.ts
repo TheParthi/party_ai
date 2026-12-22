@@ -469,6 +469,183 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/routing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Routes */
+        get: operations["list_routes_api_v1_routing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routing/{task_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Route
+         * @description Replace a route. An enabled route must have usable models. Takes effect on the next request.
+         */
+        put: operations["update_route_api_v1_routing__task_type__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Text
+         * @description Answer a message. With `"stream": true` the answer arrives as events, as in `/answer/text/stream`.
+         */
+        post: operations["answer_text_api_v1_answer_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer/text/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stream Text
+         * @description Answer a message piece by piece.
+         *
+         *     A refusal, or a failure before the first piece, is an ordinary HTTP error. Disconnecting stops the
+         *     provider call.
+         */
+        post: operations["stream_text_api_v1_answer_text_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Conversations */
+        get: operations["list_conversations_api_v1_conversations_get"];
+        put?: never;
+        /**
+         * Create
+         * @description Start an empty conversation. Asking a question without one also creates it.
+         */
+        post: operations["create_api_v1_conversations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Conversation */
+        get: operations["get_conversation_api_v1_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Conversation */
+        delete: operations["delete_conversation_api_v1_conversations__conversation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Usage
+         * @description One row per AI request. Records never contain message text.
+         */
+        get: operations["list_usage_api_v1_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usage/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage Summary */
+        get: operations["usage_summary_api_v1_usage_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Budgets */
+        get: operations["get_budgets_api_v1_budgets_get"];
+        /**
+         * Replace Budgets
+         * @description Replace all budgets. New limits apply to the next request.
+         */
+        put: operations["replace_budgets_api_v1_budgets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/overview": {
         parameters: {
             query?: never;
@@ -555,6 +732,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/ai/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable Ai
+         * @description The kill switch. New AI requests are refused at once; answers in progress finish.
+         */
+        post: operations["disable_ai_api_v1_system_ai_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/ai/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable Ai */
+        post: operations["enable_ai_api_v1_system_ai_enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/status": {
         parameters: {
             query?: never;
@@ -579,11 +793,41 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AiSwitch */
+        AiSwitch: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** Answer */
+        Answer: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Conversation Id */
+            conversation_id: string | null;
+            /** Message Id */
+            message_id: string | null;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Used Fallback */
+            used_fallback: boolean;
+            finish_reason: components["schemas"]["FinishReason"];
+            tokens: components["schemas"]["TokenCounts"];
+            cost: components["schemas"]["Cost"];
+            /** Latency Ms */
+            latency_ms: number;
+            /** Answer */
+            answer: string;
+        };
         /**
          * AuditAction
          * @enum {string}
          */
-        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "settings.updated" | "provider.created" | "provider.updated" | "provider.enabled" | "provider.disabled" | "credential.added" | "credential.replaced" | "credential.rotated" | "credential.revoked" | "credential.tested" | "model.created" | "model.updated" | "model.validated";
+        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "settings.updated" | "provider.created" | "provider.updated" | "provider.enabled" | "provider.disabled" | "credential.added" | "credential.replaced" | "credential.rotated" | "credential.revoked" | "credential.tested" | "model.created" | "model.updated" | "model.validated" | "route.updated" | "budget.updated" | "ai.enabled" | "ai.disabled";
         /** AuditEntry */
         AuditEntry: {
             /**
@@ -637,11 +881,62 @@ export interface components {
             /** Already Added */
             already_added: boolean;
         };
+        /** BudgetLimitInput */
+        BudgetLimitInput: {
+            scope: components["schemas"]["BudgetScope"];
+            /** User Id */
+            user_id?: string | null;
+            period: components["schemas"]["BudgetPeriod"];
+            /** Amount */
+            amount: number | string;
+            /**
+             * Warning Threshold Percent
+             * @default 80
+             */
+            warning_threshold_percent: number;
+            /**
+             * Is Enabled
+             * @default true
+             */
+            is_enabled: boolean;
+        };
+        /** BudgetLimitOut */
+        BudgetLimitOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            scope: components["schemas"]["BudgetScope"];
+            /** User Id */
+            user_id: string | null;
+            /** User Email */
+            user_email: string | null;
+            period: components["schemas"]["BudgetPeriod"];
+            /** Amount */
+            amount: number | string;
+            currency: components["schemas"]["Currency"];
+            /** Warning Threshold Percent */
+            warning_threshold_percent: number;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            status: components["schemas"]["BudgetStatus"] | null;
+        };
         /**
          * BudgetPeriod
          * @enum {string}
          */
         BudgetPeriod: "DAILY" | "MONTHLY";
+        /**
+         * BudgetScope
+         * @enum {string}
+         */
+        BudgetScope: "GLOBAL" | "USER_DEFAULT" | "USER";
         /**
          * BudgetState
          * @enum {string}
@@ -670,6 +965,23 @@ export interface components {
              * Format: date-time
              */
             resets_at: string;
+        };
+        /**
+         * BudgetsInput
+         * @description The complete set of budgets. A budget that is left out is removed.
+         */
+        BudgetsInput: {
+            /** Limits */
+            limits: components["schemas"]["BudgetLimitInput"][];
+        };
+        /** BudgetsOut */
+        BudgetsOut: {
+            /** Limits */
+            limits: components["schemas"]["BudgetLimitOut"][];
+            /** Safety Margin Percent */
+            safety_margin_percent: number;
+            /** Unpriced Enabled Models */
+            unpriced_enabled_models: number;
         };
         /**
          * Capability
@@ -706,6 +1018,70 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ConversationCreate */
+        ConversationCreate: {
+            /**
+             * Title
+             * @default New conversation
+             */
+            title: string;
+        };
+        /** ConversationDetail */
+        ConversationDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+            /** Total Messages */
+            total_messages: number;
+        };
+        /** ConversationOut */
+        ConversationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** Cost */
+        Cost: {
+            /** Amount */
+            amount: number | string | null;
+            currency: components["schemas"]["Currency"];
+            status: components["schemas"]["CostStatus"];
+        };
+        /**
+         * CostStatus
+         * @enum {string}
+         */
+        CostStatus: "CALCULATED" | "ESTIMATED" | "UNAVAILABLE" | "NOT_CHARGED";
         /** CredentialInput */
         CredentialInput: {
             /**
@@ -781,6 +1157,11 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
         };
+        /**
+         * FinishReason
+         * @enum {string}
+         */
+        FinishReason: "stop" | "length" | "content_filter" | "other";
         /** Health */
         Health: {
             /**
@@ -819,6 +1200,37 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * MessageAuthor
+         * @enum {string}
+         */
+        MessageAuthor: "USER" | "ASSISTANT";
+        /** MessageOut */
+        MessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sequence */
+            sequence: number;
+            author: components["schemas"]["MessageAuthor"];
+            /** Content */
+            content: string;
+            status: components["schemas"]["MessageStatus"];
+            /** Model Name */
+            model_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * MessageStatus
+         * @enum {string}
+         */
+        MessageStatus: "COMPLETE" | "INCOMPLETE";
         /**
          * ModelAvailability
          * @enum {string}
@@ -1041,6 +1453,28 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** Page[ConversationOut] */
+        Page_ConversationOut_: {
+            /** Items */
+            items: components["schemas"]["ConversationOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** Page[UsageOut] */
+        Page_UsageOut_: {
+            /** Items */
+            items: components["schemas"]["UsageOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** Page[UserOut] */
         Page_UserOut_: {
             /** Items */
@@ -1235,6 +1669,66 @@ export interface components {
             test: components["schemas"]["ConnectionTest"];
             provider: components["schemas"]["ProviderOut"];
         };
+        /** RouteInput */
+        RouteInput: {
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Model Ids */
+            model_ids: string[];
+            /** Timeout Seconds */
+            timeout_seconds?: number | null;
+            /** Max Retries */
+            max_retries?: number | null;
+            /**
+             * Required Capabilities
+             * @default []
+             */
+            required_capabilities: components["schemas"]["Capability"][];
+        };
+        /** RouteOut */
+        RouteOut: {
+            task_type: components["schemas"]["TaskType"];
+            /** Is Available */
+            is_available: boolean;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Timeout Seconds */
+            timeout_seconds: number | null;
+            /** Max Retries */
+            max_retries: number | null;
+            /** Required Capabilities */
+            required_capabilities: components["schemas"]["Capability"][];
+            /** Targets */
+            targets: components["schemas"]["RouteTargetOut"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** RouteTargetOut */
+        RouteTargetOut: {
+            /** Priority */
+            priority: number;
+            /**
+             * Model Id
+             * Format: uuid
+             */
+            model_id: string;
+            /** Model Name */
+            model_name: string;
+            /** Model Identifier */
+            model_identifier: string;
+            /**
+             * Provider Id
+             * Format: uuid
+             */
+            provider_id: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Problem */
+            problem: string | null;
+        };
         /**
          * RuntimeSettings
          * @description Every setting with its default and limits. Only changed values are stored.
@@ -1252,6 +1746,65 @@ export interface components {
              * @default 30
              */
             usage_period_days: number;
+            /**
+             * Requests Per Minute
+             * @default 20
+             */
+            requests_per_minute: number;
+            /**
+             * Max Message Chars
+             * @default 16000
+             */
+            max_message_chars: number;
+            /**
+             * Max Output Tokens
+             * @default 1024
+             */
+            max_output_tokens: number;
+            /**
+             * Max Request Cost
+             * @default 10
+             */
+            max_request_cost: number | string | null;
+            /**
+             * Request Timeout Seconds
+             * @default 60
+             */
+            request_timeout_seconds: number;
+            /**
+             * Max Retries
+             * @default 2
+             */
+            max_retries: number;
+            /**
+             * System Instruction
+             * @default You are QuickAssist AI. Answer clearly and accurately. Say so when you are not sure.
+             */
+            system_instruction: string;
+            /**
+             * Max History Messages
+             * @default 20
+             */
+            max_history_messages: number;
+            /**
+             * Max Context Tokens
+             * @default 8000
+             */
+            max_context_tokens: number;
+            /**
+             * Safety Margin Percent
+             * @default 10
+             */
+            safety_margin_percent: number;
+            /** @default ALLOW */
+            unpriced_policy: components["schemas"]["UnpricedPolicy"];
+            /**
+             * Unpriced Request Charge
+             * @default 2
+             */
+            unpriced_request_charge: number | string;
+            /** Usd To Inr Rate */
+            usd_to_inr_rate?: number | string | null;
         };
         /** SessionOut */
         SessionOut: {
@@ -1301,12 +1854,44 @@ export interface components {
              * @enum {string}
              */
             credential_encryption: "configured" | "missing";
+            /** Ai Enabled */
+            ai_enabled: boolean;
+        };
+        /**
+         * TaskType
+         * @enum {string}
+         */
+        TaskType: "GENERAL_TEXT" | "CODING" | "IMAGE" | "MEETING_STT" | "RESUME";
+        /** TextQuestion */
+        TextQuestion: {
+            /** Message */
+            message: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /**
+             * Stream
+             * @default false
+             */
+            stream: boolean;
         };
         /**
          * Theme
          * @enum {string}
          */
         Theme: "SYSTEM" | "LIGHT" | "DARK";
+        /**
+         * TokenCounts
+         * @description Null when the provider did not report them and they cannot be estimated.
+         */
+        TokenCounts: {
+            /** Input */
+            input: number | null;
+            /** Output */
+            output: number | null;
+            /** Total */
+            total: number | null;
+            source: components["schemas"]["TokenSource"];
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -1320,6 +1905,153 @@ export interface components {
             /** Expires In */
             expires_in: number;
             user: components["schemas"]["UserOut"];
+        };
+        /**
+         * TokenSource
+         * @enum {string}
+         */
+        TokenSource: "PROVIDER" | "ESTIMATED" | "UNAVAILABLE";
+        /**
+         * UnpricedPolicy
+         * @description What to do with a model whose price is not known.
+         * @enum {string}
+         */
+        UnpricedPolicy: "ALLOW" | "BLOCK";
+        /** UsageDay */
+        UsageDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            totals: components["schemas"]["UsageTotals"];
+        };
+        /** UsageGroup */
+        UsageGroup: {
+            /** Id */
+            id: string | null;
+            /** Name */
+            name: string;
+            totals: components["schemas"]["UsageTotals"];
+        };
+        /** UsageOut */
+        UsageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** User Email */
+            user_email: string;
+            /** Provider Id */
+            provider_id: string | null;
+            /** Provider Name */
+            provider_name: string | null;
+            /** Model Id */
+            model_id: string | null;
+            /** Model Name */
+            model_name: string | null;
+            task_type: components["schemas"]["TaskType"];
+            status: components["schemas"]["UsageStatus"];
+            /** Error Category */
+            error_category: string | null;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Total Tokens */
+            total_tokens: number | null;
+            token_source: components["schemas"]["TokenSource"];
+            /** Latency Ms */
+            latency_ms: number;
+            /** Estimated Cost */
+            estimated_cost: number | string | null;
+            cost_status: components["schemas"]["CostStatus"];
+            /** Budget Charge */
+            budget_charge: number | string;
+            currency: components["schemas"]["Currency"];
+            /** Is Streamed */
+            is_streamed: boolean;
+            /** Used Fallback */
+            used_fallback: boolean;
+            /** Attempts */
+            attempts: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * UsageStatus
+         * @enum {string}
+         */
+        UsageStatus: "SUCCESS" | "FAILED" | "CANCELLED" | "REJECTED";
+        /** UsageSummary */
+        UsageSummary: {
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+            /** Timezone */
+            timezone: string;
+            currency: components["schemas"]["Currency"];
+            totals: components["schemas"]["UsageTotals"];
+            /** By Provider */
+            by_provider: components["schemas"]["UsageGroup"][];
+            /** By Model */
+            by_model: components["schemas"]["UsageGroup"][];
+            /** By User */
+            by_user: components["schemas"]["UsageGroup"][];
+            /** By Day */
+            by_day: components["schemas"]["UsageDay"][];
+        };
+        /** UsageTotals */
+        UsageTotals: {
+            /** Requests */
+            requests: number;
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Rejected */
+            rejected: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Total Tokens */
+            total_tokens: number;
+            /** Estimated Cost */
+            estimated_cost: number | string;
+            /** Requests Without Cost */
+            requests_without_cost: number;
+            /** Budget Charge */
+            budget_charge: number | string;
+            /** Fallback Requests */
+            fallback_requests: number;
+            /** Average Latency Ms */
+            average_latency_ms: number | null;
         };
         /** UserCounts */
         UserCounts: {
@@ -2691,6 +3423,525 @@ export interface operations {
             };
         };
     };
+    list_routes_api_v1_routing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_route_api_v1_routing__task_type__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_type: components["schemas"]["TaskType"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_text_api_v1_answer_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stream_text_api_v1_answer_text_stream_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextQuestion"];
+            };
+        };
+        responses: {
+            /** @description Events `start`, `delta` (repeated), then `done` or `error`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example event: start
+                     *     data: {"request_id": "…", "conversation_id": "…", "provider": "…", "model": "…", "used_fallback": false}
+                     *
+                     *     event: delta
+                     *     data: {"text": "Dependency "}
+                     *
+                     *     event: done
+                     *     data: {"finish_reason": "stop", "tokens": {…}, "cost": {…}, …}
+                     */
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_conversations_api_v1_conversations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ConversationOut_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_api_v1_conversations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_conversation_api_v1_conversations__conversation_id__get: {
+        parameters: {
+            query?: {
+                /** @description How many of the newest messages */
+                limit?: number;
+                /** @description How many of the newest messages to skip */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_conversation_api_v1_conversations__conversation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_usage_api_v1_usage_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                /** @description Defaults to the configured period */
+                since?: string | null;
+                until?: string | null;
+                user_id?: string | null;
+                provider_id?: string | null;
+                model_id?: string | null;
+                task_type?: components["schemas"]["TaskType"] | null;
+                status?: components["schemas"]["UsageStatus"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UsageOut_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    usage_summary_api_v1_usage_summary_get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the configured period */
+                since?: string | null;
+                until?: string | null;
+                user_id?: string | null;
+                provider_id?: string | null;
+                model_id?: string | null;
+                task_type?: components["schemas"]["TaskType"] | null;
+                status?: components["schemas"]["UsageStatus"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageSummary"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_budgets_api_v1_budgets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetsOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replace_budgets_api_v1_budgets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetsInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetsOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     overview_api_v1_overview_get: {
         parameters: {
             query?: never;
@@ -2922,6 +4173,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Version"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disable_ai_api_v1_system_ai_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSwitch"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enable_ai_api_v1_system_ai_enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSwitch"];
                 };
             };
             /** @description Client Error */

@@ -10,7 +10,9 @@ import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.ai.orchestrator import Orchestrator
 from app.ai.registry import default_registry
+from app.ai.streaming import wait_for_unfinished_work
 from app.api.v1 import system
 from app.api.v1.router import api_router
 from app.core.config import APP_VERSION, Settings, get_settings
@@ -46,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
         )
         yield
+        await wait_for_unfinished_work()
         await app.state.http.aclose()
         await app.state.engine.dispose()
         logger.info("shutdown")
@@ -73,6 +76,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.providers = ProviderService(
         settings, default_registry(), CredentialCipher.from_settings(settings), app.state.http
     )
+
+    app.state.orchestrator = Orchestrator(app.state.sessions, app.state.providers)
 
     register_error_handlers(app)
     app.include_router(system.root_router)

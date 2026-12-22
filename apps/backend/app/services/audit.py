@@ -37,6 +37,10 @@ class AuditAction(StrEnum):
     MODEL_CREATED = "model.created"
     MODEL_UPDATED = "model.updated"
     MODEL_VALIDATED = "model.validated"
+    ROUTE_UPDATED = "route.updated"
+    BUDGET_UPDATED = "budget.updated"
+    AI_ENABLED = "ai.enabled"
+    AI_DISABLED = "ai.disabled"
 
 
 @dataclass(frozen=True)

@@ -225,3 +225,149 @@ export function model(changes: Partial<Schema<'ModelOut'>> = {}): Schema<'ModelO
     ...changes,
   }
 }
+
+export const settings = (changes: Partial<Schema<'RuntimeSettings'>> = {}): Schema<'RuntimeSettings'> => ({
+  timezone: 'Asia/Kolkata',
+  currency: 'INR',
+  usage_period_days: 30,
+  requests_per_minute: 20,
+  max_message_chars: 16000,
+  max_output_tokens: 1024,
+  max_request_cost: '10.00',
+  request_timeout_seconds: 60,
+  max_retries: 2,
+  system_instruction: 'Be helpful.',
+  max_history_messages: 20,
+  max_context_tokens: 8000,
+  safety_margin_percent: 10,
+  unpriced_policy: 'ALLOW',
+  unpriced_request_charge: '2.00',
+  usd_to_inr_rate: null,
+  ...changes,
+})
+
+export const systemStatus = (changes: Partial<Schema<'SystemStatus'>> = {}): Schema<'SystemStatus'> => ({
+  environment: 'development',
+  version: '0.4.0',
+  database: 'ok',
+  schema_revision: '0002',
+  credential_encryption: 'configured',
+  ai_enabled: true,
+  ...changes,
+})
+
+export const route = (changes: Partial<Schema<'RouteOut'>> = {}): Schema<'RouteOut'> => ({
+  task_type: 'GENERAL_TEXT',
+  is_available: true,
+  is_enabled: true,
+  timeout_seconds: null,
+  max_retries: null,
+  required_capabilities: [],
+  targets: [routeTarget()],
+  updated_at: '2026-12-20T06:00:00Z',
+  ...changes,
+})
+
+export const routeTarget = (changes: Partial<Schema<'RouteTargetOut'>> = {}): Schema<'RouteTargetOut'> => ({
+  priority: 1,
+  model_id: 'model-1',
+  model_name: 'Gemini Flash',
+  model_identifier: 'gemini-flash',
+  provider_id: 'provider-1',
+  provider_name: 'Google Gemini',
+  problem: null,
+  ...changes,
+})
+
+export function budget(changes: Partial<Schema<'BudgetLimitOut'>> = {}): Schema<'BudgetLimitOut'> {
+  return {
+    id: 'budget-1',
+    scope: 'GLOBAL',
+    user_id: null,
+    user_email: null,
+    period: 'MONTHLY',
+    amount: '500.000000',
+    currency: 'INR',
+    warning_threshold_percent: 80,
+    is_enabled: true,
+    updated_at: '2026-12-20T06:00:00Z',
+    status: {
+      period: 'MONTHLY',
+      amount: '500.000000',
+      used: '120.50',
+      reserved: '2.40',
+      remaining: '377.10',
+      currency: 'INR',
+      warning_threshold_percent: 80,
+      state: 'OK',
+      resets_at: '2026-12-31T18:30:00Z',
+    },
+    ...changes,
+  }
+}
+
+export const budgets = (...limits: Schema<'BudgetLimitOut'>[]): Schema<'BudgetsOut'> => ({
+  limits,
+  safety_margin_percent: 10,
+  unpriced_enabled_models: 0,
+})
+
+export const usageTotals = (changes: Partial<Schema<'UsageTotals'>> = {}): Schema<'UsageTotals'> => ({
+  requests: 0,
+  succeeded: 0,
+  failed: 0,
+  cancelled: 0,
+  rejected: 0,
+  input_tokens: 0,
+  output_tokens: 0,
+  total_tokens: 0,
+  estimated_cost: '0',
+  requests_without_cost: 0,
+  budget_charge: '0',
+  fallback_requests: 0,
+  average_latency_ms: null,
+  ...changes,
+})
+
+export const usageSummary = (changes: Partial<Schema<'UsageSummary'>> = {}): Schema<'UsageSummary'> => ({
+  since: '2026-12-16T18:30:00Z',
+  until: '2026-12-20T06:00:00Z',
+  timezone: 'Asia/Kolkata',
+  currency: 'INR',
+  totals: usageTotals(),
+  by_provider: [],
+  by_model: [],
+  by_user: [],
+  by_day: [],
+  ...changes,
+})
+
+export function usageRecord(changes: Partial<Schema<'UsageOut'>> = {}): Schema<'UsageOut'> {
+  return {
+    id: 'usage-1',
+    request_id: 'request-1',
+    created_at: '2026-12-20T05:00:00Z',
+    user_id: 'user-1',
+    user_email: 'asha@example.com',
+    provider_id: 'provider-1',
+    provider_name: 'Google Gemini',
+    model_id: 'model-1',
+    model_name: 'Gemini Flash',
+    task_type: 'GENERAL_TEXT',
+    status: 'SUCCESS',
+    error_category: null,
+    input_tokens: 40,
+    output_tokens: 210,
+    total_tokens: 250,
+    token_source: 'PROVIDER',
+    latency_ms: 830,
+    estimated_cost: '0.007480',
+    cost_status: 'ESTIMATED',
+    budget_charge: '0.008228',
+    currency: 'INR',
+    is_streamed: false,
+    used_fallback: false,
+    attempts: [{ provider: 'Google Gemini', model: 'gemini-flash', error: null, latency_ms: 800 }],
+    ...changes,
+  }
+}

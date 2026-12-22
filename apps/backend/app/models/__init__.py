@@ -1,3 +1,4 @@
+from app.models.conversations import Conversation, ConversationMessage
 from app.models.identity import RefreshToken, Role, User, UserRole, UserSession
 from app.models.providers import AiModel, ModelRoute, ModelRouteTarget, Provider, ProviderCredential
 from app.models.system import AuditLog, FeatureFlag, RateLimitCounter, SystemSetting
@@ -8,6 +9,8 @@ __all__ = [
     "AuditLog",
     "BudgetLimit",
     "BudgetReservation",
+    "Conversation",
+    "ConversationMessage",
     "FeatureFlag",
     "ModelRoute",
     "ModelRouteTarget",

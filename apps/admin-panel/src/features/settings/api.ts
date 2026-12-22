@@ -18,7 +18,7 @@ export function useSaveSettings() {
     onSuccess: (saved) => {
       client.setQueryData(['settings'], saved)
       // The timezone decides which month the overview counts.
-      return Promise.all(['overview', 'audit-logs'].map((key) => client.invalidateQueries({ queryKey: [key] })))
+      return Promise.all(['overview', 'budgets', 'audit-logs'].map((key) => client.invalidateQueries({ queryKey: [key] })))
     },
   })
 }

@@ -29,3 +29,26 @@ encryption key.
 Backend tests use a real PostgreSQL database built from the migrations alone. They drop and recreate
 databases whose names contain `_test`, and never touch the development database. `npm run check` gives
 each test group its own database so that groups can run side by side.
+
+### Tests against a real provider
+
+The ordinary suite never contacts a provider. `tests/live` runs the complete flow against real ones, from
+adding the key to budget reconciliation. It runs only for providers whose variables are set, and spends a
+small amount of real money. Set them for one command; do not write them to a file:
+
+```sh
+LIVE_GEMINI_API_KEY=… LIVE_GEMINI_MODEL=… node infrastructure/scripts/py.mjs -m pytest tests/live -rs
+```
+
+`LIVE_OPENAI_API_KEY` with `LIVE_OPENAI_MODEL`, and `LIVE_COMPATIBLE_API_KEY` with `LIVE_COMPATIBLE_MODEL` and
+`LIVE_COMPATIBLE_URL`, work the same way. In PowerShell use `$env:LIVE_GEMINI_API_KEY = '…'` first.
+
+A free local model also works:
+
+```sh
+docker run --rm -p 127.0.0.1:8290:8080 -v /path/to/models:/models:ro ghcr.io/ggml-org/llama.cpp:server \
+  -m /models/model.gguf --host 0.0.0.0 --alias local-model --api-key any-local-key
+```
+
+To use it in the running application, set `PROVIDER_ALLOW_PRIVATE_URLS=true` in `.env`, restart the backend and add
+an OpenAI-compatible provider with the address `http://127.0.0.1:8290/v1`.

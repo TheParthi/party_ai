@@ -1,0 +1,72 @@
+"""AI answers. Any signed-in user may ask."""
+
+from fastapi import APIRouter
+from starlette.responses import Response
+
+from app.ai.streaming import EventStreamResponse
+from app.ai.types import TextRequest
+from app.api.deps import CurrentPrincipal, DbDep, OrchestratorDep, SessionsDep
+from app.core import rate_limit
+from app.schemas.answers import Answer, TextQuestion
+from app.services.settings import RuntimeSettings
+
+router = APIRouter(prefix="/answer", tags=["answers"])
+
+_STREAM_EXAMPLE = (
+    'event: start\ndata: {"request_id": "…", "conversation_id": "…", "provider": "…", "model": "…", '
+    '"used_fallback": false}\n\nevent: delta\ndata: {"text": "Dependency "}\n\n'
+    'event: done\ndata: {"finish_reason": "stop", "tokens": {…}, "cost": {…}, …}\n\n'
+)
+_STREAM_RESPONSE = {
+    "description": "Events `start`, `delta` (repeated), then `done` or `error`.",
+    "content": {"text/event-stream": {"schema": {"type": "string"}, "example": _STREAM_EXAMPLE}},
+}
+
+
+async def _limit(principal: CurrentPrincipal, db: DbDep, sessions: SessionsDep) -> None:
+    settings = await RuntimeSettings.load(db)
+    await db.commit()  # give the connection back before waiting for the provider
+    await rate_limit.hit(
+        sessions,
+        rate_limit.Limit("ai-user", settings.requests_per_minute, 60),
+        str(principal.user.id),
+        "You are sending messages too quickly. Wait a moment and try again.",
+    )
+
+
+def _request(principal: CurrentPrincipal, body: TextQuestion, streamed: bool) -> TextRequest:
+    return TextRequest(principal.user.id, body.message, body.conversation_id, streamed)
+
+
+@router.post("/text", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
+async def answer_text(
+    body: TextQuestion,
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+) -> Answer | Response:
+    """Answer a message. With `"stream": true` the answer arrives as events, as in `/answer/text/stream`."""
+    await _limit(principal, db, sessions)
+    if body.stream:
+        return EventStreamResponse(*await orchestrator.stream(_request(principal, body, True)))
+    return await orchestrator.answer(_request(principal, body, False))
+
+
+@router.post(
+    "/text/stream", status_code=200, response_class=EventStreamResponse, responses={200: _STREAM_RESPONSE}
+)
+async def stream_text(
+    body: TextQuestion,
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+) -> Response:
+    """Answer a message piece by piece.
+
+    A refusal, or a failure before the first piece, is an ordinary HTTP error. Disconnecting stops the
+    provider call.
+    """
+    await _limit(principal, db, sessions)
+    return EventStreamResponse(*await orchestrator.stream(_request(principal, body, True)))

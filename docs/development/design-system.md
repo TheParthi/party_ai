@@ -65,11 +65,16 @@ frame        sheet (max 1200px, left aligned)
 - Unset numbers are empty fields with a unit. A form shows only the fields that apply.
 - Never invent a figure. Put uncertainty into words next to the number.
 - A button names its action, and the toast repeats it: "Deactivate", then "Deactivated".
+- Settings are saved per group, and only the changed values are sent. The save button is disabled until something changes.
+- After a save that replaces the form, show the toast after `await mutateAsync`; callbacks of `mutate` are dropped
+  when their component is gone.
+- Charts (`features/usage/spending-chart.tsx`): one measure and one axis, the highest value in words, arrow keys to
+  read each bar, and a table with the same numbers.
 - Motion: only answers to an action (dialog, menu, expanding row), 150 ms. Removed under reduced motion.
 
 ## Components
 
-`src/components/ui`: Button, Input (`prefix`, `suffix`), PasswordInput, SearchInput, Textarea, Select, Switch,
+`src/components/ui`: Button, Input (`prefix`, `suffix`), PasswordInput, SearchInput, Textarea, Select, Switch, Checkbox,
 Combobox, RadioCards, Field, FormError, Dialog, ConfirmDialog, DropdownMenu, DataTable, Pagination, StatusBadge,
 Meter, SegmentBar, FactList, PageHeader, Section (`split` for forms and facts), EmptyState, ErrorState, Notice, Skeleton.
 

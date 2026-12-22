@@ -1,5 +1,4 @@
 import type { RouteObject } from 'react-router'
-import { LaterPage } from '@/features/later/later-page'
 import { AppShell } from './app-shell'
 import { RequireAdmin } from './require-admin'
 import { NotFoundPage, RouteError } from './route-error'
@@ -26,24 +25,8 @@ export const routes: RouteObject[] = [
                   { path: 'providers/:providerId', lazy: () => import('@/features/providers/provider-page') },
                   { path: 'keys', lazy: () => import('@/features/keys/keys-page') },
                   { path: 'models', lazy: () => import('@/features/models/models-page') },
-                  {
-                    path: 'routing',
-                    element: (
-                      <LaterPage title="Model Routing">
-                        You will decide which model answers first for each kind of request, and which one takes over
-                        when it fails.
-                      </LaterPage>
-                    ),
-                  },
-                  {
-                    path: 'usage',
-                    element: (
-                      <LaterPage title="Usage & Billing">
-                        You will see requests, tokens and estimated cost by day, model and user, and set the spending
-                        limits.
-                      </LaterPage>
-                    ),
-                  },
+                  { path: 'routing', lazy: () => import('@/features/routing/routing-page') },
+                  { path: 'usage', lazy: () => import('@/features/usage/usage-page') },
                   { path: 'users', lazy: () => import('@/features/users/users-page') },
                   { path: 'users/:userId', lazy: () => import('@/features/users/user-page') },
                   { path: 'system', lazy: () => import('@/features/system/system-page') },

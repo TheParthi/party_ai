@@ -6,11 +6,12 @@ import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import asyncpg
 import httpx
 import pytest
+import respx
 from alembic.config import Config
 from dotenv import dotenv_values
 from fastapi import FastAPI
@@ -27,6 +28,9 @@ from app.main import create_app
 from app.models import User
 from app.models.enums import RoleName
 from app.services.users import set_role
+
+if TYPE_CHECKING:
+    from tests.integration.ai_support import Platform
 
 BACKEND = Path(__file__).resolve().parents[1]
 ROOT = BACKEND.parents[1]
@@ -218,3 +222,15 @@ async def admin(app: FastAPI, make_user: MakeUser) -> AsyncIterator[httpx.AsyncC
 async def user(app: FastAPI, make_user: MakeUser) -> AsyncIterator[httpx.AsyncClient]:
     async with signed_in(app, make_user, "user@example.com", RoleName.USER) as http:
         yield http
+
+
+@pytest.fixture
+async def platform(app: FastAPI, sessions: SessionFactory) -> AsyncIterator["Platform"]:
+    """Two configured providers whose HTTP answers the test scripts. Retries do not wait."""
+    from tests.integration.ai_support import Platform
+
+    with respx.mock(assert_all_called=False) as mock, pytest.MonkeyPatch.context() as patch:
+        patch.setattr("app.ai.retry.RetryManager.base_delay", 0.0)
+        result = Platform(app, sessions, mock)
+        await result.configure()
+        yield result

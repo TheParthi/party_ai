@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.api.deps import AdminPrincipal, DbDep, SettingsDep
 from app.core.config import APP_VERSION, Environment
 from app.db.session import database_is_available
+from app.services import flags
 
 root_router = APIRouter(tags=["system"])
 router = APIRouter(tags=["system"])
@@ -31,12 +32,17 @@ class Version(BaseModel):
     api_version: str = "v1"
 
 
+class AiSwitch(BaseModel):
+    enabled: bool
+
+
 class SystemStatus(BaseModel):
     environment: Environment
     version: str = APP_VERSION
     database: Literal["ok"] = "ok"
     schema_revision: str
     credential_encryption: Literal["configured", "missing"]
+    ai_enabled: bool
 
 
 def get_engine(request: Request) -> AsyncEngine:
@@ -63,6 +69,22 @@ async def version() -> Version:
     return Version()
 
 
+async def _switch_ai(principal: AdminPrincipal, db: DbDep, enabled: bool) -> AiSwitch:
+    await flags.set_ai_enabled(db, principal.actor, principal.user.id, enabled)
+    return AiSwitch(enabled=enabled)
+
+
+@router.post("/system/ai/disable")
+async def disable_ai(principal: AdminPrincipal, db: DbDep) -> AiSwitch:
+    """The kill switch. New AI requests are refused at once; answers in progress finish."""
+    return await _switch_ai(principal, db, False)
+
+
+@router.post("/system/ai/enable")
+async def enable_ai(principal: AdminPrincipal, db: DbDep) -> AiSwitch:
+    return await _switch_ai(principal, db, True)
+
+
 @router.get("/system/status")
 async def status(_: AdminPrincipal, db: DbDep, settings: SettingsDep) -> SystemStatus:
     """Administrators only: it describes the deployment."""
@@ -72,4 +94,5 @@ async def status(_: AdminPrincipal, db: DbDep, settings: SettingsDep) -> SystemS
         environment=settings.environment,
         schema_revision=str(revision),
         credential_encryption="configured" if has_key else "missing",
+        ai_enabled=await flags.ai_is_enabled(db),
     )

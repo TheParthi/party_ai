@@ -1,6 +1,7 @@
 """Settings an administrator can change while the system runs."""
 
 import uuid
+from decimal import Decimal
 from typing import Any, Self
 from zoneinfo import available_timezones
 
@@ -10,7 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import SystemSetting
-from app.models.enums import Currency
+from app.models.enums import Currency, UnpricedPolicy
 from app.services.audit import Actor, AuditAction, record
 
 
@@ -24,6 +25,37 @@ class RuntimeSettings(BaseModel):
     currency: Currency = Currency.INR
     usage_period_days: int = Field(default=30, ge=1, le=366)
     """How many days the usage page shows when it opens."""
+
+    # Limits on one request
+    requests_per_minute: int = Field(default=20, ge=1, le=600)
+    """Per user."""
+    max_message_chars: int = Field(default=16_000, ge=100, le=50_000)
+    max_output_tokens: int = Field(default=1_024, ge=16, le=65_536)
+    max_request_cost: Decimal | None = Field(default=Decimal(10), gt=0, le=100_000, decimal_places=2)
+    """INR. Requests that could cost more are refused. Null means no limit per request."""
+
+    # Calling providers
+    request_timeout_seconds: int = Field(default=60, ge=1, le=300)
+    max_retries: int = Field(default=2, ge=0, le=5)
+    """Extra tries of the same model after a temporary error."""
+
+    # What is sent
+    system_instruction: str = Field(
+        default="You are QuickAssist AI. Answer clearly and accurately. Say so when you are not sure.",
+        max_length=4_000,
+    )
+    max_history_messages: int = Field(default=20, ge=0, le=200)
+    max_context_tokens: int = Field(default=8_000, ge=500, le=1_000_000)
+    """Estimated tokens of instruction, history and message together."""
+
+    # Cost estimation
+    safety_margin_percent: int = Field(default=10, ge=0, le=100)
+    """Added to every cost before it counts against a budget."""
+    unpriced_policy: UnpricedPolicy = UnpricedPolicy.ALLOW
+    unpriced_request_charge: Decimal = Field(default=Decimal(2), gt=0, le=10_000, decimal_places=2)
+    """INR counted against the budget for a request whose cost is unknown. A caution, not a price."""
+    usd_to_inr_rate: Decimal | None = Field(default=None, gt=0, le=1_000, decimal_places=4)
+    """Needed to turn USD prices into INR. Until it is set, USD prices count as unknown."""
 
     @field_validator("timezone")
     @classmethod

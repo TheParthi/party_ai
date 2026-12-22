@@ -1,0 +1,125 @@
+import type { ReactNode } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Controller, useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { Button } from '@/components/ui/button'
+import { Field, FormError } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Select, type SelectOption } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { useSaveSettings, type RuntimeSettings } from '@/features/settings/api'
+import { showServerErrors } from '@/lib/forms'
+import { formatNumber } from '@/lib/format'
+
+type Key = keyof RuntimeSettings
+type Common = { name: Key; label: string; hint?: ReactNode }
+
+/** One setting. The limits are the same as in the backend, which checks them again. */
+export type SettingField =
+  | (Common & {
+      kind: 'number'
+      min: number
+      max: number
+      /** Digits allowed after the point. */
+      decimals?: number
+      /** Empty means "none" and is saved as null. */
+      optional?: boolean
+      prefix?: string
+      suffix?: string
+      placeholder?: string
+    })
+  | (Common & { kind: 'text'; max: number })
+  | (Common & { kind: 'choice'; options: SelectOption[] })
+
+type Values = Record<string, string>
+
+function rule(field: SettingField) {
+  if (field.kind === 'text') return z.string().trim().max(field.max, `Use at most ${formatNumber(field.max)} characters.`)
+  if (field.kind === 'choice') return z.string().min(1)
+  const { min, max, decimals = 0, optional } = field
+  const pattern = decimals ? new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`) : /^\d+$/
+  const range = `${decimals ? 'Enter a number' : 'Enter a whole number'} from ${formatNumber(min)} to ${formatNumber(max)}.`
+  return z
+    .string()
+    .trim()
+    .refine(
+      (value) => (value === '' ? optional === true : pattern.test(value) && Number(value) >= min && Number(value) <= max),
+      range,
+    )
+}
+
+function toText(settings: RuntimeSettings, field: SettingField) {
+  const value = settings[field.name]
+  if (value === null || value === undefined) return ''
+  return field.kind === 'number' ? String(Number(value)) : String(value)
+}
+
+function toValue(field: SettingField, text: string) {
+  if (field.kind !== 'number') return text
+  if (text === '') return null
+  return field.decimals ? text : Number(text)
+}
+
+type Props = { settings: RuntimeSettings; fields: SettingField[]; saveLabel: string }
+
+/** Edits a group of system settings and sends only those that changed. */
+export function SettingsForm({ settings, fields, saveLabel }: Props) {
+  const save = useSaveSettings()
+  const read = (from: RuntimeSettings): Values => Object.fromEntries(fields.map((field) => [field.name, toText(from, field)]))
+  const form = useForm<Values>({
+    resolver: zodResolver(z.object(Object.fromEntries(fields.map((field) => [field.name, rule(field)])))),
+    defaultValues: read(settings),
+  })
+  const { errors, isDirty, isSubmitting, dirtyFields } = form.formState
+
+  const submit = form.handleSubmit(async (values) => {
+    const changes = fields
+      .filter((field) => dirtyFields[field.name])
+      .map((field) => [field.name, toValue(field, values[field.name] ?? '')])
+    try {
+      const saved = await save.mutateAsync(Object.fromEntries(changes) as Partial<RuntimeSettings>)
+      form.reset(read(saved))
+      toast.success('Saved. It applies to the next request.')
+    } catch (error) {
+      showServerErrors(form, error)
+    }
+  })
+
+  return (
+    <form onSubmit={submit} noValidate className="max-w-md space-y-5">
+      {fields.map((field) => (
+        <Field key={field.name} label={field.label} hint={field.hint} error={errors[field.name]?.message}>
+          {(control) =>
+            field.kind === 'text' ? (
+              <Textarea {...control} {...form.register(field.name)} rows={4} />
+            ) : field.kind === 'choice' ? (
+              <Controller
+                control={form.control}
+                name={field.name}
+                render={({ field: { value, onChange, onBlur } }) => (
+                  <Select {...control} value={value ?? ''} onValueChange={onChange} onBlur={onBlur} options={field.options} />
+                )}
+              />
+            ) : (
+              <Input
+                {...control}
+                {...form.register(field.name)}
+                inputMode={field.decimals ? 'decimal' : 'numeric'}
+                prefix={field.prefix}
+                suffix={field.suffix}
+                placeholder={field.placeholder}
+                autoComplete="off"
+                className="max-w-56"
+              />
+            )
+          }
+        </Field>
+      ))}
+      <FormError message={errors.root?.message} />
+      <Button type="submit" variant="secondary" pending={isSubmitting} disabled={!isDirty}>
+        {saveLabel}
+      </Button>
+    </form>
+  )
+}

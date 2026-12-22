@@ -119,6 +119,26 @@ class ReservationStatus(StrEnum):
     COMMITTED = "COMMITTED"
     RELEASED = "RELEASED"
     EXPIRED = "EXPIRED"
+    """Never settled, because the server stopped. The money may be spent, so it still counts."""
+
+
+class MessageAuthor(StrEnum):
+    USER = "USER"
+    ASSISTANT = "ASSISTANT"
+
+
+class MessageStatus(StrEnum):
+    COMPLETE = "COMPLETE"
+    INCOMPLETE = "INCOMPLETE"
+    """The answer was cut short, usually because the caller disconnected."""
+
+
+class UnpricedPolicy(StrEnum):
+    """What to do with a model whose price is not known."""
+
+    ALLOW = "ALLOW"
+    """Serve it, and count a fixed allowance per request against the budget."""
+    BLOCK = "BLOCK"
 
 
 class AuditOutcome(StrEnum):

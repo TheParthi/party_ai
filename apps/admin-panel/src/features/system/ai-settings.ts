@@ -1,0 +1,132 @@
+import type { SettingField } from './settings-form'
+
+type Group = { title: string; description: string; saveLabel: string; fields: SettingField[] }
+
+export const AI_SETTINGS: Group[] = [
+  {
+    title: 'Request limits',
+    description: 'What one person and one question may use. Monthly and daily budgets are under Usage & Billing.',
+    saveLabel: 'Save request limits',
+    fields: [
+      { kind: 'number', name: 'requests_per_minute', label: 'Questions a minute', hint: 'For each user.', min: 1, max: 600 },
+      {
+        kind: 'number',
+        name: 'max_request_cost',
+        label: 'Most that one question may cost',
+        hint: 'A question that could cost more is refused. Empty means no limit.',
+        min: 0.01,
+        max: 100_000,
+        decimals: 2,
+        optional: true,
+        prefix: '₹',
+        placeholder: 'No limit',
+      },
+      { kind: 'number', name: 'max_message_chars', label: 'Longest question', min: 100, max: 50_000, suffix: 'characters' },
+      {
+        kind: 'number',
+        name: 'max_output_tokens',
+        label: 'Longest answer',
+        hint: 'About 4 characters of English are one token. A longer answer costs more.',
+        min: 16,
+        max: 65_536,
+        suffix: 'tokens',
+      },
+    ],
+  },
+  {
+    title: 'Provider calls',
+    description: 'Each route can have its own values under Model Routing.',
+    saveLabel: 'Save provider calls',
+    fields: [
+      {
+        kind: 'number',
+        name: 'request_timeout_seconds',
+        label: 'Wait at most',
+        hint: 'Then the next model of the route is tried.',
+        min: 1,
+        max: 300,
+        suffix: 'seconds',
+      },
+      {
+        kind: 'number',
+        name: 'max_retries',
+        label: 'Extra tries',
+        hint: 'Of the same model, after a temporary error.',
+        min: 0,
+        max: 5,
+      },
+    ],
+  },
+  {
+    title: 'What the model is given',
+    description: 'Sent along with every question. More of it means better memory and higher cost.',
+    saveLabel: 'Save instructions',
+    fields: [
+      { kind: 'text', name: 'system_instruction', label: 'Instruction', hint: 'Tells the model how to behave.', max: 4_000 },
+      {
+        kind: 'number',
+        name: 'max_history_messages',
+        label: 'Earlier messages',
+        hint: 'How many of the same conversation are sent again. 0 means the model remembers nothing.',
+        min: 0,
+        max: 200,
+      },
+      {
+        kind: 'number',
+        name: 'max_context_tokens',
+        label: 'Largest input',
+        hint: 'Instruction, earlier messages and question together. The oldest messages are left out first.',
+        min: 500,
+        max: 1_000_000,
+        suffix: 'tokens',
+      },
+    ],
+  },
+  {
+    title: 'Cost estimates',
+    description: 'How costs are worked out and how careful the budget is.',
+    saveLabel: 'Save cost estimates',
+    fields: [
+      {
+        kind: 'number',
+        name: 'usd_to_inr_rate',
+        label: 'Rupees for one US dollar',
+        hint: 'Not updated automatically. Without it, prices in dollars count as unknown.',
+        min: 0.0001,
+        max: 1_000,
+        decimals: 4,
+        optional: true,
+        prefix: '₹',
+        placeholder: 'Not set',
+      },
+      {
+        kind: 'number',
+        name: 'safety_margin_percent',
+        label: 'Safety margin',
+        hint: 'Added to every cost before it counts against a budget.',
+        min: 0,
+        max: 100,
+        suffix: '%',
+      },
+      {
+        kind: 'choice',
+        name: 'unpriced_policy',
+        label: 'Models without a known price',
+        options: [
+          { value: 'ALLOW', label: 'Use them', description: 'A fixed allowance counts against the budget.' },
+          { value: 'BLOCK', label: 'Do not use them', description: 'Requests skip these models.' },
+        ],
+      },
+      {
+        kind: 'number',
+        name: 'unpriced_request_charge',
+        label: 'Allowance for an unknown cost',
+        hint: 'Counted for each question to such a model. It is a precaution, not a price.',
+        min: 0.01,
+        max: 10_000,
+        decimals: 2,
+        prefix: '₹',
+      },
+    ],
+  },
+]

@@ -24,6 +24,10 @@ export const ACTION_LABELS: Record<string, string> = {
   'model.created': 'Added model',
   'model.updated': 'Changed model',
   'model.validated': 'Checked model with provider',
+  'route.updated': 'Changed model route',
+  'budget.updated': 'Changed budgets',
+  'ai.enabled': 'Turned AI on',
+  'ai.disabled': 'Turned AI off',
 }
 
 export function actionLabel(action: string, outcome: 'SUCCESS' | 'FAILURE' = 'SUCCESS') {
@@ -56,8 +60,12 @@ const describeChange = (value: Record<string, unknown>) => `${show(value.from)} 
 function show(value: unknown): string {
   if (value === null || value === undefined || value === '') return 'nothing'
   if (typeof value === 'boolean') return value ? 'yes' : 'no'
-  if (Array.isArray(value)) return value.map(show).join(', ')
-  if (typeof value === 'object') return JSON.stringify(value)
+  if (Array.isArray(value)) return value.length ? value.map(show).join('; ') : 'nothing'
+  if (typeof value === 'object') {
+    return Object.entries(value)
+      .map(([key, part]) => `${humanize(key)}: ${show(part)}`)
+      .join(', ')
+  }
   const text = String(value)
   return /^[A-Z]+(_[A-Z]+)+$|^[a-z]+(_[a-z]+)+$|^(USER|ADMIN)$/.test(text) ? humanize(text) : text
 }

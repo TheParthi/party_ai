@@ -1,0 +1,76 @@
+"""Failures of an AI request, worded for the person who made it.
+
+Ordinary users learn what to do next, not which provider failed or why. Administrators find the
+category in the usage record.
+"""
+
+from app.ai.adapters.base import ProviderError
+from app.core.errors import AppError
+from app.models.enums import ErrorCategory
+
+
+class RejectedError(AppError):
+    """Refused by our own rules before any provider was called."""
+
+
+class AiDisabledError(RejectedError):
+    status_code = 503
+    code = "ai_disabled"
+
+    def __init__(self) -> None:
+        super().__init__("AI requests are turned off by an administrator.")
+
+
+class NoModelAvailableError(RejectedError):
+    status_code = 503
+    code = "no_model_available"
+
+    def __init__(self) -> None:
+        super().__init__("No AI model is available for this request. Ask an administrator to check it.")
+
+
+class MessageTooLongError(RejectedError):
+    status_code = 422
+    code = "message_too_long"
+
+    def __init__(self, message: str = "The message is too long for the available model.") -> None:
+        super().__init__(message)
+
+
+class BudgetExceededError(RejectedError):
+    status_code = 402
+    code = "budget_exhausted"
+
+
+class UnpricedModelError(RejectedError):
+    status_code = 503
+    code = "price_unknown"
+
+    def __init__(self) -> None:
+        super().__init__("The model's price is not configured. Ask an administrator to set it.")
+
+
+class GenerationFailedError(AppError):
+    """Every permitted attempt failed."""
+
+    def __init__(self, cause: ProviderError) -> None:
+        status, code, message = _PUBLIC.get(cause.category, _UNAVAILABLE)
+        super().__init__(message, code=code, status_code=status)
+        self.category = cause.category
+
+
+_UNAVAILABLE = (502, "ai_unavailable", "The AI service could not answer. Try again in a moment.")
+_BUSY = (503, "ai_busy", "The AI service is busy. Try again in a moment.")
+_PUBLIC = {
+    ErrorCategory.TIMEOUT: (504, "ai_timeout", "The AI service took too long to answer. Try again."),
+    ErrorCategory.RATE_LIMITED: _BUSY,
+    ErrorCategory.PROVIDER_UNAVAILABLE: _BUSY,
+    ErrorCategory.CONTENT_BLOCKED: (
+        422,
+        "content_blocked",
+        "The AI service declined to answer this message. Rephrase it and try again.",
+    ),
+    ErrorCategory.INVALID_REQUEST: (422, "request_refused", "The AI service could not accept this message."),
+}
+
+RETRYABLE_CODES = {"ai_unavailable", "ai_busy", "ai_timeout"}

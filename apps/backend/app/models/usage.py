@@ -44,6 +44,7 @@ class UsageRecord(UuidMixin, CreatedMixin, Base):
         Index("ix_usage_records_user_id_created_at", "user_id", "created_at"),
         Index("ix_usage_records_provider_id_created_at", "provider_id", "created_at"),
         Index("ix_usage_records_model_id_created_at", "model_id", "created_at"),
+        Index("ix_usage_records_conversation_id", "conversation_id"),
         CheckConstraint("budget_charge >= 0 AND estimated_cost >= 0", name="amounts_not_negative"),
     )
 
@@ -51,6 +52,9 @@ class UsageRecord(UuidMixin, CreatedMixin, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     provider_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("providers.id", ondelete="RESTRICT"))
     model_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ai_models.id", ondelete="RESTRICT"))
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL")
+    )
     task_type: Mapped[TaskType] = enum_column(TaskType)
     status: Mapped[UsageStatus] = enum_column(UsageStatus)
     error_category: Mapped[str | None] = mapped_column(String(40))

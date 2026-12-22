@@ -1,33 +1,85 @@
 # QuickAssist AI
 
-An AI assistant platform. This repository currently contains the backend AI platform and the admin
-panel. The Chrome extension and the local companion service are planned and have no code yet.
+QuickAssist AI answers text questions with AI models from providers you choose. This repository holds the
+backend and the admin panel, where administrators:
 
-## Quick start
+- add AI providers and their keys, which are encrypted and never shown again
+- choose which model answers and which ones take over when it fails
+- limit spending for everybody, for each user and for one request, or turn AI off at once
+- see what was used and what it cost, manage users, and read the audit log
 
-Requirements: Node.js 22+, Python 3.12, Docker Desktop, Git.
+There is no app for end users yet: questions reach the backend through its API. The Chrome extension and the
+local companion are reserved folders without code.
+
+## How it fits together
+
+| Folder | Content |
+|---|---|
+| `apps/backend` | FastAPI, SQLAlchemy, PostgreSQL. Sign-in, administration, AI orchestration |
+| `apps/admin-panel` | React, TypeScript, Vite, Tailwind |
+| `packages/shared-types` | TypeScript types generated from the backend's API |
+| `packages/shared-config` | Shared TypeScript configuration |
+| `infrastructure` | Dockerfiles and the scripts behind the `npm run` commands |
+| `docs` | See below |
+
+Browsers talk only to the backend, and only the backend talks to AI providers.
+
+## Install and start
+
+You need Node.js 22 or later, Python 3.12, Docker with Compose, and Git.
 
 ```sh
-npm run setup           # install packages, create .env with random secrets, create the Python environment
-npm run db:up           # start PostgreSQL
-npm run db:migrate      # create the tables
+npm run setup           # packages, .env with random secrets, Python environment
+npm run db:up           # PostgreSQL in Docker
+npm run db:migrate      # tables
 npm run admin:create -- --email you@example.com --name "Your Name"   # asks for a password
-npm run dev:backend     # http://localhost:8200, API docs at /api/v1/docs
-npm run dev:admin       # http://localhost:5180 (second terminal)
+npm run dev:backend     # http://localhost:8200, API reference at /api/v1/docs
+npm run dev:admin       # http://localhost:5180, in a second terminal
 ```
+
+Or run everything in containers after `npm run setup` (create the first administrator with `npm run admin:create`):
+
+```sh
+docker compose --profile full up -d --build    # http://localhost:5180
+```
+
+`.env` holds the configuration. `npm run setup` creates it once and never overwrites it;
+[.env.example](.env.example) explains every value. **Back up `CREDENTIAL_ENCRYPTION_KEYS`:** without it, stored
+provider keys cannot be read.
+
+## Get the first answer
+
+1. **AI Providers:** add Gemini, OpenAI or a compatible server, enter its key, test it and turn it on.
+2. **AI Models:** add a model with its current price and turn it on.
+3. **Model Routing:** choose the model that answers first, turn on "Answer text questions" and save.
+4. Send a question with an access token from `POST /api/v1/auth/login`:
+
+```sh
+curl http://localhost:8200/api/v1/answer/text \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"message": "What is a database?"}'
+```
+
+The limit starts at ₹500 a month for everybody. Change it under Usage & Billing, and set a limit at the
+provider as well.
 
 ## Checks
 
 ```sh
-npm run check           # every check below, independent ones side by side
-npm run lint
-npm run typecheck
-npm run test
-npm run build
+npm run check           # everything: tests, lint, types, build, secret scan
+npm run check backend   # or: admin
+npm run test            # also: lint, typecheck, build
 ```
+
+Backend tests need PostgreSQL (`npm run db:up`) and use their own databases. No test contacts an AI provider,
+except the [optional live tests](docs/development/local-development.md#tests-against-a-real-provider).
 
 ## Documentation
 
-- [System architecture](docs/architecture/system-architecture.md)
-- [Database schema](docs/architecture/database-schema.md)
-- [Local development](docs/development/local-development.md)
+| Topic | Documents |
+|---|---|
+| Architecture | [System](docs/architecture/system-architecture.md), [database](docs/architecture/database-schema.md), [AI orchestration](docs/architecture/ai-orchestration.md) |
+| Security | [Design and limitations](docs/security/security-design.md), [provider keys](docs/security/provider-credential-management.md) |
+| API | [Reference](docs/api/api-reference.md) |
+| Development | [Local development](docs/development/local-development.md), [troubleshooting](docs/development/troubleshooting.md), [design system](docs/development/design-system.md) |
+| Status | [Phase completion report](docs/PHASE_COMPLETION_REPORT.md) |

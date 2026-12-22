@@ -49,3 +49,10 @@ async def test_cors_allows_only_configured_origins(client: httpx.AsyncClient) ->
     refused = await client.get("/health", headers={"Origin": "https://evil.example"})
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:5180"
     assert "access-control-allow-origin" not in refused.headers
+
+
+async def test_api_schema_covers_every_route(client: httpx.AsyncClient) -> None:
+    schema = (await client.get("/api/v1/openapi.json")).json()
+    stream = schema["paths"]["/api/v1/answer/text/stream"]["post"]["responses"]["200"]["content"]
+    assert "text/event-stream" in stream
+    assert (await client.get("/api/v1/docs")).status_code == 200

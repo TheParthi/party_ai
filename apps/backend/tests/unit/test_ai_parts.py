@@ -1,0 +1,197 @@
+import dataclasses
+import uuid
+from decimal import Decimal
+from typing import Any
+
+import pytest
+
+from app.ai.adapters.base import ChatMessage, MessageRole, ProviderError, TokenUsage
+from app.ai.budget import applicable_limits
+from app.ai.context import build_prompt, estimate_tokens
+from app.ai.errors import UnpricedModelError
+from app.ai.pricing import CostEstimator
+from app.ai.retry import RetryManager
+from app.ai.types import Prices, Target
+from app.ai.usage import CostLedger
+from app.models import BudgetLimit, ProviderCredential
+from app.models.enums import (
+    BudgetPeriod,
+    BudgetScope,
+    CostStatus,
+    Currency,
+    ErrorCategory,
+    TokenSource,
+    UnpricedPolicy,
+)
+from app.services.settings import RuntimeSettings
+
+INR = Prices(Decimal(100), Decimal(300), Currency.INR, verified=True)
+USD = dataclasses.replace(INR, input=Decimal("0.1"), output=Decimal("0.4"), currency=Currency.USD)
+MILLION = TokenUsage(1_000_000, 1_000_000)
+
+
+def target(**values: Any) -> Target:
+    base = Target(
+        priority=1,
+        model_id=uuid.uuid4(),
+        model_identifier="m",
+        model_name="M",
+        provider_id=uuid.uuid4(),
+        provider_name="P",
+        provider_type="openai",
+        base_url=None,
+        credential=ProviderCredential(),
+        capabilities=frozenset(),
+        context_window=None,
+        max_output_tokens=None,
+        prices=INR,
+    )
+    return dataclasses.replace(base, **values)
+
+
+# --- Pricing ---------------------------------------------------------------------------------
+
+
+def test_cost_follows_the_configured_prices() -> None:
+    costs = CostEstimator(RuntimeSettings(safety_margin_percent=10))
+    assert costs.cost(INR, MILLION) == 400
+    assert costs.cost(INR, TokenUsage(1234, 567)) == Decimal("0.293500")
+    assert costs.cost(INR, TokenUsage(1, 0)) == Decimal("0.0001")
+    assert costs.budget_charge(INR, MILLION) == 440
+    free = dataclasses.replace(INR, input=Decimal(0), output=Decimal(0))
+    assert costs.cost(free, MILLION) == 0  # a price of zero was entered, so it is a known price
+
+
+def test_usd_needs_an_exchange_rate() -> None:
+    assert CostEstimator(RuntimeSettings()).cost(USD, MILLION) is None
+    assert CostEstimator(RuntimeSettings(usd_to_inr_rate=Decimal(90))).cost(USD, MILLION) == 45
+
+
+def test_unknown_price_is_never_free() -> None:
+    costs = CostEstimator(RuntimeSettings(unpriced_request_charge=Decimal(3)))
+    assert costs.cost(None, MILLION) is None
+    assert costs.budget_charge(None, MILLION) == costs.worst_case(None, MILLION) == 3
+    blocked = CostEstimator(RuntimeSettings(unpriced_policy=UnpricedPolicy.BLOCK))
+    with pytest.raises(UnpricedModelError):
+        blocked.worst_case(None, MILLION)
+    with pytest.raises(UnpricedModelError):
+        blocked.worst_case(USD, MILLION)
+
+
+def test_ledger_says_how_sure_it_is() -> None:
+    costs = CostEstimator(RuntimeSettings(safety_margin_percent=0))
+    assert (CostLedger().status, CostLedger().cost) == (CostStatus.NOT_CHARGED, 0)
+
+    exact = CostLedger()
+    exact.add_usage(costs, target(), MILLION, TokenSource.PROVIDER)
+    assert (exact.status, exact.cost, exact.charge) == (CostStatus.CALCULATED, 400, 400)
+
+    guessed = CostLedger()
+    guessed.add_usage(costs, target(), MILLION, TokenSource.ESTIMATED)
+    unverified = CostLedger()
+    unverified.add_usage(
+        costs, target(prices=dataclasses.replace(INR, verified=False)), MILLION, TokenSource.PROVIDER
+    )
+    assert guessed.status is unverified.status is CostStatus.ESTIMATED
+
+    unknown = CostLedger()
+    unknown.add_usage(costs, target(prices=None), MILLION, TokenSource.PROVIDER)
+    assert (unknown.status, unknown.cost, unknown.charge) == (CostStatus.UNAVAILABLE, None, 2)
+
+    after_timeout = CostLedger()
+    after_timeout.add_unknown(Decimal(7))
+    after_timeout.add_usage(costs, target(), MILLION, TokenSource.PROVIDER)
+    assert (after_timeout.status, after_timeout.cost, after_timeout.charge) == (
+        CostStatus.ESTIMATED,
+        400,
+        407,
+    )
+
+
+# --- Context ---------------------------------------------------------------------------------
+
+
+def exchange(*texts: str) -> list[ChatMessage]:
+    roles = (MessageRole.USER, MessageRole.ASSISTANT)
+    return [ChatMessage(roles[i % 2], text) for i, text in enumerate(texts)]
+
+
+def test_token_estimate_is_cautious() -> None:
+    assert estimate_tokens("The quick brown fox jumps over the lazy dog.") >= 10
+    assert estimate_tokens("வணக்கம்") >= 7
+    assert estimate_tokens("") == 0
+
+
+def test_newest_history_is_kept_and_starts_with_the_user() -> None:
+    settings = RuntimeSettings(system_instruction="", max_context_tokens=500, max_history_messages=10)
+    history = exchange("q1 " * 400, "a1 " * 400, "q2", "a2")
+    prompt = build_prompt(target(), settings, history, "q3")
+    assert prompt is not None
+    assert [m.content for m in prompt.request.messages] == ["q2", "a2", "q3"]
+    assert prompt.input_tokens <= 500
+    assert prompt.request.system_instruction is None
+
+
+def test_history_limit_never_opens_with_an_answer() -> None:
+    settings = RuntimeSettings(max_history_messages=3)
+    prompt = build_prompt(target(), settings, exchange("q1", "a1", "q2", "a2"), "q3")
+    assert prompt is not None
+    assert [m.content for m in prompt.request.messages] == ["q2", "a2", "q3"]
+    none = build_prompt(target(), RuntimeSettings(max_history_messages=0), exchange("q1", "a1"), "q2")
+    assert none is not None and [m.content for m in none.request.messages] == ["q2"]
+
+
+def test_model_limits_apply() -> None:
+    settings = RuntimeSettings(max_output_tokens=1000, system_instruction="")
+    small = build_prompt(target(context_window=600, max_output_tokens=200), settings, [], "x" * 900)
+    assert small is not None and small.request.max_output_tokens == 200
+    assert build_prompt(target(context_window=600, max_output_tokens=200), settings, [], "x" * 1500) is None
+
+
+# --- Retry -----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("category", list(ErrorCategory))
+def test_only_temporary_errors_are_retried(category: ErrorCategory) -> None:
+    temporary = {ErrorCategory.NETWORK, ErrorCategory.PROVIDER_UNAVAILABLE, ErrorCategory.RATE_LIMITED}
+    delay = RetryManager(max_retries=2).delay_before_retry(ProviderError(category), 0)
+    assert (delay is not None) == (category in temporary)
+
+
+def test_retries_are_limited_and_respect_the_provider() -> None:
+    manager = RetryManager(max_retries=2)
+    busy = ProviderError(ErrorCategory.PROVIDER_UNAVAILABLE)
+    delays = [manager.delay_before_retry(busy, done) for done in range(3)]
+    assert delays[0] is not None and 0.25 <= delays[0] <= 0.5
+    assert delays[1] is not None and 0.5 <= delays[1] <= 1
+    assert delays[2] is None
+    assert manager.delay_before_retry(ProviderError(ErrorCategory.RATE_LIMITED, retry_after=3), 0) == 3
+    assert manager.delay_before_retry(ProviderError(ErrorCategory.RATE_LIMITED, retry_after=60), 0) is None
+    maybe_paid = ProviderError(ErrorCategory.NETWORK, may_be_billed=True)
+    assert manager.delay_before_retry(maybe_paid, 0) is None
+
+
+def test_fallback_rules() -> None:
+    refused = {c for c in ErrorCategory if not RetryManager.may_fall_back(ProviderError(c))}
+    assert refused == {ErrorCategory.INVALID_REQUEST, ErrorCategory.CONTENT_BLOCKED}
+
+
+# --- Budgets ---------------------------------------------------------------------------------
+
+
+def test_a_personal_budget_replaces_the_default_for_its_period() -> None:
+    def limit(scope: BudgetScope, period: BudgetPeriod, enabled: bool = True) -> BudgetLimit:
+        return BudgetLimit(scope=scope, period=period, is_enabled=enabled)
+
+    everyone = limit(BudgetScope.GLOBAL, BudgetPeriod.MONTHLY)
+    default_day = limit(BudgetScope.USER_DEFAULT, BudgetPeriod.DAILY)
+    default_month = limit(BudgetScope.USER_DEFAULT, BudgetPeriod.MONTHLY)
+    own_day = limit(BudgetScope.USER, BudgetPeriod.DAILY)
+    assert applicable_limits([everyone, default_day, default_month, own_day]) == [
+        everyone,
+        default_month,
+        own_day,
+    ]
+    # Turning a personal budget off lifts the default for that user, on purpose.
+    own_day.is_enabled = False
+    assert applicable_limits([default_day, own_day]) == []
