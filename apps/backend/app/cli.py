@@ -1,13 +1,18 @@
 """Operator commands: ``python -m app.cli <command>``."""
 
 import argparse
+import asyncio
+import getpass
 import json
+import os
 import sys
 from pathlib import Path
 
-from pydantic import SecretStr, ValidationError
+from pydantic import BaseModel, SecretStr, ValidationError
 
 from app.core.config import Environment, Settings, get_settings
+from app.core.errors import AppError
+from app.schemas.common import Email, Name, NewPassword
 
 
 def serve(args: argparse.Namespace) -> None:
@@ -38,6 +43,35 @@ def openapi(args: argparse.Namespace) -> None:
     Path(args.output).write_text(json.dumps(create_app(settings).openapi(), indent=2), encoding="utf-8")
 
 
+class NewAdmin(BaseModel):
+    email: Email
+    full_name: Name
+    password: NewPassword
+
+
+def create_admin(args: argparse.Namespace) -> None:
+    """Create a super administrator. The password is never taken from the command line."""
+    password = os.environ.get("QA_ADMIN_PASSWORD")
+    if password is None:
+        password = getpass.getpass("Password (at least 12 characters): ")
+        if getpass.getpass("Repeat the password: ") != password:
+            sys.exit("The passwords do not match.")
+    admin = NewAdmin(email=args.email, full_name=args.name, password=password)
+
+    async def run() -> None:
+        from app.db.session import create_engine, create_session_factory
+        from app.models.enums import RoleName
+        from app.services.users import create_user
+
+        engine = create_engine(get_settings())
+        async with create_session_factory(engine).begin() as session:
+            await create_user(session, **admin.model_dump(), role=RoleName.SUPER_ADMIN)
+        await engine.dispose()
+
+    asyncio.run(run())
+    print(f"Created super administrator {admin.email}.")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(required=True)
@@ -47,6 +81,11 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("--port", type=int)
     command.add_argument("--reload", action="store_true")
     command.set_defaults(run=serve)
+
+    command = commands.add_parser("create-admin", help="create a super administrator")
+    command.add_argument("--email", required=True)
+    command.add_argument("--name", required=True)
+    command.set_defaults(run=create_admin)
 
     command = commands.add_parser("openapi", help="write the OpenAPI schema to a file")
     command.add_argument("output")
@@ -59,11 +98,13 @@ def main() -> None:
     try:
         args.run(args)
     except ValidationError as exc:
-        print("Configuration is not valid:", file=sys.stderr)
+        print("Some values are not valid:", file=sys.stderr)
         for error in exc.errors():
             name = ".".join(str(part) for part in error["loc"]).upper() or "SETTINGS"
             print(f"  {name}: {error['msg']}", file=sys.stderr)
         sys.exit(2)
+    except AppError as exc:
+        sys.exit(exc.message)
 
 
 if __name__ == "__main__":

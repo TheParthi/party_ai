@@ -3,8 +3,10 @@
 import asyncio
 import base64
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 import asyncpg
 import httpx
@@ -13,11 +15,17 @@ from alembic.config import Config
 from dotenv import dotenv_values
 from fastapi import FastAPI
 from pydantic import SecretStr
-from sqlalchemy import make_url
+from sqlalchemy import make_url, text
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from alembic import command
 from app.core.config import Environment, Settings
+from app.db.base import Base
+from app.db.session import SessionFactory
 from app.main import create_app
+from app.models import User
+from app.models.enums import RoleName
+from app.services.users import create_user
 
 BACKEND = Path(__file__).resolve().parents[1]
 ROOT = BACKEND.parents[1]
@@ -84,15 +92,106 @@ def make_settings(url: str = DATABASE_URL, **overrides: object) -> Settings:
     return Settings(_env_file=None, **{**values, **overrides})  # type: ignore[arg-type]
 
 
+PASSWORD = "correct horse battery"
+
+_KEEP = {"alembic_version", "roles"}
+
+
+async def _reset(connection: AsyncConnection) -> None:
+    """Return to the state the migrations leave behind.
+
+    Deleting a handful of rows is far quicker than truncating, which rewrites every table on disk. The
+    replica role skips foreign keys and the append-only trigger, for this one connection only.
+    """
+    await connection.execute(text("SET LOCAL session_replication_role = replica"))
+    await connection.execute(text("SET LOCAL synchronous_commit = off"))
+    for table in Base.metadata.tables.keys() - _KEEP:
+        await connection.execute(text(f"DELETE FROM {table}"))  # noqa: S608
+    for seed in (
+        "INSERT INTO feature_flags (id, key, description, is_enabled)"
+        " VALUES (gen_random_uuid(), 'ai_requests', 'Master switch for every AI request', true)",
+        "INSERT INTO model_routes (id, task_type) SELECT gen_random_uuid(),"
+        " unnest(ARRAY['GENERAL_TEXT','CODING','IMAGE','MEETING_STT','RESUME'])",
+        "INSERT INTO budget_limits (id, scope, period, amount)"
+        " VALUES (gen_random_uuid(), 'GLOBAL', 'MONTHLY', 500)",
+    ):
+        await connection.execute(text(seed))
+
+
 @pytest.fixture
 async def app(migrated_database: str) -> AsyncIterator[FastAPI]:
+    """The application on an empty database, holding only what the migrations seed."""
     application = create_app(make_settings())
+    async with application.state.engine.begin() as connection:
+        await _reset(connection)
     async with application.router.lifespan_context(application):
         yield application
 
 
 @pytest.fixture
+def sessions(app: FastAPI) -> SessionFactory:
+    factory: SessionFactory = app.state.sessions
+    return factory
+
+
+@asynccontextmanager
+async def http_client(app: FastAPI, **kwargs: Any) -> AsyncIterator[httpx.AsyncClient]:
+    transport = httpx.ASGITransport(app=app, client=(kwargs.pop("ip", "127.0.0.1"), 50000))
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver", **kwargs) as http:
+        yield http
+
+
+@pytest.fixture
 async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
-    transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as http:
+    async with http_client(app) as http:
+        yield http
+
+
+MakeUser = Callable[..., Awaitable[User]]
+
+
+@pytest.fixture
+def make_user(sessions: SessionFactory) -> MakeUser:
+    async def make(email: str, role: RoleName = RoleName.USER) -> User:
+        async with sessions.begin() as session:
+            return await create_user(
+                session, email=email, full_name=email.split("@")[0].title(), password=PASSWORD, role=role
+            )
+
+    return make
+
+
+async def sign_in(http: httpx.AsyncClient, email: str, password: str = PASSWORD) -> dict[str, Any]:
+    response = await http.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()
+    http.headers["Authorization"] = f"Bearer {body['access_token']}"
+    return body
+
+
+@asynccontextmanager
+async def signed_in(
+    app: FastAPI, make_user: MakeUser, email: str, role: RoleName
+) -> AsyncIterator[httpx.AsyncClient]:
+    await make_user(email, role)
+    async with http_client(app) as http:
+        await sign_in(http, email)
+        yield http
+
+
+@pytest.fixture
+async def super_admin(app: FastAPI, make_user: MakeUser) -> AsyncIterator[httpx.AsyncClient]:
+    async with signed_in(app, make_user, "root@example.com", RoleName.SUPER_ADMIN) as http:
+        yield http
+
+
+@pytest.fixture
+async def admin(app: FastAPI, make_user: MakeUser) -> AsyncIterator[httpx.AsyncClient]:
+    async with signed_in(app, make_user, "admin@example.com", RoleName.ADMIN) as http:
+        yield http
+
+
+@pytest.fixture
+async def user(app: FastAPI, make_user: MakeUser) -> AsyncIterator[httpx.AsyncClient]:
+    async with signed_in(app, make_user, "user@example.com", RoleName.USER) as http:
         yield http

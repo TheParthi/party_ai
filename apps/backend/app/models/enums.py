@@ -1,0 +1,126 @@
+"""Values stored in the database as short strings, guarded by CHECK constraints."""
+
+from enum import StrEnum
+
+
+class RoleName(StrEnum):
+    SUPER_ADMIN = "SUPER_ADMIN"
+    ADMIN = "ADMIN"
+    USER = "USER"
+
+
+class UserStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    DISABLED = "DISABLED"
+
+
+class Theme(StrEnum):
+    SYSTEM = "SYSTEM"
+    LIGHT = "LIGHT"
+    DARK = "DARK"
+
+
+class ConnectionStatus(StrEnum):
+    UNTESTED = "UNTESTED"
+    HEALTHY = "HEALTHY"
+    FAILING = "FAILING"
+
+
+class CredentialStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    REPLACED = "REPLACED"
+    REVOKED = "REVOKED"
+
+
+class ErrorCategory(StrEnum):
+    """Every provider failure is normalized to one of these."""
+
+    INVALID_CREDENTIAL = "INVALID_CREDENTIAL"
+    UNAUTHORIZED = "UNAUTHORIZED"
+    RATE_LIMITED = "RATE_LIMITED"
+    QUOTA_EXHAUSTED = "QUOTA_EXHAUSTED"
+    PROVIDER_UNAVAILABLE = "PROVIDER_UNAVAILABLE"
+    NETWORK = "NETWORK"
+    TIMEOUT = "TIMEOUT"
+    UNSUPPORTED_MODEL = "UNSUPPORTED_MODEL"
+    INVALID_REQUEST = "INVALID_REQUEST"
+    CONTENT_BLOCKED = "CONTENT_BLOCKED"
+    UNKNOWN = "UNKNOWN"
+
+
+class Capability(StrEnum):
+    TEXT_INPUT = "TEXT_INPUT"
+    TEXT_OUTPUT = "TEXT_OUTPUT"
+    IMAGE_INPUT = "IMAGE_INPUT"
+    STREAMING = "STREAMING"
+
+
+class ModelAvailability(StrEnum):
+    UNVALIDATED = "UNVALIDATED"
+    AVAILABLE = "AVAILABLE"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
+class ConfigSource(StrEnum):
+    MANUAL = "MANUAL"
+    PROVIDER_DISCOVERY = "PROVIDER_DISCOVERY"
+
+
+class Currency(StrEnum):
+    INR = "INR"
+    USD = "USD"
+
+
+class TaskType(StrEnum):
+    GENERAL_TEXT = "GENERAL_TEXT"
+    CODING = "CODING"
+    IMAGE = "IMAGE"
+    MEETING_STT = "MEETING_STT"
+    RESUME = "RESUME"
+
+
+class UsageStatus(StrEnum):
+    SUCCESS = "SUCCESS"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+    REJECTED = "REJECTED"
+
+
+class TokenSource(StrEnum):
+    PROVIDER = "PROVIDER"
+    ESTIMATED = "ESTIMATED"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
+class CostStatus(StrEnum):
+    CALCULATED = "CALCULATED"
+    """Provider token counts and verified prices."""
+    ESTIMATED = "ESTIMATED"
+    """Estimated token counts, or prices nobody has marked as verified."""
+    UNAVAILABLE = "UNAVAILABLE"
+    """The provider was reached but the cost cannot be worked out."""
+    NOT_CHARGED = "NOT_CHARGED"
+    """The request never reached a provider, or the provider refused it."""
+
+
+class BudgetScope(StrEnum):
+    GLOBAL = "GLOBAL"
+    USER_DEFAULT = "USER_DEFAULT"
+    USER = "USER"
+
+
+class BudgetPeriod(StrEnum):
+    DAILY = "DAILY"
+    MONTHLY = "MONTHLY"
+
+
+class ReservationStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    COMMITTED = "COMMITTED"
+    RELEASED = "RELEASED"
+    EXPIRED = "EXPIRED"
+
+
+class AuditOutcome(StrEnum):
+    SUCCESS = "SUCCESS"
+    FAILURE = "FAILURE"

@@ -11,6 +11,7 @@ Requirements: Node.js 22+, Python 3.12, Docker Desktop, Git.
 npm run setup           # install packages, create .env with random secrets, create the Python environment
 npm run db:up           # start PostgreSQL
 npm run db:migrate      # create the tables
+npm run admin:create -- --email you@example.com --name "Your Name"   # asks for a password
 npm run dev:backend     # http://localhost:8200, API docs at /api/v1/docs
 npm run dev:admin       # http://localhost:5180 (second terminal)
 ```
@@ -28,4 +29,5 @@ npm run build
 ## Documentation
 
 - [System architecture](docs/architecture/system-architecture.md)
+- [Database schema](docs/architecture/database-schema.md)
 - [Local development](docs/development/local-development.md)

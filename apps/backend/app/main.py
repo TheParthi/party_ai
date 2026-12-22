@@ -1,8 +1,10 @@
 """Application factory."""
 
 import logging
+import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import lru_cache
 
 import httpx
 from fastapi import FastAPI
@@ -17,6 +19,12 @@ from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddlewar
 from app.db.session import create_engine, create_session_factory, database_is_available
 
 logger = logging.getLogger(__name__)
+
+
+@lru_cache
+def tls_context() -> ssl.SSLContext:
+    """Loading the certificate store takes over half a second, so do it once per process."""
+    return httpx.create_ssl_context()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -54,7 +62,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.sessions = create_session_factory(app.state.engine)
     # Redirects are not followed: a redirect could carry the provider key to another host.
     app.state.http = httpx.AsyncClient(
-        follow_redirects=False, limits=httpx.Limits(max_connections=100, max_keepalive_connections=20)
+        verify=tls_context(),
+        follow_redirects=False,
+        limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
     )
 
     register_error_handlers(app)

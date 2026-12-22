@@ -1,0 +1,64 @@
+# Database schema
+
+PostgreSQL 16. The schema is defined by SQLAlchemy models in `apps/backend/app/models` and created only
+by Alembic migrations in `apps/backend/alembic/versions`. A test builds a fresh database from the
+migrations and fails if it differs from the models.
+
+## Entities
+
+```mermaid
+erDiagram
+  users ||--o{ user_roles : has
+  roles ||--o{ user_roles : grants
+  users ||--o{ user_sessions : opens
+  user_sessions ||--o{ refresh_tokens : rotates
+  providers ||--o{ provider_credentials : "sealed key history"
+  providers ||--o{ ai_models : offers
+  model_routes ||--o{ model_route_targets : "ordered by priority"
+  ai_models ||--o{ model_route_targets : "chosen in"
+  users ||--o{ usage_records : makes
+  providers ||--o{ usage_records : serves
+  ai_models ||--o{ usage_records : serves
+  users ||--o{ budget_reservations : holds
+  users ||--o{ budget_limits : "may have own"
+  users ||--o{ audit_logs : acts
+```
+
+## Tables
+
+| Table | Purpose and notable rules |
+|---|---|
+| `users` | Lower-case unique email (checked), Argon2id hash, status, theme |
+| `roles`, `user_roles` | `SUPER_ADMIN`, `ADMIN`, `USER`; seeded by the migration |
+| `user_sessions` | One per sign-in; revoking it ends every token issued from it |
+| `refresh_tokens` | SHA-256 digest only; `used_at` detects reuse |
+| `providers` | Adapter type, optional base URL, enabled state, latest connection test |
+| `provider_credentials` | Envelope-encrypted key. A partial unique index allows one active credential per provider. A check constraint requires sealed data while active and none afterwards |
+| `ai_models` | Capabilities, limits, prices with their verification state, availability |
+| `model_routes`, `model_route_targets` | One route per task type; target priority 1 is the primary model |
+| `usage_records` | One row per AI request, with tokens, cost, budget charge and every provider attempt |
+| `budget_limits` | `GLOBAL`, `USER_DEFAULT` or `USER` scope, daily or monthly |
+| `budget_reservations` | Money held while a request runs |
+| `feature_flags` | `ai_requests` is the kill switch |
+| `system_settings` | Changed settings only; defaults live in code |
+| `audit_logs` | Append-only, enforced by a trigger |
+| `rate_limit_counters` | Fixed-window counters shared by all processes |
+
+## Conventions
+
+- Externally visible identifiers are UUIDs.
+- Timestamps are `timestamptz` in UTC. Every business table has `created_at`; mutable ones have `updated_at`.
+- Enumerations are `varchar` with a check constraint, so a new value is a small migration.
+- Money is `numeric(18,6)`, never floating point.
+- Users, providers and models with history cannot be deleted (`RESTRICT`), only disabled, so usage and
+  audit records keep their references.
+- User-owned rows carry `user_id`. That column is where organisation scoping would be added.
+
+## Working with migrations
+
+```sh
+npm run db:migrate
+node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0002 -m "short name"
+```
+
+Review generated migrations before committing them: autogenerate does not see triggers or seed data.

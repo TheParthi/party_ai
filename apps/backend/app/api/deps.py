@@ -1,0 +1,88 @@
+"""Request dependencies: database, identity and permissions."""
+
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import Annotated
+
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.core.errors import ForbiddenError, UnauthenticatedError
+from app.core.security import read_access_token
+from app.db.session import SessionFactory
+from app.models import User, UserSession
+from app.models.enums import RoleName
+from app.services import auth
+from app.services.audit import Actor
+
+_bearer = HTTPBearer(auto_error=False, description="Access token from POST /auth/login")
+
+
+def get_app_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+def get_sessions(request: Request) -> SessionFactory:
+    sessions: SessionFactory = request.app.state.sessions
+    return sessions
+
+
+SettingsDep = Annotated[Settings, Depends(get_app_settings)]
+SessionsDep = Annotated[SessionFactory, Depends(get_sessions)]
+
+
+async def get_db(sessions: SessionsDep) -> AsyncIterator[AsyncSession]:
+    async with sessions() as session:
+        yield session
+
+
+DbDep = Annotated[AsyncSession, Depends(get_db)]
+
+
+def get_anonymous_actor(request: Request) -> Actor:
+    # client.host already reflects trusted proxy headers when uvicorn is configured for them.
+    return Actor(
+        ip_address=request.client.host[:45] if request.client else None,
+        user_agent=request.headers.get("user-agent", "")[:255] or None,
+    )
+
+
+ActorDep = Annotated[Actor, Depends(get_anonymous_actor)]
+BearerDep = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
+
+
+@dataclass(frozen=True)
+class Principal:
+    user: User
+    session: UserSession
+    actor: Actor
+
+
+async def get_principal(db: DbDep, settings: SettingsDep, actor: ActorDep, bearer: BearerDep) -> Principal:
+    if bearer is None:
+        raise UnauthenticatedError("Sign in to continue.")
+    user, user_session = await auth.authenticate(db, read_access_token(settings, bearer.credentials))
+    return Principal(user, user_session, Actor(user, actor.ip_address, actor.user_agent))
+
+
+CurrentPrincipal = Annotated[Principal, Depends(get_principal)]
+
+
+async def require_admin(principal: CurrentPrincipal) -> Principal:
+    """Roles come from the database on every request, never from the token or the client."""
+    if not principal.user.is_admin:
+        raise ForbiddenError("You need an administrator account to do this.")
+    return principal
+
+
+async def require_super_admin(principal: CurrentPrincipal) -> Principal:
+    if principal.user.role is not RoleName.SUPER_ADMIN:
+        raise ForbiddenError("Only a super administrator can do this.")
+    return principal
+
+
+AdminPrincipal = Annotated[Principal, Depends(require_admin)]
+SuperAdminPrincipal = Annotated[Principal, Depends(require_super_admin)]
