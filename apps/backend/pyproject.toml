@@ -1,0 +1,32 @@
+[project]
+name = "quickassist-backend"
+version = "0.4.0"
+description = "QuickAssist AI backend"
+requires-python = ">=3.12"
+# Exact versions are pinned in requirements.lock and requirements-dev.lock.
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "BLE", "T20", "DTZ"]
+ignore = ["B008", "RUF001", "RUF002", "RUF003", "RUF012", "ASYNC109"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S107", "S311"]
+"app/cli.py" = ["T20"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q --strict-markers"
+markers = ["live: calls a real provider; runs only when its credentials are supplied"]
+filterwarnings = ["error::RuntimeWarning"]

@@ -1,0 +1,56 @@
+# `docker compose up -d postgres`           database only (normal local development)
+# `docker compose --profile full up -d`     database, backend and admin panel in containers
+name: quickassist
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quickassist}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run npm run setup:env first}
+      POSTGRES_DB: ${POSTGRES_DB:-quickassist}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5544}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    mem_limit: 384m
+
+  backend:
+    profiles: [full]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-quickassist}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-quickassist}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8200}:8200"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8200/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    mem_limit: 512m
+
+  admin:
+    profiles: [full]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/admin.Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-5180}:8080"
+    mem_limit: 128m
+
+volumes:
+  pgdata:

@@ -1,0 +1,75 @@
+"""Application factory."""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import httpx
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1 import system
+from app.api.v1.router import api_router
+from app.core.config import APP_VERSION, Settings, get_settings
+from app.core.errors import ErrorResponse, register_error_handlers
+from app.core.logging import configure_logging
+from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
+from app.db.session import create_engine, create_session_factory, database_is_available
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level, settings.log_format)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        available = await database_is_available(app.state.engine)
+        logger.info(
+            "startup",
+            extra={
+                "environment": settings.environment,
+                "version": APP_VERSION,
+                "database_available": available,
+            },
+        )
+        yield
+        await app.state.http.aclose()
+        await app.state.engine.dispose()
+        logger.info("shutdown")
+
+    app = FastAPI(
+        title="QuickAssist AI API",
+        version=APP_VERSION,
+        lifespan=lifespan,
+        openapi_url="/api/v1/openapi.json" if settings.docs_enabled else None,
+        docs_url="/api/v1/docs" if settings.docs_enabled else None,
+        redoc_url=None,
+        responses={"4XX": {"model": ErrorResponse}, "5XX": {"model": ErrorResponse}},
+        separate_input_output_schemas=False,
+    )
+    app.state.settings = settings
+    app.state.engine = create_engine(settings)
+    app.state.sessions = create_session_factory(app.state.engine)
+    # Redirects are not followed: a redirect could carry the provider key to another host.
+    app.state.http = httpx.AsyncClient(
+        follow_redirects=False, limits=httpx.Limits(max_connections=100, max_keepalive_connections=20)
+    )
+
+    register_error_handlers(app)
+    app.include_router(system.root_router)
+    app.include_router(api_router)
+
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_bytes)
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Request-ID"],
+            expose_headers=["X-Request-ID", "Retry-After"],
+        )
+    app.add_middleware(RequestContextMiddleware)
+    return app
