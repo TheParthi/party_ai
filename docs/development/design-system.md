@@ -1,0 +1,84 @@
+# Admin panel design system
+
+Reference for tokens and components. Tokens live in `apps/admin-panel/src/index.css`.
+
+## Direction
+
+- **Product:** the console of one administrator in India who runs an AI service on ₹500 a month. It answers:
+  is it working, what does it cost, who uses it, can I stop it?
+- **Personality:** exact, calm, candid. Not playful, not corporate, not "AI magic".
+- **Concept:** a prepaid balance. The first thing on screen is what is left and until when, drawn as a rail
+  that compares money used with the part of the month already gone.
+- **The one bold thing:** the budget rail and its sentence. Everything else stays quiet. The sign-in page
+  borrows the same marigold as a full panel.
+- **Considered and rejected:** a grid of equal figure cards (any product could have it), a red or orange
+  accent (would compete with warnings), green or blue on black, any purple.
+
+## Colour
+
+Greys are neutral, like the stone grey of a ₹500 note. Marigold means "act here" or "money spent".
+Red, amber and green are only used for state, and always with an icon and words.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `frame` | `#e9e9e8` | `#181818` | Navigation and the area around the work sheet |
+| `sheet` | `#ffffff` | `#212121` | Page ground, dialogs, controls |
+| `sunken` | `#f3f3f2` | `#2b2b2b` | Hover, notes, empty tracks |
+| `ink` / `muted` | `#1c1c1b` / `#5c5c5a` | `#f0f0f0` / `#adadad` | Text |
+| `rule` / `control` | `#dcdcda` / `#858583` | `#383838` / `#7d7d7d` | Dividers / control outlines (3:1 or better) |
+| `signal` / `signal-ink` | `#ffbe1a` / `#1c1c1b` | `#ffc53d` / `#1c1c1b` | Primary button, spent money. Never as text |
+| `success` `warning` `danger` | `#1b6e3c` `#8f4a00` `#b3261e` | `#7cc994` `#f2a45c` `#ff9186` | State, as text or icon |
+| `warning-fill` | `#d96f00` | `#f2a45c` | Warning as an area in a meter or chart |
+
+Marigold on white is below 3:1, so a marigold fill always carries ink: button text, or the needle of a meter.
+
+## Type
+
+Anek Latin (variable, self-hosted), drawn by Ek Type in Mumbai. It has a native ₹ and figures of equal width.
+One family; the display size is set slightly narrow (`font-stretch: 88%`) so an amount and a date fit on a line.
+
+`text-xs` 13, `text-sm` 15 (controls and tables), `text-base` 16, `text-lg` 18 (section titles),
+`text-xl` 22, `text-2xl` 28 (page titles), `text-display` 32 to 52. Weights 400, 500, 600.
+Sentence case everywhere. No monospace except identifiers people copy.
+
+## Layout
+
+```
+frame        sheet (max 1200px, left aligned)
+[Overview ]  Overview                         AI requests are on
+[Providers]  ₹412.30 left until 1 January
+[Keys     ]  [######|.......................today........]
+[...      ]  ----------------------------------------------
+[account  ]  Requests since 1 December    |  Setup
+```
+
+- The current navigation item is a tab of the sheet: same ground, no accent colour.
+- Parts of a page are divided by one rule and space, not by cards. Only dialogs and menus are raised.
+- Below 1024px navigation moves behind a Menu button. Tables hide secondary columns and repeat them under
+  the first cell or in the detail; nothing scrolls sideways at 375px.
+- Radii: 6px controls, 12px dialogs. Shadow only on layers that float.
+
+## Behaviour
+
+- One primary (marigold) button per view. Others are `secondary` or `ghost`.
+- Zero is a state: an empty meter shows a dotted track, and a page with no data says what will fill it.
+- Unset numbers are empty fields with a unit. A form shows only the fields that apply.
+- Never invent a figure. Put uncertainty into words next to the number.
+- A button names its action, and the toast repeats it: "Deactivate", then "Deactivated".
+- Motion: only answers to an action (dialog, menu, expanding row), 150 ms. Removed under reduced motion.
+
+## Components
+
+`src/components/ui`: Button, Input (`prefix`, `suffix`), PasswordInput, SearchInput, Textarea, Select, Switch,
+Combobox, RadioCards, Field, FormError, Dialog, ConfirmDialog, DropdownMenu, DataTable, Pagination, StatusBadge,
+Meter, SegmentBar, FactList, PageHeader, Section (`split` for forms and facts), EmptyState, ErrorState, Notice, Skeleton.
+
+`src/lib`: `api` (requests), `session` (sign-in state), `forms` (server errors to fields), `format`
+(money, numbers, dates), `use-list-params` (filters in the URL).
+
+## References studied
+
+Vercel spend management and Google Cloud spend caps (say plainly what stops at the limit, admit estimates),
+OpenRouter limits (money held for running requests is separate from money spent), a review of eleven usage
+screens at SaaSFrame (remaining amount plus reset date beats a bare percentage), Primer data tables
+(right-align numbers, at most one inline row action). No layouts or assets were taken.

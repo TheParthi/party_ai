@@ -12,7 +12,12 @@ from app.core.config import LogFormat
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
-_STANDARD = set(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {"message", "asctime", "taskName"}
+_STANDARD = set(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {
+    "message",
+    "asctime",
+    "taskName",
+    "color_message",
+}
 _SENSITIVE_KEY = re.compile(
     r"password|secret|api_?key|authorization|cookie|ciphertext|credential_value|(access|refresh|csrf)_?token$",
     re.I,

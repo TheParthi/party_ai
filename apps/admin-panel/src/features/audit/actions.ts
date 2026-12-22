@@ -1,0 +1,51 @@
+import { humanize } from '@/lib/format'
+
+/** How each recorded action reads. Add new actions here; unknown ones fall back to their own name. */
+export const ACTION_LABELS: Record<string, string> = {
+  'auth.login': 'Signed in',
+  'auth.logout': 'Signed out',
+  'auth.refresh_token_reuse': 'Session ended: old sign-in token used again',
+  'auth.password_changed': 'Changed password',
+  'user.created': 'Added user',
+  'user.activated': 'Activated user',
+  'user.deactivated': 'Deactivated user',
+  'user.role_changed': 'Changed role',
+  'user.sessions_revoked': 'Signed user out everywhere',
+  'settings.updated': 'Changed system settings',
+}
+
+export function actionLabel(action: string, outcome: 'SUCCESS' | 'FAILURE' = 'SUCCESS') {
+  if (action === 'auth.login' && outcome === 'FAILURE') return 'Failed to sign in'
+  return ACTION_LABELS[action] ?? humanize(action)
+}
+
+export type Detail = { label: string; value: string }
+
+/** Turn the recorded facts into lines: { changes: { timezone: { from, to } } } becomes "Timezone: A to B". */
+export function describeDetails(details: Record<string, unknown> | null): Detail[] {
+  if (!details) return []
+  // A plain change of one value, such as a role.
+  if (isChange(details)) return [{ label: 'Change', value: describeChange(details) }]
+  return Object.entries(details).flatMap(([key, value]): Detail[] => {
+    if (key === 'changes' && isRecord(value)) return describeDetails(value)
+    if (isRecord(value) && isChange(value)) return [{ label: humanize(key), value: describeChange(value) }]
+    return [{ label: humanize(key), value: show(value) }]
+  })
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isChange = (value: Record<string, unknown>) =>
+  Object.keys(value).length === 2 && 'from' in value && 'to' in value
+
+const describeChange = (value: Record<string, unknown>) => `${show(value.from)} to ${show(value.to)}`
+
+function show(value: unknown): string {
+  if (value === null || value === undefined || value === '') return 'nothing'
+  if (typeof value === 'boolean') return value ? 'yes' : 'no'
+  if (Array.isArray(value)) return value.map(show).join(', ')
+  if (typeof value === 'object') return JSON.stringify(value)
+  const text = String(value)
+  return /^[A-Z]+(_[A-Z]+)+$|^[a-z]+(_[a-z]+)+$|^(USER|ADMIN)$/.test(text) ? humanize(text) : text
+}

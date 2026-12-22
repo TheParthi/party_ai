@@ -9,11 +9,12 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Header, Response
 
 from app.api.deps import ActorDep, BearerDep, CurrentPrincipal, DbDep, SessionsDep, SettingsDep
+from app.core import rate_limit
 from app.core.config import Settings
 from app.core.errors import ForbiddenError, UnauthenticatedError
 from app.core.security import csrf_token_for, csrf_token_matches, read_access_token
-from app.schemas.identity import LoginInput, TokenResponse, UserOut
-from app.services import auth
+from app.schemas.identity import LoginInput, PasswordChange, ProfileUpdate, TokenResponse, UserOut
+from app.services import auth, users
 from app.services.auth import IssuedTokens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -21,6 +22,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 REFRESH_COOKIE = "qa_refresh"
 CSRF_COOKIE = "qa_csrf"
 REFRESH_PATH = "/api/v1/auth"
+PASSWORD_CHANGES = rate_limit.Limit("password-change", 5, 900)
 
 RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE, include_in_schema=False)]
 CsrfHeader = Annotated[
@@ -125,3 +127,31 @@ async def logout(
 @router.get("/me")
 async def me(principal: CurrentPrincipal) -> UserOut:
     return UserOut.model_validate(principal.user)
+
+
+@router.patch("/me")
+async def update_me(body: ProfileUpdate, principal: CurrentPrincipal, db: DbDep) -> UserOut:
+    """Change your own name or theme."""
+    for field, value in body.model_dump(exclude_none=True).items():
+        setattr(principal.user, field, value)
+    await db.commit()
+    await db.refresh(principal.user)
+    return UserOut.model_validate(principal.user)
+
+
+@router.post("/change-password", status_code=204)
+async def change_password(
+    body: PasswordChange, principal: CurrentPrincipal, db: DbDep, sessions: SessionsDep
+) -> None:
+    """Signs out every other session of this account."""
+    await rate_limit.hit(
+        sessions, PASSWORD_CHANGES, str(principal.user.id), "Too many attempts. Try again later."
+    )
+    await users.change_password(
+        db,
+        principal.actor,
+        principal.user,
+        principal.session.id,
+        body.current_password,
+        body.new_password,
+    )

@@ -1,7 +1,7 @@
-// Runs every check. Independent checks run side by side, at most three at a time.
+// Runs every check. Independent checks run side by side, at most four at a time.
 // Backend test groups each get their own database, so they cannot affect one another.
 import { spawn } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -12,14 +12,22 @@ const node = (script, ...args) => ({ command: process.execPath, args: [join(root
 const admin = (script) => ({ command: `npm run --silent ${script} --workspace @quickassist/admin-panel`, args: [], shell: true })
 
 const integration = join(root, 'apps/backend/tests/integration')
-const files = existsSync(integration) ? readdirSync(integration).filter((f) => f.startsWith('test_')).sort() : []
-const group = (index) => files.filter((_, i) => i % 2 === index).map((f) => `tests/integration/${f}`)
+const files = existsSync(integration) ? readdirSync(integration).filter((f) => f.startsWith('test_')) : []
+// Spread the files over four groups, largest first, so the groups take about the same time.
+const groups = Array.from({ length: 4 }, () => ({ size: 0, files: [] }))
+for (const { file, size } of files.map((file) => ({ file, size: statSync(join(integration, file)).size })).sort((a, b) => b.size - a.size)) {
+  const smallest = groups.reduce((a, b) => (b.size < a.size ? b : a))
+  smallest.size += size
+  smallest.files.push(`tests/integration/${file}`)
+}
+const integrationChecks = groups
+  .filter((group) => group.files.length)
+  .map((group, i) => ({ name: `backend: integration tests ${i + 1}`, ...py(['pytest', ...group.files], { QA_TEST_DB_SUFFIX: `_g${i + 1}` }), area: 'backend' }))
 
 const checks = [
   { name: 'secret scan', ...node('check-secrets.mjs') },
   { name: 'backend: unit tests', ...py(['pytest', 'tests/unit'], { QA_TEST_DB_SUFFIX: '_unit' }), area: 'backend' },
-  { name: 'backend: integration tests A', ...py(['pytest', ...group(0)], { QA_TEST_DB_SUFFIX: '_a' }), area: 'backend' },
-  { name: 'backend: integration tests B', ...py(['pytest', ...group(1)], { QA_TEST_DB_SUFFIX: '_b' }), area: 'backend', skip: !group(1).length },
+  ...integrationChecks,
   { name: 'backend: lint', ...py(['ruff', 'check', '.']), area: 'backend' },
   { name: 'backend: format', ...py(['ruff', 'format', '--check', '.']), area: 'backend' },
   { name: 'backend: types', ...py(['mypy', 'app']), area: 'backend' },
@@ -28,7 +36,7 @@ const checks = [
   { name: 'admin: lint', ...admin('lint'), area: 'admin' },
   { name: 'admin: types', ...admin('typecheck'), area: 'admin' },
   { name: 'admin: build', ...admin('build'), area: 'admin' },
-].filter((check) => !check.skip && (!only || check.area === only))
+].filter((check) => (!only || check.area === only))
 
 const failed = []
 function run(check) {
@@ -47,6 +55,6 @@ function run(check) {
   })
 }
 const queue = [...checks]
-await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) await run(queue.shift()) }))
+await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await run(queue.shift()) }))
 for (const { check, output } of failed) console.log(`\n===== ${check.name}\n${output.slice(-6000)}`)
 process.exit(failed.length ? 1 : 0)

@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import StringConstraints
 
 from app.models.enums import RoleName, Theme, UserStatus
-from app.schemas.common import ApiInput, ApiModel, Email
+from app.schemas.common import ApiInput, ApiModel, Email, Name, NewPassword
 
 
 class UserOut(ApiModel):
@@ -29,3 +29,41 @@ class TokenResponse(ApiModel):
     token_type: Literal["bearer"] = "bearer"  # noqa: S105
     expires_in: int
     user: UserOut
+
+
+class SessionOut(ApiModel):
+    id: uuid.UUID
+    ip_address: str | None
+    user_agent: str | None
+    created_at: datetime
+    last_seen_at: datetime
+    expires_at: datetime
+
+
+class UserDetail(UserOut):
+    active_sessions: list[SessionOut]
+
+
+class UserCreate(ApiInput):
+    email: Email
+    full_name: Name
+    password: NewPassword
+    role: RoleName = RoleName.USER
+
+
+class RoleInput(ApiInput):
+    role: RoleName
+
+
+class RevokedSessions(ApiModel):
+    revoked: int
+
+
+class ProfileUpdate(ApiInput):
+    full_name: Name | None = None
+    theme: Theme | None = None
+
+
+class PasswordChange(ApiInput):
+    current_password: Annotated[str, StringConstraints(min_length=1, max_length=128, strip_whitespace=False)]
+    new_password: NewPassword

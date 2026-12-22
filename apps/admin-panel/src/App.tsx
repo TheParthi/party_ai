@@ -1,28 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createBrowserRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { Toaster } from 'sonner'
+import { routes } from './app/routes'
+import { queryClient } from './lib/query-client'
 
-type Connection = 'checking' | 'connected' | 'no-database' | 'unreachable'
-
-const message: Record<Connection, string> = {
-  checking: 'Checking the backend…',
-  connected: 'The backend and database are running.',
-  'no-database': 'The backend is running, but the database is not available.',
-  unreachable: 'The backend is not reachable. Start it with npm run dev:backend.',
-}
-
-export function App() {
-  const [connection, setConnection] = useState<Connection>('checking')
-  useEffect(() => {
-    fetch('/api/v1/health')
-      .then(async (response) => {
-        const body = (await response.json()) as { database?: string }
-        setConnection(body.database === 'ok' ? 'connected' : body.database ? 'no-database' : 'unreachable')
-      })
-      .catch(() => setConnection('unreachable'))
-  }, [])
+export function App({ createRouter = createBrowserRouter }: { createRouter?: typeof createBrowserRouter }) {
+  const [router] = useState(() => createRouter(routes))
   return (
-    <main className="grid min-h-dvh place-content-center gap-2 p-6">
-      <h1 className="text-2xl font-semibold">QuickAssist AI</h1>
-      <p role="status">{message[connection]}</p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          unstyled: true,
+          classNames: {
+            toast:
+              'flex w-full items-center gap-2.5 rounded-control bg-ink px-4 py-3 font-sans text-sm text-sheet shadow-float',
+          },
+        }}
+      />
+    </QueryClientProvider>
   )
 }

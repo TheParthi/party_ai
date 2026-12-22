@@ -18,6 +18,13 @@ class AuditAction(StrEnum):
     LOGIN = "auth.login"
     LOGOUT = "auth.logout"
     REFRESH_REUSE = "auth.refresh_token_reuse"
+    PASSWORD_CHANGED = "auth.password_changed"
+    USER_CREATED = "user.created"
+    USER_ACTIVATED = "user.activated"
+    USER_DEACTIVATED = "user.deactivated"
+    USER_ROLE_CHANGED = "user.role_changed"
+    USER_SESSIONS_REVOKED = "user.sessions_revoked"
+    SETTINGS_UPDATED = "settings.updated"
 
 
 @dataclass(frozen=True)

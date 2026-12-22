@@ -16,6 +16,9 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     maxWorkers: 2,
+    // Files share one jsdom per worker, which halves the run. src/test/setup.ts resets the shared state.
+    isolate: false,
+    testTimeout: 15_000,
     css: false,
   },
 })

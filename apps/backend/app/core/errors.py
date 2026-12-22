@@ -8,7 +8,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy.exc import InterfaceError, OperationalError
+from sqlalchemy.exc import IntegrityError, InterfaceError, OperationalError
 from starlette.exceptions import HTTPException
 
 from app.core.logging import request_id_var
@@ -118,6 +118,12 @@ def register_error_handlers(app: FastAPI) -> None:
         return error_response(
             exc.status_code, codes.get(exc.status_code, "http_error"), str(exc.detail), headers=headers
         )
+
+    @app.exception_handler(IntegrityError)
+    async def handle_conflict(_: Request, exc: IntegrityError) -> JSONResponse:
+        # Two requests raced past the same check and the database refused the second one.
+        logger.warning("integrity_conflict", extra={"error_type": type(exc.orig).__name__})
+        return error_response(409, "conflict", "Someone else changed this at the same time. Try again.")
 
     @app.exception_handler(OperationalError)
     @app.exception_handler(InterfaceError)

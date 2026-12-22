@@ -20,12 +20,13 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from alembic import command
 from app.core.config import Environment, Settings
+from app.core.security import hash_password
 from app.db.base import Base
 from app.db.session import SessionFactory
 from app.main import create_app
 from app.models import User
 from app.models.enums import RoleName
-from app.services.users import create_user
+from app.services.users import set_role
 
 BACKEND = Path(__file__).resolve().parents[1]
 ROOT = BACKEND.parents[1]
@@ -67,6 +68,8 @@ async def recreate_database(url: str) -> None:
     try:
         await connection.execute(f'DROP DATABASE IF EXISTS "{target.database}" WITH (FORCE)')
         await connection.execute(f'CREATE DATABASE "{target.database}"')
+        # Durability after a crash is the only thing this gives up; atomicity and isolation are the same.
+        await connection.execute(f'ALTER DATABASE "{target.database}" SET synchronous_commit = off')
     finally:
         await connection.close()
 
@@ -104,7 +107,6 @@ async def _reset(connection: AsyncConnection) -> None:
     replica role skips foreign keys and the append-only trigger, for this one connection only.
     """
     await connection.execute(text("SET LOCAL session_replication_role = replica"))
-    await connection.execute(text("SET LOCAL synchronous_commit = off"))
     for table in Base.metadata.tables.keys() - _KEEP:
         await connection.execute(text(f"DELETE FROM {table}"))  # noqa: S608
     for seed in (
@@ -118,14 +120,22 @@ async def _reset(connection: AsyncConnection) -> None:
         await connection.execute(text(seed))
 
 
-@pytest.fixture
-async def app(migrated_database: str) -> AsyncIterator[FastAPI]:
-    """The application on an empty database, holding only what the migrations seed."""
+@pytest.fixture(scope="session")
+async def shared_app(migrated_database: str) -> AsyncIterator[FastAPI]:
     application = create_app(make_settings())
-    async with application.state.engine.begin() as connection:
-        await _reset(connection)
     async with application.router.lifespan_context(application):
         yield application
+
+
+@pytest.fixture
+async def app(shared_app: FastAPI) -> FastAPI:
+    """The application on a database holding only what the migrations seed.
+
+    The application keeps no state between requests outside the database, so one instance is shared.
+    """
+    async with shared_app.state.engine.begin() as connection:
+        await _reset(connection)
+    return shared_app
 
 
 @pytest.fixture
@@ -147,16 +157,29 @@ async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
         yield http
 
 
+_password_hash: str | None = None
+
+
+async def password_hash() -> str:
+    """The shared password's hash. Hashing is slow on purpose, so do it once per process."""
+    global _password_hash
+    if _password_hash is None:
+        _password_hash = await hash_password(PASSWORD)
+    return _password_hash
+
+
 MakeUser = Callable[..., Awaitable[User]]
 
 
 @pytest.fixture
 def make_user(sessions: SessionFactory) -> MakeUser:
     async def make(email: str, role: RoleName = RoleName.USER) -> User:
+        user = User(email=email, full_name=email.split("@")[0].title(), password_hash=await password_hash())
         async with sessions.begin() as session:
-            return await create_user(
-                session, email=email, full_name=email.split("@")[0].title(), password=PASSWORD, role=role
-            )
+            session.add(user)
+            await session.flush()
+            await set_role(session, user, role)
+        return user
 
     return make
 
