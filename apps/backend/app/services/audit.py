@@ -25,6 +25,18 @@ class AuditAction(StrEnum):
     USER_ROLE_CHANGED = "user.role_changed"
     USER_SESSIONS_REVOKED = "user.sessions_revoked"
     SETTINGS_UPDATED = "settings.updated"
+    PROVIDER_CREATED = "provider.created"
+    PROVIDER_UPDATED = "provider.updated"
+    PROVIDER_ENABLED = "provider.enabled"
+    PROVIDER_DISABLED = "provider.disabled"
+    CREDENTIAL_ADDED = "credential.added"
+    CREDENTIAL_REPLACED = "credential.replaced"
+    CREDENTIAL_ROTATED = "credential.rotated"
+    CREDENTIAL_REVOKED = "credential.revoked"
+    CREDENTIAL_TESTED = "credential.tested"
+    MODEL_CREATED = "model.created"
+    MODEL_UPDATED = "model.updated"
+    MODEL_VALIDATED = "model.validated"
 
 
 @dataclass(frozen=True)

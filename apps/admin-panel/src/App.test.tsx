@@ -141,7 +141,7 @@ describe('the shell', () => {
     ])
     expect(NAVIGATION.flat()).toHaveLength(10)
     await actor.click(within(nav).getByRole('link', { name: 'AI Models' }))
-    expect(await screen.findByText('Coming in a future phase')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'AI Models' })).toBeInTheDocument()
     expect(document.title).toBe('AI Models | QuickAssist AI')
   })
 

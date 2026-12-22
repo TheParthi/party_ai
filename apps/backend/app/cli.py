@@ -72,6 +72,20 @@ def create_admin(args: argparse.Namespace) -> None:
     print(f"Created super administrator {admin.email}.")
 
 
+def rewrap_credentials(_: argparse.Namespace) -> None:
+    """After adding a new first key to CREDENTIAL_ENCRYPTION_KEYS, move stored credentials to it."""
+
+    async def run() -> int:
+        from app.main import create_app
+
+        app = create_app()
+        async with app.router.lifespan_context(app), app.state.sessions() as session:
+            count: int = await app.state.providers.rewrap_all(session)
+        return count
+
+    print(f"Credentials now protected by the current key: {asyncio.run(run())}.")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(required=True)
@@ -86,6 +100,11 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("--email", required=True)
     command.add_argument("--name", required=True)
     command.set_defaults(run=create_admin)
+
+    command = commands.add_parser(
+        "rewrap-credentials", help="move stored credentials to the current encryption key"
+    )
+    command.set_defaults(run=rewrap_credentials)
 
     command = commands.add_parser("openapi", help="write the OpenAPI schema to a file")
     command.add_argument("output")

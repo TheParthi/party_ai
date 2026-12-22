@@ -230,6 +230,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/provider-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Provider Types */
+        get: operations["list_provider_types_api_v1_provider_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Providers */
+        get: operations["list_providers_api_v1_providers_get"];
+        put?: never;
+        /** Create Provider */
+        post: operations["create_provider_api_v1_providers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/{provider_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Provider */
+        get: operations["get_provider_api_v1_providers__provider_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Provider */
+        patch: operations["update_provider_api_v1_providers__provider_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/providers/{provider_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Provider
+         * @description Make a minimal authenticated request. A failed test is still a 200: read `ok`.
+         */
+        post: operations["test_provider_api_v1_providers__provider_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/{provider_id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enable Provider
+         * @description Needs an API key and a successful connection test.
+         */
+        post: operations["enable_provider_api_v1_providers__provider_id__enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/{provider_id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable Provider */
+        post: operations["disable_provider_api_v1_providers__provider_id__disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/{provider_id}/available-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Available Models
+         * @description Ask the provider which models this key can use.
+         */
+        get: operations["available_models_api_v1_providers__provider_id__available_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/{provider_id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Credential
+         * @description Store the first API key. It is encrypted and can never be read back.
+         */
+        post: operations["add_credential_api_v1_providers__provider_id__credentials_post"];
+        /**
+         * Revoke Credential
+         * @description Erase the stored key and turn the provider off. This does not revoke the key at the provider.
+         */
+        delete: operations["revoke_credential_api_v1_providers__provider_id__credentials_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Replace Credential
+         * @description Replace the key immediately. The provider is turned off until the new key passes a test.
+         */
+        patch: operations["replace_credential_api_v1_providers__provider_id__credentials_patch"];
+        trace?: never;
+    };
+    "/api/v1/providers/{provider_id}/credentials/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate Credential
+         * @description Test the new key and switch to it only if it works. Otherwise the current key stays in use.
+         */
+        post: operations["rotate_credential_api_v1_providers__provider_id__credentials_rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Models */
+        get: operations["list_models_api_v1_models_get"];
+        put?: never;
+        /**
+         * Create Model
+         * @description Add a model, disabled. If its provider has a key, the provider is asked about it at once.
+         */
+        post: operations["create_model_api_v1_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Model
+         * @description Enabling needs a model that its provider has confirmed.
+         */
+        patch: operations["update_model_api_v1_models__model_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/models/{model_id}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate Model
+         * @description Ask the provider whether the model exists. Uses no tokens.
+         */
+        post: operations["validate_model_api_v1_models__model_id__validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/overview": {
         parameters: {
             query?: never;
@@ -344,7 +583,7 @@ export interface components {
          * AuditAction
          * @enum {string}
          */
-        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "settings.updated";
+        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "settings.updated" | "provider.created" | "provider.updated" | "provider.enabled" | "provider.disabled" | "credential.added" | "credential.replaced" | "credential.rotated" | "credential.revoked" | "credential.tested" | "model.created" | "model.updated" | "model.validated";
         /** AuditEntry */
         AuditEntry: {
             /**
@@ -383,6 +622,22 @@ export interface components {
          */
         AuditOutcome: "SUCCESS" | "FAILURE";
         /**
+         * AvailableModel
+         * @description A model the provider offers, with what the provider says about it.
+         */
+        AvailableModel: {
+            /** Identifier */
+            identifier: string;
+            /** Display Name */
+            display_name: string;
+            /** Context Window */
+            context_window: number | null;
+            /** Max Output Tokens */
+            max_output_tokens: number | null;
+            /** Already Added */
+            already_added: boolean;
+        };
+        /**
          * BudgetPeriod
          * @enum {string}
          */
@@ -417,10 +672,84 @@ export interface components {
             resets_at: string;
         };
         /**
+         * Capability
+         * @enum {string}
+         */
+        Capability: "TEXT_INPUT" | "TEXT_OUTPUT" | "IMAGE_INPUT" | "STREAMING";
+        /**
+         * ConfigSource
+         * @enum {string}
+         */
+        ConfigSource: "MANUAL" | "PROVIDER_DISCOVERY";
+        /**
+         * ConfigurationStatus
+         * @enum {string}
+         */
+        ConfigurationStatus: "CONFIGURED" | "UNCONFIGURED";
+        /**
          * ConnectionStatus
          * @enum {string}
          */
         ConnectionStatus: "UNTESTED" | "HEALTHY" | "FAILING";
+        /** ConnectionTest */
+        ConnectionTest: {
+            /** Ok */
+            ok: boolean;
+            /** Latency Ms */
+            latency_ms: number;
+            /**
+             * Tested At
+             * Format: date-time
+             */
+            tested_at: string;
+            error_category: components["schemas"]["ErrorCategory"] | null;
+            /** Message */
+            message: string;
+        };
+        /** CredentialInput */
+        CredentialInput: {
+            /**
+             * Api Key
+             * Format: password
+             */
+            api_key: string;
+        };
+        /**
+         * CredentialOut
+         * @description The key itself can never be read back.
+         */
+        CredentialOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["CredentialStatus"];
+            /** Masked Hint */
+            masked_hint: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            last_failure_category: components["schemas"]["ErrorCategory"] | null;
+            /** Retired At */
+            retired_at: string | null;
+        };
+        /**
+         * CredentialStatus
+         * @enum {string}
+         */
+        CredentialStatus: "ACTIVE" | "REPLACED" | "REVOKED";
         /**
          * Currency
          * @enum {string}
@@ -489,6 +818,172 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * ModelAvailability
+         * @enum {string}
+         */
+        ModelAvailability: "UNVALIDATED" | "AVAILABLE" | "UNAVAILABLE";
+        /** ModelCreate */
+        ModelCreate: {
+            /**
+             * Supports Text Input
+             * @default true
+             */
+            supports_text_input: boolean;
+            /**
+             * Supports Text Output
+             * @default true
+             */
+            supports_text_output: boolean;
+            /**
+             * Supports Image Input
+             * @default false
+             */
+            supports_image_input: boolean;
+            /**
+             * Supports Streaming
+             * @default true
+             */
+            supports_streaming: boolean;
+            /** Context Window */
+            context_window?: number | null;
+            /** Max Output Tokens */
+            max_output_tokens?: number | null;
+            /** Input Price Per Million */
+            input_price_per_million?: number | string | null;
+            /** Output Price Per Million */
+            output_price_per_million?: number | string | null;
+            price_currency?: components["schemas"]["Currency"] | null;
+            /**
+             * Price Verified
+             * @default false
+             */
+            price_verified: boolean;
+            /** Price Source */
+            price_source?: string | null;
+            /**
+             * Provider Id
+             * Format: uuid
+             */
+            provider_id: string;
+            /** Model Identifier */
+            model_identifier: string;
+            /** Display Name */
+            display_name: string;
+        };
+        /** ModelOut */
+        ModelOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Provider Id
+             * Format: uuid
+             */
+            provider_id: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Provider Enabled */
+            provider_enabled: boolean;
+            /** Model Identifier */
+            model_identifier: string;
+            /** Display Name */
+            display_name: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Supports Text Input */
+            supports_text_input: boolean;
+            /** Supports Text Output */
+            supports_text_output: boolean;
+            /** Supports Image Input */
+            supports_image_input: boolean;
+            /** Supports Streaming */
+            supports_streaming: boolean;
+            /** Context Window */
+            context_window: number | null;
+            /** Max Output Tokens */
+            max_output_tokens: number | null;
+            /** Limits Verified */
+            limits_verified: boolean;
+            /** Input Price Per Million */
+            input_price_per_million: number | string | null;
+            /** Output Price Per Million */
+            output_price_per_million: number | string | null;
+            price_currency: components["schemas"]["Currency"] | null;
+            /** Price Verified */
+            price_verified: boolean;
+            /** Price Source */
+            price_source: string | null;
+            config_source: components["schemas"]["ConfigSource"];
+            availability: components["schemas"]["ModelAvailability"];
+            /** Last Validated At */
+            last_validated_at: string | null;
+            last_validation_error: components["schemas"]["ErrorCategory"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ModelUpdate
+         * @description Only the fields that are sent change. Send null to clear a limit or a price.
+         */
+        ModelUpdate: {
+            /**
+             * Supports Text Input
+             * @default true
+             */
+            supports_text_input: boolean;
+            /**
+             * Supports Text Output
+             * @default true
+             */
+            supports_text_output: boolean;
+            /**
+             * Supports Image Input
+             * @default false
+             */
+            supports_image_input: boolean;
+            /**
+             * Supports Streaming
+             * @default true
+             */
+            supports_streaming: boolean;
+            /** Context Window */
+            context_window?: number | null;
+            /** Max Output Tokens */
+            max_output_tokens?: number | null;
+            /** Input Price Per Million */
+            input_price_per_million?: number | string | null;
+            /** Output Price Per Million */
+            output_price_per_million?: number | string | null;
+            price_currency?: components["schemas"]["Currency"] | null;
+            /**
+             * Price Verified
+             * @default false
+             */
+            price_verified: boolean;
+            /** Price Source */
+            price_source?: string | null;
+            /**
+             * Display Name
+             * @default
+             */
+            display_name: string;
+            /**
+             * Is Enabled
+             * @default false
+             */
+            is_enabled: boolean;
         };
         /**
          * MonthUsage
@@ -579,6 +1074,59 @@ export interface components {
             /** Enabled */
             enabled: number;
         };
+        /** ProviderCreate */
+        ProviderCreate: {
+            /** Name */
+            name: string;
+            /** Provider Type */
+            provider_type: string;
+            /** Base Url */
+            base_url?: string | null;
+        };
+        /** ProviderDetail */
+        ProviderDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Provider Type */
+            provider_type: string;
+            /** Type Name */
+            type_name: string;
+            /** Base Url */
+            base_url: string | null;
+            /** Is Enabled */
+            is_enabled: boolean;
+            configuration_status: components["schemas"]["ConfigurationStatus"];
+            connection_status: components["schemas"]["ConnectionStatus"];
+            /** Last Test At */
+            last_test_at: string | null;
+            /** Last Test Latency Ms */
+            last_test_latency_ms: number | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            last_failure_category: components["schemas"]["ErrorCategory"] | null;
+            /** Capabilities */
+            capabilities: components["schemas"]["Capability"][];
+            credential: components["schemas"]["CredentialOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Credential History */
+            credential_history: components["schemas"]["CredentialOut"][];
+        };
         /** ProviderHealth */
         ProviderHealth: {
             /**
@@ -599,6 +1147,75 @@ export interface components {
             last_success_at: string | null;
             last_failure_category: components["schemas"]["ErrorCategory"] | null;
         };
+        /** ProviderOut */
+        ProviderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Provider Type */
+            provider_type: string;
+            /** Type Name */
+            type_name: string;
+            /** Base Url */
+            base_url: string | null;
+            /** Is Enabled */
+            is_enabled: boolean;
+            configuration_status: components["schemas"]["ConfigurationStatus"];
+            connection_status: components["schemas"]["ConnectionStatus"];
+            /** Last Test At */
+            last_test_at: string | null;
+            /** Last Test Latency Ms */
+            last_test_latency_ms: number | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            last_failure_category: components["schemas"]["ErrorCategory"] | null;
+            /** Capabilities */
+            capabilities: components["schemas"]["Capability"][];
+            credential: components["schemas"]["CredentialOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ProviderType
+         * @description A kind of provider this backend can talk to.
+         */
+        ProviderType: {
+            /** Type */
+            type: string;
+            /** Display Name */
+            display_name: string;
+            /** Description */
+            description: string;
+            /** Default Base Url */
+            default_base_url: string | null;
+            /** Key Page Url */
+            key_page_url: string | null;
+            /** Setup Hint */
+            setup_hint: string;
+            /** Capabilities */
+            capabilities: components["schemas"]["Capability"][];
+        };
+        /** ProviderUpdate */
+        ProviderUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Base Url */
+            base_url?: string | null;
+        };
         /** RevokedSessions */
         RevokedSessions: {
             /** Revoked */
@@ -613,6 +1230,11 @@ export interface components {
          * @enum {string}
          */
         RoleName: "SUPER_ADMIN" | "ADMIN" | "USER";
+        /** RotationResult */
+        RotationResult: {
+            test: components["schemas"]["ConnectionTest"];
+            provider: components["schemas"]["ProviderOut"];
+        };
         /**
          * RuntimeSettings
          * @description Every setting with its default and limits. Only changed values are stored.
@@ -1347,6 +1969,706 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevokedSessions"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_provider_types_api_v1_provider_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderType"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_providers_api_v1_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_provider_api_v1_providers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_provider_api_v1_providers__provider_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_provider_api_v1_providers__provider_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    test_provider_api_v1_providers__provider_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionTest"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enable_provider_api_v1_providers__provider_id__enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disable_provider_api_v1_providers__provider_id__disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    available_models_api_v1_providers__provider_id__available_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailableModel"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_credential_api_v1_providers__provider_id__credentials_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revoke_credential_api_v1_providers__provider_id__credentials_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replace_credential_api_v1_providers__provider_id__credentials_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rotate_credential_api_v1_providers__provider_id__credentials_rotate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RotationResult"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_models_api_v1_models_get: {
+        parameters: {
+            query?: {
+                provider_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_model_api_v1_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_model_api_v1_models__model_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    validate_model_api_v1_models__model_id__validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelOut"];
                 };
             };
             /** @description Client Error */

@@ -130,3 +130,98 @@ export function overview(changes: Partial<Schema<'Overview'>> = {}): Schema<'Ove
     ...changes,
   }
 }
+
+export function provider(changes: Partial<Schema<'ProviderDetail'>> = {}): Schema<'ProviderDetail'> {
+  return {
+    id: 'provider-1',
+    name: 'Google Gemini',
+    provider_type: 'gemini',
+    type_name: 'Google Gemini',
+    base_url: null,
+    is_enabled: true,
+    configuration_status: 'CONFIGURED',
+    connection_status: 'HEALTHY',
+    last_test_at: '2026-12-20T06:00:00Z',
+    last_test_latency_ms: 240,
+    last_success_at: '2026-12-20T06:00:00Z',
+    last_failure_at: null,
+    last_failure_category: null,
+    capabilities: ['TEXT_INPUT', 'TEXT_OUTPUT', 'STREAMING'],
+    credential: {
+      id: 'key-1',
+      status: 'ACTIVE',
+      masked_hint: '••••9999',
+      created_at: '2026-12-19T06:00:00Z',
+      updated_at: '2026-12-19T06:00:00Z',
+      last_success_at: '2026-12-20T06:00:00Z',
+      last_failure_at: null,
+      last_failure_category: null,
+      retired_at: null,
+    },
+    created_at: '2026-12-19T06:00:00Z',
+    updated_at: '2026-12-19T06:00:00Z',
+    credential_history: [],
+    ...changes,
+  }
+}
+
+export const providerTypes: Schema<'ProviderType'>[] = [
+  {
+    type: 'gemini',
+    display_name: 'Google Gemini',
+    description: 'Gemini models through the Google AI Studio API.',
+    default_base_url: 'https://generativelanguage.googleapis.com/v1beta',
+    key_page_url: 'https://aistudio.google.com/apikey',
+    setup_hint: 'Create a key in Google AI Studio.',
+    capabilities: ['TEXT_INPUT', 'TEXT_OUTPUT', 'STREAMING'],
+  },
+  {
+    type: 'openai_compatible',
+    display_name: 'OpenAI-compatible server',
+    description: 'Any server that offers the same API.',
+    default_base_url: null,
+    key_page_url: null,
+    setup_hint: 'Enter the address up to and including /v1.',
+    capabilities: ['TEXT_INPUT', 'TEXT_OUTPUT', 'STREAMING'],
+  },
+]
+
+export const connectionTest = (changes: Partial<Schema<'ConnectionTest'>> = {}): Schema<'ConnectionTest'> => ({
+  ok: true,
+  latency_ms: 180,
+  tested_at: '2026-12-20T06:00:00Z',
+  error_category: null,
+  message: 'The connection works.',
+  ...changes,
+})
+
+export function model(changes: Partial<Schema<'ModelOut'>> = {}): Schema<'ModelOut'> {
+  return {
+    id: 'model-1',
+    provider_id: 'provider-1',
+    provider_name: 'Google Gemini',
+    provider_enabled: true,
+    model_identifier: 'gemini-flash',
+    display_name: 'Gemini Flash',
+    is_enabled: true,
+    supports_text_input: true,
+    supports_text_output: true,
+    supports_image_input: false,
+    supports_streaming: true,
+    context_window: 100000,
+    max_output_tokens: 8192,
+    limits_verified: true,
+    input_price_per_million: '8.500000',
+    output_price_per_million: '34.000000',
+    price_currency: 'INR',
+    price_verified: false,
+    price_source: null,
+    config_source: 'PROVIDER_DISCOVERY',
+    availability: 'AVAILABLE',
+    last_validated_at: '2026-12-20T06:00:00Z',
+    last_validation_error: null,
+    created_at: '2026-12-19T06:00:00Z',
+    updated_at: '2026-12-19T06:00:00Z',
+    ...changes,
+  }
+}

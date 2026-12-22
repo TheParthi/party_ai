@@ -30,7 +30,12 @@ export function Input({ className, prefix, suffix, ...props }: InputProps) {
   )
 }
 
-export function PasswordInput({ className, ...props }: Omit<ComponentProps<'input'>, 'type' | 'prefix'>) {
+type PasswordInputProps = Omit<ComponentProps<'input'>, 'type' | 'prefix'> & {
+  /** What the button beside it shows and hides. */
+  what?: string
+}
+
+export function PasswordInput({ className, what = 'password', ...props }: PasswordInputProps) {
   const [visible, setVisible] = useState(false)
   const Icon = visible ? EyeOff : Eye
   return (
@@ -45,7 +50,7 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<'inpu
       <button
         type="button"
         onClick={() => setVisible(!visible)}
-        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-label={`${visible ? 'Hide' : 'Show'} ${what}`}
         className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-control text-muted hover:text-ink focus-visible:-outline-offset-2"
       >
         <Icon aria-hidden className="size-4" />

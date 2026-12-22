@@ -22,32 +22,10 @@ export const routes: RouteObject[] = [
                 ErrorBoundary: RouteError,
                 children: [
                   { index: true, lazy: () => import('@/features/overview/overview-page') },
-                  {
-                    path: 'providers',
-                    element: (
-                      <LaterPage title="AI Providers">
-                        You will connect the companies whose models answer requests, test each connection and turn a
-                        provider off.
-                      </LaterPage>
-                    ),
-                  },
-                  {
-                    path: 'keys',
-                    element: (
-                      <LaterPage title="API Keys">
-                        You will store, replace and revoke the secret keys that providers give you. A saved key is
-                        encrypted and never shown again.
-                      </LaterPage>
-                    ),
-                  },
-                  {
-                    path: 'models',
-                    element: (
-                      <LaterPage title="AI Models">
-                        You will choose which models the assistant may use and record what each one costs.
-                      </LaterPage>
-                    ),
-                  },
+                  { path: 'providers', lazy: () => import('@/features/providers/providers-page') },
+                  { path: 'providers/:providerId', lazy: () => import('@/features/providers/provider-page') },
+                  { path: 'keys', lazy: () => import('@/features/keys/keys-page') },
+                  { path: 'models', lazy: () => import('@/features/models/models-page') },
                   {
                     path: 'routing',
                     element: (

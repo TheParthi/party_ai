@@ -16,6 +16,7 @@ from app.models import User, UserSession
 from app.models.enums import RoleName
 from app.services import auth
 from app.services.audit import Actor
+from app.services.providers import ProviderService
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from POST /auth/login")
 
@@ -30,6 +31,12 @@ def get_sessions(request: Request) -> SessionFactory:
     return sessions
 
 
+def get_provider_service(request: Request) -> ProviderService:
+    service: ProviderService = request.app.state.providers
+    return service
+
+
+ProvidersDep = Annotated[ProviderService, Depends(get_provider_service)]
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 SessionsDep = Annotated[SessionFactory, Depends(get_sessions)]
 

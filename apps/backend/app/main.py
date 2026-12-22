@@ -10,13 +10,16 @@ import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.ai.registry import default_registry
 from app.api.v1 import system
 from app.api.v1.router import api_router
 from app.core.config import APP_VERSION, Settings, get_settings
+from app.core.crypto import CredentialCipher
 from app.core.errors import ErrorResponse, register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from app.db.session import create_engine, create_session_factory, database_is_available
+from app.services.providers import ProviderService
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +68,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         verify=tls_context(),
         follow_redirects=False,
         limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
+    )
+
+    app.state.providers = ProviderService(
+        settings, default_registry(), CredentialCipher.from_settings(settings), app.state.http
     )
 
     register_error_handlers(app)

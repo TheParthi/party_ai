@@ -12,6 +12,18 @@ export const ACTION_LABELS: Record<string, string> = {
   'user.role_changed': 'Changed role',
   'user.sessions_revoked': 'Signed user out everywhere',
   'settings.updated': 'Changed system settings',
+  'provider.created': 'Added provider',
+  'provider.updated': 'Changed provider',
+  'provider.enabled': 'Turned provider on',
+  'provider.disabled': 'Turned provider off',
+  'credential.added': 'Added API key',
+  'credential.replaced': 'Replaced API key',
+  'credential.rotated': 'Switched API key',
+  'credential.revoked': 'Revoked API key',
+  'credential.tested': 'Tested provider connection',
+  'model.created': 'Added model',
+  'model.updated': 'Changed model',
+  'model.validated': 'Checked model with provider',
 }
 
 export function actionLabel(action: string, outcome: 'SUCCESS' | 'FAILURE' = 'SUCCESS') {
