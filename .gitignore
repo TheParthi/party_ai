@@ -20,6 +20,7 @@ htmlcov/
 node_modules/
 dist/
 dist-*/
+/release/
 *.tsbuildinfo
 coverage/
 # local

@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, func, or_, select, update
@@ -217,3 +218,12 @@ async def save_exchange(
     )
     await session.commit()
     return reply.id
+
+
+async def remove_expired(session: AsyncSession, settings: RuntimeSettings) -> None:
+    """Delete conversations not used for as long as the administrator has set. Usage records stay."""
+    if settings.conversation_retention_days is None:
+        return
+    oldest = datetime.now(UTC) - timedelta(days=settings.conversation_retention_days)
+    await session.execute(delete(Conversation).where(Conversation.updated_at < oldest))
+    await session.commit()

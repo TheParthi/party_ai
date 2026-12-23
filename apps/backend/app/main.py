@@ -26,8 +26,9 @@ from app.core.logging import configure_logging
 from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from app.core.security import read_access_token
 from app.db.session import SessionFactory, create_engine, create_session_factory, database_is_available
-from app.services import images
+from app.services import conversations, images
 from app.services.providers import ProviderService
+from app.services.settings import RuntimeSettings
 from app.speech.engine import SpeechEngine
 from app.speech.sessions import SpeechService
 
@@ -59,14 +60,15 @@ def body_limits(settings: Settings) -> Callable[[Scope], int]:
     return limit_for
 
 
-async def remove_expired_images(sessions: SessionFactory) -> None:
-    """Every hour, so an image does not outlive the time its owner was told."""
+async def remove_expired(sessions: SessionFactory) -> None:
+    """Every hour, so nothing outlives the time its owner was told."""
     while True:
         try:
             async with sessions() as session:
                 await images.remove_expired(session)
+                await conversations.remove_expired(session, await RuntimeSettings.load(session))
         except Exception:
-            logger.exception("expired_images_not_removed")
+            logger.exception("expired_data_not_removed")
         await asyncio.sleep(3600)
 
 
@@ -85,7 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "database_available": available,
             },
         )
-        cleaning = asyncio.create_task(remove_expired_images(app.state.sessions))
+        cleaning = asyncio.create_task(remove_expired(app.state.sessions))
         yield
         cleaning.cancel()
         app.state.speech.stop()

@@ -40,7 +40,7 @@ panel shows which shortcuts are set; change them at `chrome://extensions/shortcu
 ## Microsoft Edge
 
 The extension uses only interfaces that Edge has too, and no address or name of Chrome is required for it to work.
-Load the same folder at `edge://extensions`. **It has not been tested in Edge.**
+Load the same folder at `edge://extensions`. All browser tests pass in Edge 159 on Windows. Chrome's own dialogs, menus and keys cannot be pressed by a test in either.
 
 ## When something does not work
 

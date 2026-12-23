@@ -27,26 +27,29 @@ export function buildExtension(backend) {
 }
 
 export const newProfile = () => mkdtempSync(join(tmpdir(), 'quickassist-e2e-'))
-export const removeProfile = (path) => rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+export const removeProfile = (path) => rmSync(path, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 })
 
-/** QA_BROWSER=chrome uses the installed Google Chrome in place of Playwright's Chromium. */
-const branded = process.env.QA_BROWSER === 'chrome'
+/** QA_BROWSER=chrome or edge uses the installed browser in place of Playwright's Chromium. */
+const branded = { chrome: 'chrome', edge: 'msedge' }[process.env.QA_BROWSER]
 
 /** `scale` is the display scaling of the computer, such as 1.5 for 150%. */
-export async function openBrowser(extension, profile, { scale, args = [], ...options } = {}) {
+export async function openBrowser(extension, profile, { scale, args = [], ignoreDefaultArgs = [], ...options } = {}) {
   mustBeOffScreen()
   const context = await chromium.launchPersistentContext(profile, {
-    channel: branded ? 'chrome' : 'chromium',
-    ...(branded && { ignoreDefaultArgs: ['--disable-extensions'] }),
+    channel: branded ?? 'chromium',
     headless: process.env.QA_HEADED !== '1',
     viewport: scale ? null : { width: 1000, height: 700 },
     ...options,
+    ignoreDefaultArgs: [...ignoreDefaultArgs, ...(branded ? ['--disable-extensions'] : [])],
     args: [...args, ...(branded ? [] : [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]), '--enable-unsafe-extension-debugging', ...(scale ? [`--force-device-scale-factor=${scale}`, '--window-size=1300,900'] : [])],
   })
   const cdp = await context.browser().newBrowserCDPSession()
-  // The Chrome that people install ignores --load-extension.
+  // Asked for before loading, because the worker can be there before the answer to the command.
+  const started = context.waitForEvent('serviceworker').catch((error) => error)
+  // The browsers that people install ignore --load-extension.
   if (branded) await cdp.send('Extensions.loadUnpacked', { path: extension })
-  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
+  const worker = context.serviceWorkers()[0] ?? (await started)
+  if (worker instanceof Error) throw worker
   const id = new URL(worker.url()).host
   const page = context.pages()[0] ?? (await context.newPage())
   const workerLog = []

@@ -55,7 +55,7 @@ The browser test of the whole product can use a real model too. It needs one tha
 QA_LIVE_URL=http://127.0.0.1:8290/v1 QA_LIVE_KEY=… QA_LIVE_MODEL=… npm run test:browser -- 6-complete
 ```
 
-`QA_BROWSER=chrome` runs the browser tests in the installed Google Chrome.
+`QA_BROWSER=chrome` or `QA_BROWSER=edge` runs the browser tests in the installed browser. `npm run measure` measures speed, memory and processor time.
 
 A free local model also works:
 

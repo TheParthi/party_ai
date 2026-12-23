@@ -22,6 +22,8 @@ class AssistantConfig(ApiModel):
     max_image_megabytes: int
     max_images_per_message: int
     image_retention_days: int
+    conversation_retention_days: int | None
+    """Days after its last use. Null when conversations stay until their owner deletes them."""
     speech: SpeechSupport | None
     """Null when the server cannot turn speech into text."""
 

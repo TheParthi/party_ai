@@ -1192,6 +1192,8 @@ export interface components {
             max_images_per_message: number;
             /** Image Retention Days */
             image_retention_days: number;
+            /** Conversation Retention Days */
+            conversation_retention_days: number | null;
             speech: components["schemas"]["SpeechSupport"] | null;
         };
         /**
@@ -2551,6 +2553,8 @@ export interface components {
              * @default
              */
             coding_instruction: string;
+            /** Conversation Retention Days */
+            conversation_retention_days?: number | null;
             /**
              * Speech Enabled
              * @default true
@@ -2869,7 +2873,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.11.0
+             * @default 0.12.0
              */
             version: string;
             /**
@@ -3218,7 +3222,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.11.0
+             * @default 0.12.0
              */
             version: string;
             /**

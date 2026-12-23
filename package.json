@@ -1,7 +1,7 @@
 {
   "name": "quickassist-ai",
   "private": true,
-  "version": "0.11.0",
+  "version": "0.12.0",
   "workspaces": [
     "apps/admin-panel",
     "apps/extension",
@@ -47,6 +47,8 @@
     "build": "npm run build --workspace @quickassist/admin-panel && npm run build --workspace @quickassist/extension",
     "build:extension": "npm run build --workspace @quickassist/extension",
     "build:desktop": "npm run bundle --workspace @quickassist/desktop",
+    "release": "node infrastructure/scripts/release.mjs",
+    "measure": "node infrastructure/scripts/hidden.mjs infrastructure/scripts/measure.mjs",
     "secrets:check": "node infrastructure/scripts/check-secrets.mjs",
     "check": "node infrastructure/scripts/check.mjs"
   },

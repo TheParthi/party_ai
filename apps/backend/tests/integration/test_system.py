@@ -1,3 +1,6 @@
+import re
+import uuid
+
 import httpx
 from fastapi import FastAPI
 
@@ -49,6 +52,37 @@ async def test_cors_allows_only_configured_origins(client: httpx.AsyncClient) ->
     refused = await client.get("/health", headers={"Origin": "https://evil.example"})
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:5180"
     assert "access-control-allow-origin" not in refused.headers
+
+
+PUBLIC = {
+    ("GET", "/health"),
+    ("GET", "/api/v1/health"),
+    ("GET", "/api/v1/system/version"),
+    ("POST", "/api/v1/auth/login"),
+}
+"""Everything else needs a session. Refresh, logout and the WebSocket check theirs in their own way."""
+OWN_CHECK = {
+    ("POST", "/api/v1/auth/refresh"),
+    ("POST", "/api/v1/auth/logout"),
+    ("GET", "/api/v1/speech/stream"),
+}
+FOR_USERS = re.compile(r"/api/v1/(auth|answer|assistant|conversations|images)(/|$)")
+
+
+async def test_every_address_checks_who_asks(client: httpx.AsyncClient, user: httpx.AsyncClient) -> None:
+    """Also those that will be added: a new route is either listed here or protected."""
+    paths = (await client.get("/api/v1/openapi.json")).json()["paths"]
+    calls = {(method.upper(), path) for path, methods in paths.items() for method in methods}
+    assert calls > PUBLIC | OWN_CHECK and len(calls) > 60
+    for method, path in sorted(calls - PUBLIC - OWN_CHECK):
+        address = re.sub(r"\{\w*id\}", str(uuid.uuid4()), path).replace("{task_type}", "GENERAL_TEXT")
+        assert "{" not in address, path
+        body = {} if method in {"POST", "PUT", "PATCH"} else None
+        anonymous = await client.request(method, address, json=body, headers={"Authorization": ""})
+        assert anonymous.status_code == 401, f"{method} {path}: {anonymous.status_code}"
+        if not FOR_USERS.match(path):
+            ordinary = await user.request(method, address, json=body)
+            assert ordinary.status_code == 403, f"{method} {path}: {ordinary.status_code}"
 
 
 async def test_api_schema_covers_every_route(client: httpx.AsyncClient) -> None:

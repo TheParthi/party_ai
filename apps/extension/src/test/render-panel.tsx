@@ -10,7 +10,7 @@ import { TAB } from './chrome'
 import { json, type Server } from './server'
 
 export const ASK = 'POST /answer/text/stream'
-const LIMITS = { max_image_megabytes: 5, max_images_per_message: 4, image_retention_days: 7, speech: null, coding_languages: ['Java', 'Python', 'Go'] }
+const LIMITS = { max_image_megabytes: 5, max_images_per_message: 4, image_retention_days: 7, conversation_retention_days: null, speech: null, coding_languages: ['Java', 'Python', 'Go'] }
 export const config = (change: Partial<AssistantConfig> = {}) =>
   json({ version: '0.4.0', ai_enabled: true, ready: ['GENERAL_TEXT'], max_message_chars: 1_000, max_context_chars: 1_500, ...LIMITS, ...change })
 export const page = (items: unknown[], total = items.length, offset = 0) => json({ items, total, limit: 30, offset })

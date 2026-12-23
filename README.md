@@ -71,7 +71,7 @@ provider keys cannot be read.
 Everything the extension does is also available through the [API](docs/api/api-reference.md).
 
 The limit starts at ₹500 a month for everybody. Change it under Usage & Billing, and set a limit at the
-provider as well.
+provider as well: [how](docs/release/costs.md).
 
 ## Checks
 
@@ -98,7 +98,8 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | Meetings | [Using it, Meet and Teams, consent](docs/meetings/meeting-assistant.md), [speech engine](docs/meetings/speech-engine.md) |
 | Extension | [Architecture](docs/extension/extension-architecture.md), [installation](docs/extension/chrome-installation.md), [permissions](docs/extension/permissions.md), [sign-in](docs/extension/authentication.md) |
 | Windows application | [Installation](docs/desktop/installation.md), [architecture](docs/desktop/architecture.md), [packaging and signing](docs/desktop/packaging.md), [security](docs/desktop/security.md) |
-| Security | [Design and limitations](docs/security/security-design.md), [extension](docs/security/extension-security.md), [provider keys](docs/security/provider-credential-management.md) |
+| Release | [Packages, server, upgrade](docs/release/release.md), [costs](docs/release/costs.md), [compatibility](docs/release/compatibility.md), [performance](docs/release/performance.md) |
+| Security | [What goes where](docs/security/privacy.md), [audit](docs/security/security-audit.md), [design and limitations](docs/security/security-design.md), [extension](docs/security/extension-security.md), [provider keys](docs/security/provider-credential-management.md) |
 | API | [Reference](docs/api/api-reference.md) |
 | Development | [Local development](docs/development/local-development.md), [troubleshooting](docs/development/troubleshooting.md), [design system](docs/development/design-system.md) |
-| Status | [Phase completion report](docs/PHASE_COMPLETION_REPORT.md) |
+| Status | [Completion report](docs/COMPLETION_REPORT.md), [report of each phase](docs/PHASE_COMPLETION_REPORT.md) |

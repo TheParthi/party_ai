@@ -43,6 +43,24 @@ export const AI_SETTINGS: Group[] = [
     ],
   },
   {
+    title: 'Conversations',
+    description: 'People can always delete their own. Nobody else can read them, administrators included.',
+    saveLabel: 'Save conversation settings',
+    fields: [
+      {
+        kind: 'number',
+        name: 'conversation_retention_days',
+        label: 'Delete conversations after',
+        hint: 'Counted from the last use, for everybody. Older ones are deleted for good within an hour of saving. Empty keeps them.',
+        min: 1,
+        max: 3_650,
+        optional: true,
+        suffix: 'days',
+        placeholder: 'Never',
+      },
+    ],
+  },
+  {
     title: 'Pictures',
     description: 'What can be sent with an image question, and how long it stays. Pictures are kept only for people who switched that on.',
     saveLabel: 'Save picture limits',

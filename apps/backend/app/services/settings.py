@@ -59,6 +59,10 @@ class RuntimeSettings(BaseModel):
     coding_instruction: str = Field(default="", max_length=4_000)
     """Added to every coding template, for example a style guide."""
 
+    # Conversations
+    conversation_retention_days: int | None = Field(default=None, ge=1, le=3_650)
+    """Days after its last use until a conversation is deleted for good. None: when its owner deletes it."""
+
     # Speech
     speech_enabled: bool = True
     """Whether people may use the speech model, once one is installed."""

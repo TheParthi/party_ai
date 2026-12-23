@@ -15,7 +15,7 @@ import { EmptyState, ErrorState } from '@ui/states'
 import { api } from '@/api/client'
 import { chat, useChat } from '../chat'
 import { ViewPage } from '../header'
-import { CONVERSATIONS, queryClient } from '../query'
+import { CONVERSATIONS, queryClient, useConfig } from '../query'
 import { openConversation, startNew } from '../workspace'
 
 type Item = Schema<'ConversationOut'>
@@ -34,6 +34,7 @@ export default function ConversationsView() {
     getNextPageParam: (page) => (page.offset + page.items.length < page.total ? page.offset + PAGE : undefined),
     placeholderData: keepPreviousData,
   })
+  const days = useConfig().data?.conversation_retention_days
   const items = list.data?.pages.flatMap((page) => page.items) ?? []
 
   async function remove(item: Item) {
@@ -58,6 +59,7 @@ export default function ConversationsView() {
         />
       )}
       {list.isSuccess && items.length === 0 && <Nothing search={search} />}
+      {days && <p className="mb-2 text-xs text-muted">Your server deletes a conversation {days === 1 ? 'one day' : `${days} days`} after you last used it.</p>}
       <ul className="-mx-2">
         {items.map((item) => (
           <Row key={item.id} item={item} onRename={() => setRenaming(item)} onDelete={() => setDeleting(item)} />

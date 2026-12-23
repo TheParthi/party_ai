@@ -37,6 +37,7 @@ async def assistant_config(
         max_image_megabytes=settings.max_image_megabytes,
         max_images_per_message=settings.max_images_per_message,
         image_retention_days=settings.image_retention_days,
+        conversation_retention_days=settings.conversation_retention_days,
         speech=speech
         and SpeechSupport(
             model=speech.name, languages=list(speech.languages), max_minutes=settings.speech_max_minutes

@@ -25,6 +25,7 @@ const CONFIG: Schema<'AssistantConfig'> = {
   max_image_megabytes: 5,
   max_images_per_message: 4,
   image_retention_days: 7,
+  conversation_retention_days: null,
   speech: { model: 'Parakeet', languages: ['English'], max_minutes: 180 },
 }
 

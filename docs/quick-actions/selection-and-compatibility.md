@@ -31,7 +31,7 @@ documents the interface that is used, but it has not been tried with QuickAssist
 | Program | Way | State |
 |---|---|---|
 | Web pages in Chromium, through the extension | Selection of the page | **Tested** |
-| Web pages in Edge, through the extension | Selection of the page | Expected |
+| Web pages in Edge, through the extension | Selection of the page | **Tested** |
 | Plain text boxes of Windows programs (`Edit`) | Text box | **Tested** |
 | Rich text boxes of Windows programs (`RichEdit`) | UI Automation | **Tested** |
 | Password boxes | Refused | **Tested** |

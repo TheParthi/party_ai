@@ -66,7 +66,7 @@ Budgets, per-request limits and the kill switch are described in
 - **Text on a page can try to instruct the model.** Attached text is separated and marked, which reduces the risk but
   cannot exclude it. See [prompt templates](../text-intelligence/prompt-templates.md#text-from-pages-is-not-an-instruction).
 - **Prompt text goes to the provider.** Its data policy applies, and free tiers may use text for training.
-- No external penetration test has been made.
+- No external penetration test has been made. The project's own check is the [security audit](security-audit.md).
 
 ## Before production
 
