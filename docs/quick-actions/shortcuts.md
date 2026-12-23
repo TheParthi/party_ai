@@ -52,7 +52,7 @@ its title. Alt+H hides it, also while it is being written, and brings it back; t
 | Explain, Summarize, Translate, Rewrite the selected text | Alt+E, S, T, R |
 | Write a program for the selected problem | Alt+C |
 | Ask about the selected text in the panel | Alt+W |
-| Capture part of the page | Alt+X |
+| Answer a part of the page as a picture: drag over it, and the answer comes when you let go | Alt+X |
 | Hide or show the answer on the page | Alt+H |
 | Show or hide the panel | Alt+Q |
 | Find the problem in the selected code, Open Code, Explain the captured picture, Stop, New conversation | None |

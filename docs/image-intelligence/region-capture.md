@@ -1,11 +1,16 @@
 # Capturing part of a page
 
-How an area of the visible page becomes a picture in the side panel. Nothing is captured before the user confirms an area,
-and nothing is sent before the user presses Send or an action.
+How an area of the visible page becomes a picture that is asked about. There are two ways, and both begin with an action of the user.
 
-## Steps
+## Answer on the page
 
-1. **Start:** the Capture button in Image mode, the popup, the right-click menu or the shortcut (Alt+Shift+S on Windows).
+Press the shortcut (Alt+X, or Chrome's Alt+Shift+S), the entry in the popup or the one in the right-click menu. Drag over the question. **Letting go of the
+mouse captures the area and sends it at once**, and the answer opens under it. The side panel stays closed. Escape before letting go sends nothing.
+Without a mouse, arrow keys choose the area and Enter confirms it. The picture waits in memory until it was answered, so that "Try again" works.
+
+## Look first, in the panel
+
+1. **Start:** the Capture button in Image mode.
 2. **Choose:** the page is dimmed. Drag over a part of it. Eight handles change the size; dragging inside moves the area. Without a
    mouse, arrow keys move it and Shift with an arrow changes its size.
 3. **Confirm:** "Use this area" or Enter. Escape, "Cancel" on the page or "Cancel" in the panel ends it without a picture.
@@ -22,6 +27,7 @@ and nothing is sent before the user presses Send or an action.
 | Check that this extension started the selection and that the tab is still in front | `background/capture.ts` |
 | Take a screenshot of the visible tab and keep only the area | `background/capture.ts` |
 | Hand the picture to the panel | `shared/intents.ts` |
+| Or keep it for the answer on the page, which never receives the picture itself | `background/picture.ts`, `background/answer.ts` |
 
 The screenshot of the whole tab exists only inside the service worker, for the moment of cutting.
 

@@ -33,7 +33,7 @@ export const COMMANDS: { command: Command; label: string; keys: string | null }[
   { command: 'translate-selection', label: 'Translate the selected text', keys: 'Alt+T' },
   { command: 'rewrite-selection', label: 'Rewrite the selected text', keys: 'Alt+R' },
   { command: 'ask-selection', label: 'Ask about the selected text in the panel', keys: 'Alt+W' },
-  { command: 'capture-region', label: 'Capture part of the page', keys: 'Alt+X' },
+  { command: 'capture-region', label: 'Answer a part of the page as a picture', keys: 'Alt+X' },
   { command: 'toggle-answer', label: 'Hide or show the answer on the page', keys: 'Alt+H' },
   { command: 'toggle-panel', label: 'Show or hide the panel', keys: 'Alt+Q' },
   { command: 'open-coding', label: 'Open Code', keys: null },

@@ -49,8 +49,8 @@ it('offers to capture only when the server can read images', async () => {
   expect(screen.getByText(USER.email)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Capture/ })).not.toBeInTheDocument()
   fireEvent.click(await screen.findByRole('button', { name: /^Capture/ }))
-  expect(chromeMock().sidePanel.open).toHaveBeenCalledOnce()
-  expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith({ type: 'start-capture', tabId: TAB.id })
+  expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith({ type: 'command', command: 'capture-region', tabId: TAB.id })
+  expect(chromeMock().sidePanel.open).not.toHaveBeenCalled()
   expect(server.sent('/assistant/config')).toHaveLength(1)
 })
 

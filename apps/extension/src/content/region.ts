@@ -2,11 +2,19 @@
 import { pickArea } from '@/shared/area'
 import { CANCEL_REGION, type ContentMessage } from '~/shared/messages'
 
+const scope = globalThis as {
+  quickassistStopRegion?: () => void
+  /** Set by background/capture.ts: the answer comes on the page as soon as the area is drawn. */
+  quickassistAnswerInPage?: boolean
+}
+
 function startRegion() {
+  const inPage = scope.quickassistAnswerInPage ?? false
   const send = (message: ContentMessage) => void chrome.runtime.sendMessage(message)
   const end = () => chrome.runtime.onMessage.removeListener(onMessage)
   const { remove } = pickArea({
-    hint: 'Drag over the part you want to ask about. Esc cancels.',
+    hint: inPage ? 'Drag over the question. The answer comes when you let go. Esc cancels.' : 'Drag over the part you want to ask about. Esc cancels.',
+    confirmOnRelease: inPage,
     onCancel: () => {
       end()
       send({ type: 'region-cancelled' })
@@ -46,6 +54,5 @@ function startRegion() {
 }
 
 // Asking twice replaces the first selection instead of stacking two.
-const scope = globalThis as { quickassistStopRegion?: () => void }
 scope.quickassistStopRegion?.()
 scope.quickassistStopRegion = startRegion()

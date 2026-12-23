@@ -89,6 +89,17 @@ it('tells a page its keys, and runs only commands it knows', async () => {
   expect(browser.runtime.onMessage.dispatch({ type: 'command', command: 'format-disk' }, sender, vi.fn())).toEqual([false])
 })
 
+it('lets an area be drawn for an answer on the page, without the panel', async () => {
+  browser.commands.onCommand.dispatch('capture-region', TAB)
+  await vi.waitFor(async () => expect(await chrome.storage.session.get('capture:7')).toEqual({ 'capture:7': 'page' }))
+  browser.contextMenus.onClicked.dispatch({ menuItemId: 'capture' }, TAB)
+  expect(browser.sidePanel.open).not.toHaveBeenCalled()
+  expect(seen).toEqual([])
+  browser.commands.onCommand.dispatch('capture-region', { ...TAB, url: 'chrome://version' })
+  expect(browser.sidePanel.open).toHaveBeenCalledOnce()
+  await vi.waitFor(() => expect(seen).toMatchObject([{ kind: 'problem' }]))
+})
+
 it('never takes a screenshot that the user did not start', async () => {
   const viewport = { width: 100, height: 100, ratio: 1, visual: { offsetLeft: 0, offsetTop: 0, scale: 1, width: 100, height: 100 } }
   const message = { type: 'region-selected', rect: { x: 0, y: 0, width: 50, height: 50 }, viewport }
@@ -140,6 +151,17 @@ describe('an answer beside the selected text', () => {
     expect(got).toMatchObject([{ type: 'text', text: 'A function with memory.' }, { type: 'done', cut: false }])
     expect(JSON.stringify(got)).not.toContain('token')
     expect(server.sent('/answer/auto')[0]!.body).toMatchObject({ message: '', stream: true, source: { kind: 'SELECTION', text: SELECTION.text } })
+  })
+
+  it('is given for the captured picture, which is forgotten afterwards', async () => {
+    const server = (await signedInServer()).on('POST /answer/image', () => events(...answerEvents('It is O(n).')))
+    await chrome.storage.session.set({ 'picture:7': { dataUrl: 'data:image/png;base64,AAAA', width: 9, height: 9, name: 'Part of the page' } })
+    const { events: got } = connect({ type: 'picture' })
+    await vi.waitFor(() => expect(got).toMatchObject([{ type: 'text', text: 'It is O(n).' }, { type: 'done' }]))
+    expect(server.sent('/answer/image')[0]!.body).toMatchObject({ action: 'QUESTION', images: [{ data: 'data:image/png;base64,AAAA' }] })
+    await vi.waitFor(async () => expect(await chrome.storage.session.get('picture:7')).toEqual({}))
+    const again = connect({ type: 'picture' })
+    await vi.waitFor(() => expect(again.events).toMatchObject([{ type: 'error', message: 'The picture is no longer here. Capture it again.' }]))
   })
 
   it('says why there is none, and when signing in helps', async () => {

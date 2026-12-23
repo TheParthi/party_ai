@@ -10,7 +10,7 @@ What the Chrome extension may do, what it never does, and what remains a risk. P
 | No provider key in the extension | The backend has no endpoint that returns one. A browser test looks for the key in storage and requests |
 | Nothing is read or sent without an action | Selected text is read after a click or a shortcut. The bar under a selection sends nothing until a button in it is pressed |
 | A whole page is shown before it is sent | "Show all that is sent" opens the text, title, address and surrounding paragraphs |
-| No hidden capture | A screenshot needs an area that the user confirmed in a selection this extension started, in the tab on screen. See [image privacy](image-privacy.md) |
+| No hidden capture | A screenshot needs an area that the user has drawn in a selection this extension started, in the tab on screen. See [image privacy](image-privacy.md) |
 | No hidden listening | The user starts it, confirms that the others know, and sees a solid bar at the top, the badge "ON" and Chrome's own mark on the tab. Leaving or closing the tab ends it |
 | Web pages cannot give orders | `readMessage` checks the extension's identity, the kind of sender and every field. Our script in a page can send only the types listed for it; renewing the session is not one of them. It never receives a token |
 | Web pages cannot press our buttons | They sit in a closed shadow root and ignore clicks and keys that did not come from the user. The page cannot read the answer in it either |

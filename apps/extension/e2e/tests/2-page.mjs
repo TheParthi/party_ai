@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { answered, signIn } from '../browser.mjs'
+import { drag } from '../capture.mjs'
 import { PARAGRAPH } from '../site.mjs'
 import { pageOverlay, until } from '../targets.mjs'
 
@@ -206,6 +207,32 @@ export default async function ({ test, stack, browser, site }) {
     await overlay.click('Answer')
     await until(async () => (await overlay.names()).includes('Try again'), 'the problem')
     await shot('answer-problem')
+    await close()
+  })
+
+  await test('a part of the page is answered below it as soon as it is drawn, without the panel or a button', async () => {
+    const before = count()
+    await page.locator('h1').click()
+    await page.keyboard.press('Alt+x')
+    await until(async () => (await overlay.text()).includes('The answer comes when you let go'), 'the overlay')
+    await shot('capture-start')
+    await page.keyboard.press('Escape')
+    await until(async () => !(await overlay.text()).includes('let go'), 'the overlay to go')
+    assert.equal(await overlay.area('box'), null)
+    await page.keyboard.press('Alt+x')
+    await until(async () => (await overlay.text()).includes('The answer comes when you let go'), 'the overlay')
+    await drag(page, { x: 170, y: 60 }, { x: 620, y: 210 })
+    await written()
+    assert.equal(count(), before + 1)
+    const record = await stack.lastUsage()
+    assert.deepEqual([record.task_type, record.category, record.status], ['IMAGE', 'QUESTION', 'SUCCESS'])
+    const sent = stack.provider.requests.at(-1).messages.at(-1).content.find(({ type }) => type === 'image_url').image_url.url
+    if (process.env.QA_SHOTS) writeFileSync(`${process.env.QA_SHOTS}/captured.bin`, Buffer.from(sent.split(',')[1], 'base64'))
+    const box = await overlay.area('box')
+    assert.ok(box.top >= 210, JSON.stringify(box))
+    await shot('capture-answer')
+    assert.ok(!(await panel.has('Remove Part of the page')), 'the panel has nothing to do with it')
+    assert.deepEqual(Object.keys((await browser.storage()).session).filter((name) => /^(picture|capture|intent):/.test(name)), [])
     await close()
   })
 

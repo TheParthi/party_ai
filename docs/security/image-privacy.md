@@ -4,9 +4,9 @@ A screenshot can show more than its owner noticed. These rules keep it under the
 
 | Rule | How |
 |---|---|
-| No capture in secret | A screenshot needs a selection that this extension started and an area the user confirmed. A page's script cannot start one |
+| No capture in secret | A screenshot needs a selection that this extension started and an area the user has drawn. A page's script cannot start one |
 | Only the chosen area leaves the service worker | The rest of the screenshot is dropped at once |
-| Seen before it is sent | The picture is in the panel, and can be enlarged. No upload starts before Send or an action |
+| Seen before it is sent | In the panel the picture can be enlarged, and no upload starts before Send or an action. After the shortcut the drawn area is sent when the mouse is let go, as the text above the page says |
 | Not kept | The server drops pictures after the answer. The conversation keeps only name and size |
 | Kept only on request | Settings, "Keep pictures with conversations". It is off at first and belongs to the account |
 | Deleted on time | Kept pictures expire after the administrator's limit (7 days at first). An expired one cannot be read, and an hourly job deletes it |
@@ -14,7 +14,7 @@ A screenshot can show more than its owner noticed. These rules keep it under the
 | Only the owner | `GET /images/{id}` answers 404 to everybody else, administrators included |
 | Nothing hidden inside | Every picture is decoded and written again, without location, camera details or extra data |
 | Not in logs | Logs hold sizes and identifiers. Request bodies are never logged |
-| Not in the extension's storage | A captured picture passes through session storage, which is in memory, until the panel takes it. Then it exists only in the open panel |
+| Not in the extension's storage | A captured picture passes through session storage, which is in memory, until the panel takes it or its answer on the page is complete. At the latest it goes with the tab |
 
 ## Protection of the server
 

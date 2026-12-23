@@ -222,6 +222,21 @@ export default async function ({ test, stack, site, browser, restart }) {
     browser = again
   })
 
+  await test('an area drawn after the shortcut is sent at once, exactly as drawn, and answered on the page', async () => {
+    const { page } = browser
+    const before = count()
+    await browser.useShortcut('capture-region')
+    await until(async () => page.evaluate(() => document.documentElement.children.length > 2), 'the overlay')
+    await drag(page, { x: 200, y: 100 }, { x: 500, y: 300 })
+    const here = await pageOverlay(page)
+    await until(async () => (await here.names()).includes('Copy the answer'), 'the answer on the page')
+    assert.equal(count(), before + 1)
+    const sent = Buffer.from(pictures()[0].split(',')[1], 'base64')
+    // Width and height in the head of a PNG file.
+    assert.deepEqual([sent.toString('latin1', 1, 4), sent.readUInt32BE(16), sent.readUInt32BE(20)], ['PNG', 300, 200])
+    await here.click('Close')
+  })
+
   await test('a page that Chrome protects gives a reason instead of a picture', async () => {
     await browser.page.goto('chrome://version')
     await browser.useShortcut('capture-region')

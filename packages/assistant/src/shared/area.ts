@@ -26,13 +26,15 @@ type Options = {
   hint: string
   onCancel: () => void
   onConfirm: (rect: Rect) => void
+  /** Letting go of the mouse confirms what was drawn, without a button. */
+  confirmOnRelease?: boolean
 }
 
 /**
  * `remove` takes the picker away without calling either. `offer` names areas, from front to back, that can be chosen with one click
  * or, without a mouse, with W.
  */
-export function pickArea({ hint: words, onCancel, onConfirm }: Options) {
+export function pickArea({ hint: words, onCancel, onConfirm, confirmOnRelease = false }: Options) {
   const { host, root } = createLayer(CSS)
   const cover = document.createElement('div')
   cover.className = 'cover'
@@ -141,6 +143,7 @@ export function pickArea({ hint: words, onCancel, onConfirm }: Options) {
       if (offer) rect = { ...offer }
       drag = null
       draw()
+      if (confirmOnRelease && type === 'pointerup') confirm()
     })
   }
 

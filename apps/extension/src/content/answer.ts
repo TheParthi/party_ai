@@ -3,6 +3,7 @@
  * written; hiding it does not, and the same keys bring it back.
  */
 import { button, CLOSE_ICON, createLayer, icon, MARK_ICON } from '@/shared/layer'
+import type { Rect } from '@/shared/geometry'
 import type { SelectedText, SelectionAction } from '@/shared/intents'
 import { ANSWER_PORT, type AnswerEvent, type ContentMessage } from '~/shared/messages'
 import { place, type Anchor } from './anchor'
@@ -75,7 +76,17 @@ const CSS = `
 type Open = { close: () => void; stop: () => void; toggle: () => void; isHidden: () => boolean }
 let open: Open | null = null
 
+/** A `picture` is the one that was just captured. The background has it, and the page does not. */
+type Request = { action: Action; selection: SelectedText } | 'picture'
+
 export function showAnswer(action: Action, selection: SelectedText, anchor: Anchor) {
+  show({ action, selection }, anchor, selection.text ? '' : 'Select some text on the page first.')
+}
+
+function show(request: Request, anchor: Anchor, problem: string) {
+  const isPicture = request === 'picture'
+  const action = isPicture ? 'ANSWER' : request.action
+  const message: ContentMessage = isPicture ? { type: 'picture' } : { type: 'selection', ...request }
   open?.close()
   const { host, root } = createLayer(CSS)
   const box = document.createElement('div')
@@ -135,7 +146,7 @@ export function showAnswer(action: Action, selection: SelectedText, anchor: Anch
   }
   const tell = (message: ContentMessage) => (chrome.runtime.sendMessage(message) as Promise<unknown>).catch(() => undefined)
   const toPanel = () => {
-    void tell({ type: 'selection', action, selection })
+    void tell(isPicture ? { type: 'open-picture' } : message)
     close()
   }
 
@@ -177,9 +188,9 @@ export function showAnswer(action: Action, selection: SelectedText, anchor: Anch
   }
   function ask() {
     text = ''
-    body.replaceChildren(say('Writing', 'note wait'))
+    body.replaceChildren(say(isPicture ? 'Reading the picture' : 'Writing', 'note wait'))
     foot.replaceChildren(button(`${STOP_ICON}Stop`, { onClick: stop }))
-    if (!selection.text) return finish(say('Select some text on the page first.', 'note'), null, false)
+    if (problem) return finish(say(problem, 'note'), null, false)
     try {
       port = chrome.runtime.connect({ name: ANSWER_PORT })
     } catch {
@@ -187,7 +198,7 @@ export function showAnswer(action: Action, selection: SelectedText, anchor: Anch
     }
     port.onMessage.addListener(receive)
     port.onDisconnect.addListener(() => port && finish(say('The connection broke before the answer was complete.', 'problem'), null, true))
-    port.postMessage({ type: 'selection', action, selection })
+    port.postMessage(message)
     timer = window.setInterval(() => port?.postMessage({ type: 'awake' }), KEEP_AWAKE)
   }
 
@@ -242,4 +253,10 @@ showAnswer.stop = () => open?.stop()
 showAnswer.toggle = () => open?.toggle()
 showAnswer.isOpen = () => open !== null && !open.isHidden()
 
-;(globalThis as { quickassistAnswer?: typeof showAnswer }).quickassistAnswer = showAnswer
+/** `rect` is the area that was drawn. The box moves with the page, as the area does. */
+function answerPicture({ x, y, width, height }: Rect, problem: string) {
+  const [left, top] = [x + scrollX, y + scrollY]
+  show('picture', () => ({ left: left - scrollX, right: left - scrollX + width, top: top - scrollY, bottom: top - scrollY + height }), problem)
+}
+
+Object.assign(globalThis, { quickassistAnswer: showAnswer, quickassistAnswerPicture: answerPicture })

@@ -7,11 +7,12 @@ import { ApiError, apiUrl, configureHttp, send, toApiError } from '@ui/lib/http'
 import { createEventParser, dispatch } from '@/api/events'
 import { CODE_ACTIONS } from '@/shared/code-actions'
 import type { Auth } from '@/platform'
-import type { SelectedText, SelectionAction } from '@/shared/intents'
+import type { CapturedImage, SelectedText, SelectionAction } from '@/shared/intents'
 import { logError } from '@/shared/log'
 import { renewSession } from '~/api/tokens'
 import { readMessage, type AnswerEvent } from '~/shared/messages'
 import { getAuth, getLocal } from '~/shared/storage'
+import { findPicture, forgetPicture } from './picture'
 
 type Action = Exclude<SelectionAction, 'ASK'>
 /** Characters. The server shortens what is still too long for the model. */
@@ -31,6 +32,13 @@ export function requestFor(action: Action, { text, title, url, surrounding = '' 
   return { path: '/answer/text/stream', body: { action, message: '', source } }
 }
 
+/** A picture is answered like the question it shows. */
+const aboutPicture = ({ dataUrl, name }: CapturedImage) => ({
+  path: '/answer/image',
+  body: { action: 'QUESTION', message: '', images: [{ data: dataUrl, name }], stream: true },
+})
+type Request = (preferences: Schema<'UserOut'>['preferences']) => { path: string; body: object }
+
 class SignInNeeded extends Error {}
 
 async function currentAuth(renew = false): Promise<Auth> {
@@ -44,10 +52,10 @@ async function currentAuth(renew = false): Promise<Auth> {
   throw new SignInNeeded()
 }
 
-async function write(action: Action, selection: SelectedText, signal: AbortSignal, tell: (event: AnswerEvent) => void) {
+async function write(request: Request, signal: AbortSignal, tell: (event: AnswerEvent) => void) {
   configureHttp({ origin: (await getLocal()).backendUrl, credentials: 'include' })
   const ask = ({ accessToken, user }: Auth) => {
-    const { path, body } = requestFor(action, selection, user.preferences)
+    const { path, body } = request(user.preferences)
     const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }
     return send(apiUrl(path), { method: 'POST', signal, headers, body: JSON.stringify(body) })
   }
@@ -66,6 +74,13 @@ async function write(action: Action, selection: SelectedText, signal: AbortSigna
   }
 }
 
+async function writeAboutPicture(tabId: number, signal: AbortSignal, tell: (event: AnswerEvent) => void) {
+  const picture = await findPicture(tabId)
+  if (!picture) throw new ApiError(0, 'no_picture', 'The picture is no longer here. Capture it again.')
+  await write(() => aboutPicture(picture), signal, tell)
+  await forgetPicture(tabId)
+}
+
 export function answerOverPort(port: chrome.runtime.Port) {
   const running = new AbortController()
   let begun = false
@@ -74,10 +89,15 @@ export function answerOverPort(port: chrome.runtime.Port) {
     // Later messages only keep the service worker awake while the model thinks.
     if (begun) return
     const message = port.sender && readMessage(value, port.sender)
-    if (message?.type !== 'selection' || message.action === 'ASK') return port.disconnect()
+    const isSelection = message?.type === 'selection' && message.action !== 'ASK'
+    if (!isSelection && message?.type !== 'picture') return port.disconnect()
     begun = true
     const tell = (event: AnswerEvent) => !running.signal.aborted && port.postMessage(event)
-    write(message.action, message.selection, running.signal, tell).catch((error: unknown) => {
+    const { signal } = running
+    const writing = isSelection
+      ? write((preferences) => requestFor(message.action as Action, message.selection, preferences), signal, tell)
+      : writeAboutPicture(port.sender!.tab!.id!, signal, tell)
+    writing.catch((error: unknown) => {
       if (running.signal.aborted) return
       if (error instanceof SignInNeeded) return tell({ type: 'error', signIn: true, message: 'Sign in to QuickAssist first.' })
       if (!(error instanceof ApiError)) logError('answer', error)

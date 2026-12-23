@@ -12,9 +12,10 @@ import { openPanel } from '~/shared/panel'
 import { getLocal } from '~/shared/storage'
 import { accessProblem, isProtected, readSelection } from '~/shared/tabs'
 import { answerOverPort } from './answer'
-import { cancelCapture, finishCapture, startCapture } from './capture'
+import { cancelCapture, finishCapture, startCapture, startCaptureInPage } from './capture'
 import { showListening } from './listening'
 import { createMenus, MENU_CAPTURE, SELECTION_MENU } from './menus'
+import { findPicture, forgetPicture } from './picture'
 import { isOnFor, syncSelectionButton, tellPages } from './selection-button'
 
 type Tab = chrome.tabs.Tab
@@ -79,6 +80,16 @@ function answerSelection(tab: Tab, action: SelectionAction, fallback = '') {
     .catch(inPanel)
 }
 
+/** The answer to a drawn area comes on the page. Where Chrome lets no script in, the panel says so. */
+function captureInPage(tab: Tab) {
+  const inPanel = () => {
+    showPanel(tab)
+    void sendIntent(tab.id!, { kind: 'problem', message: accessProblem(tab.url).message })
+  }
+  if (isProtected(tab.url)) inPanel()
+  else startCaptureInPage(tab).catch(inPanel)
+}
+
 const INTENTS: Partial<Record<Command, PanelIntent>> = {
   'open-assistant': { kind: 'open', mode: 'ask' },
   'open-coding': { kind: 'open', mode: 'code' },
@@ -93,11 +104,11 @@ const WITHOUT_OPENING: readonly string[] = ['stop-answer', 'clear-conversation']
 function run(command: Command, tab: Tab) {
   const action = ON_SELECTION[command]
   if (action) return answerSelection(tab, action)
+  if (command === 'capture-region') return captureInPage(tab)
   if (command === 'toggle-answer') return void chrome.tabs.sendMessage(tab.id!, TOGGLE_ANSWER).catch(() => undefined)
   if (!WITHOUT_OPENING.includes(command)) showPanel(tab)
   const intent = INTENTS[command]
-  if (command === 'capture-region') void startCapture(tab)
-  else if (command === 'ask-selection') void askAboutSelection(tab)
+  if (command === 'ask-selection') void askAboutSelection(tab)
   else if (intent) void sendIntent(tab.id!, intent)
 }
 
@@ -109,9 +120,9 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (!tab?.id) return
   const action = SELECTION_MENU.find(({ id }) => id === info.menuItemId)?.id
   if (action && action !== 'ASK') return answerSelection(tab, action, info.selectionText)
+  if (info.menuItemId === MENU_CAPTURE) return captureInPage(tab)
   showPanel(tab)
-  if (info.menuItemId === MENU_CAPTURE) void startCapture(tab)
-  else if (action) void askAboutSelection(tab, info.selectionText)
+  if (action) void askAboutSelection(tab, info.selectionText)
   else void sendIntent(tab.id, { kind: 'open', mode: 'ask' })
 })
 
@@ -124,6 +135,14 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
       return void (await chrome.scripting.executeScript({ target: { tabId: tab.id! }, files: ['content/answer.js'] }))
     case 'selection':
       return sendIntent(tab.id!, { kind: 'selection', action: message.action, selection: message.selection })
+    case 'open-picture': {
+      const image = await findPicture(tab.id!)
+      await forgetPicture(tab.id!)
+      return image && sendIntent(tab.id!, { kind: 'image', image })
+    }
+    case 'picture':
+      // Only over a port, see answer.ts.
+      return
     case 'open-conversation':
       return sendIntent(tab.id!, { kind: 'conversation', conversation: message.conversation })
     case 'command':
@@ -133,7 +152,7 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
     case 'region-selected':
       return finishCapture(tab, message.rect, message.viewport)
     case 'region-cancelled':
-      await chrome.storage.session.remove(`capture:${tab.id}`)
+      await cancelCapture(tab.id!)
       return sendIntent(tab.id!, { kind: 'capture-cancelled' })
     case 'renew-session':
       return renewSession()
@@ -148,7 +167,7 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Re
   const message = readMessage(value, sender)
   if (!message) return false
   // Before anything is awaited, or Chrome no longer counts it as the user's action.
-  if (message.type === 'selection' || message.type === 'open-conversation') showPanel(sender.tab!)
+  if (message.type === 'selection' || message.type === 'open-conversation' || message.type === 'open-picture') showPanel(sender.tab!)
   if (message.type === 'command' && !('tabId' in message)) run(message.command, sender.tab!)
   handle(message, sender).then(
     (answer) => reply(answer ?? { ok: true }),
@@ -165,4 +184,5 @@ chrome.runtime.onConnect.addListener((port) => (port.name === ANSWER_PORT ? answ
 chrome.tabs.onRemoved.addListener((tabId) => {
   void chrome.storage.session.remove(`capture:${tabId}`)
   void forgetIntent(tabId)
+  void forgetPicture(tabId)
 })

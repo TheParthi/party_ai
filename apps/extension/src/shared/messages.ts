@@ -18,6 +18,10 @@ export type ContentMessage =
   /** Bring the script that shows answers into this page. */
   | { type: 'load-answer' }
   | { type: 'open-conversation'; conversation: string }
+  /** Answer the picture that was just captured in this tab. */
+  | { type: 'picture' }
+  /** Take that picture to the panel. */
+  | { type: 'open-picture' }
   | { type: 'selection'; action: SelectionAction; selection: SelectedText }
   | { type: 'region-selected'; rect: Rect; viewport: Viewport }
   | { type: 'region-cancelled' }
@@ -26,7 +30,7 @@ export type Message = ContentMessage | PageMessage
 
 export type PageSetup = { ok: true; on: boolean; bar: boolean; keys: KeyMap }
 
-/** An answer beside the selected text goes over a port with this name. The first message is a `selection`. */
+/** An answer beside the selected text goes over a port with this name. The first message is a `selection` or a `picture`. */
 export const ANSWER_PORT = 'answer'
 export type AnswerEvent =
   | { type: 'text'; text: string }
@@ -71,6 +75,8 @@ function fromContentScript(value: Record<string, unknown>): ContentMessage | nul
     case 'region-cancelled':
     case 'page-setup':
     case 'load-answer':
+    case 'picture':
+    case 'open-picture':
       return { type: value.type }
     case 'command':
       return isCommand(value.command) ? { type: 'command', command: value.command } : null

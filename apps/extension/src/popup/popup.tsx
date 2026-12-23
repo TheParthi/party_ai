@@ -75,7 +75,7 @@ export function Popup() {
     if (tabId !== undefined) void sendIntent(tabId, { kind: 'toggle' }).then(() => window.close())
   }
   const capture = () => {
-    if (page) leave(page.tab.id!, () => sendToBackground({ type: 'start-capture', tabId: page.tab.id! }))
+    if (tabId !== undefined) void sendToBackground({ type: 'command', command: 'capture-region', tabId }).then(() => window.close())
   }
 
   return (
