@@ -58,6 +58,7 @@ export function Scan({ scan }: { scan: State }) {
           />
           <Button
             size="sm"
+            variant="primary"
             className="w-full"
             disabled={!text.trim()}
             onClick={() => update({ scan: null, code: { kind: 'PASTED', text: text.trim(), title: '', url: '' }, focusQuestion: true })}

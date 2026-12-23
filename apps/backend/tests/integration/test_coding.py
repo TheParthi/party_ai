@@ -120,6 +120,16 @@ async def test_error_output_is_material(user: httpx.AsyncClient, coding: Platfor
     assert detail["messages"][0]["details"]["language"] == "Python"
 
 
+@pytest.mark.parametrize("path", ["", "/review", "/test-cases"])
+async def test_error_output_goes_with_every_action(
+    user: httpx.AsyncClient, coding: Platform, path: str
+) -> None:
+    coding.on(PRIMARY, answer("The list is empty."))
+    body = {"source": BROKEN, "error_output": "ZeroDivisionError", **({} if path else {"action": "EXPLAIN"})}
+    assert (await user.post(f"{CODE}{path}", json=body)).status_code == 200
+    assert "error message or program output\nZeroDivisionError" in sent(coding)["messages"][1]["content"]
+
+
 async def test_problems_in_generated_code_are_reported(user: httpx.AsyncClient, coding: Platform) -> None:
     broken = block("java", "class A {\n  int f() {\n    return 1 +;\n  }\n}")
     gap = block("python", "def f(x):\n    # implement the rest here\n    pass")

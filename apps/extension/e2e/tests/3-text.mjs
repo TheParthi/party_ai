@@ -19,7 +19,7 @@ export default async function ({ test, stack, browser }) {
     await panel.click('Text')
     await panel.click('This page')
     await panel.seen('Page: Closures in depth')
-    await panel.click('Show all that is sent')
+    await panel.click('Show all')
     const shown = await panel.evaluate(() => document.querySelector('[aria-label="Everything that will be sent"]').innerText)
     assert.ok(shown.includes(page.url()) && shown.includes(PARAGRAPH) && shown.includes('## Why it matters'))
     for (const boilerplate of ['Products', 'Copyright', 'typed into a form']) assert.ok(!shown.includes(boilerplate), boilerplate)

@@ -20,15 +20,15 @@ model on a local server, through the OpenAI-compatible provider. The same is tru
 
 ## Checks
 
-`npm run check` on the phase 8 tree, 23 December 2026: all 18 checks passed.
+`npm run check` on the final tree, 23 December 2026: all 18 checks passed.
 
 | Check | Result |
 |---|---|
 | Backend unit tests | 116 passed |
-| Backend integration tests, on PostgreSQL | 232 passed |
+| Backend integration tests, on PostgreSQL | 235 passed |
 | Admin panel tests | 63 passed |
-| Extension unit and component tests | 135 passed |
-| Extension browser tests (`npm run test:browser`), Chromium | 68 passed |
+| Extension unit and component tests | 136 passed |
+| Extension browser tests (`npm run test:browser`), Chromium | 79 passed. The same 79 passed in the installed Google Chrome 159 |
 | Backend lint, format, types (Ruff, mypy) | Passed |
 | Admin panel lint, types, production build | Passed. Vite warns that the main bundle is over 500 kB |
 | Extension lint, types, production build | Passed |
@@ -45,6 +45,15 @@ its preview, follow-up questions and preferences; choosing, adjusting, cancellin
 display scales and four zoom levels, files, pasting and dropping, refused files, a stopped upload, pictures that are
 not kept, kept, and deleted, and a model without image input; problems in all eight languages, every action on code, an error with
 its code, a captured picture read, corrected and solved, a syntax error that is pointed out, and a missing coding model. The answers came from a scripted provider.
+
+**The whole product with a real model.** `6-complete.mjs` goes through the 22 steps of the specification: install, sign in, ask, read a
+streamed answer, explain a selection, capture and preview an area, ask about it, solve a problem, fix an error, restart
+Chrome, find the conversation, then look into the admin panel, add up the budget and search every response for secrets. It passed with the scripted provider and
+with Qwen3-VL 2B on a local server, which read the captured heading correctly.
+
+**Measured** on the development computer, with the built extension in Chromium: the panel shows its first content after 48 to 80 ms (five
+reloads); the first words appear about 0.1 seconds after Send when the provider answers at once; the panel uses 19 MB of memory.
+The extension takes 1.9 MB on disk. Formula and Markdown code is loaded when first needed.
 
 **Pictures with a real vision model.** Qwen3-VL 2B on a local server answered eight questions through the complete backend:
 a settings window, an error message, a diagram, a bar chart (twice), an equation, a program and "copy the text". The test draws

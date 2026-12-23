@@ -82,7 +82,7 @@ export function aboutCode(action: CodePreset | 'ASK', { code, errorText, text }:
       language,
       stream: true,
       ...(path === '/answer/code' && { action: kind, code_only: action === 'CODE_ONLY' }),
-      ...(kind === 'DEBUG' && { error_output: errorText }),
+      error_output: errorText,
     },
     content: [request.replace('{language}', language ?? ''), words].filter(Boolean).join('\n\n'),
     details: {
@@ -93,7 +93,7 @@ export function aboutCode(action: CodePreset | 'ASK', { code, errorText, text }:
       language,
       level: preferences()?.code_level ?? null,
       code_only: action === 'CODE_ONLY',
-      error_output: kind === 'DEBUG' ? errorText : '',
+      error_output: errorText,
     },
   }
 }

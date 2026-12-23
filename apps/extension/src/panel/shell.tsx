@@ -51,10 +51,11 @@ function useEscape() {
     const close = (event: KeyboardEvent) => {
       // Menus and dialogs mark the key as used; an input method uses it to cancel a word.
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
-      const { view, draft, excerpt } = getWorkspace()
+      const { view, draft, excerpt, code, errorText, scan, pictures } = getWorkspace()
       if (view !== 'chat') return showChat()
       const writing = chat.get().activity === 'waiting' || chat.get().activity === 'streaming'
-      if (!writing && !draft.trim() && !excerpt) window.close()
+      const waiting = draft.trim() || excerpt || code || errorText || scan || pictures.some(({ isSent }) => !isSent)
+      if (!writing && !waiting) window.close()
     }
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)

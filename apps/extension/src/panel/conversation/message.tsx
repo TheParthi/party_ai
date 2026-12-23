@@ -25,7 +25,7 @@ function Question({ message }: { message: ChatMessage }) {
     <li className="space-y-2 border-t pt-4 first:border-0 first:pt-0">
       <span className="sr-only">You asked:</span>
       {message.images.length > 0 && <ShownImages images={message.images} />}
-      <Folded className={cn('whitespace-pre-wrap', text.length < 200 && 'font-semibold')} lines="line-clamp-[8]" long={text.length > 500}>
+      <Folded className={cn('whitespace-pre-wrap', text.length < 200 && 'text-lg leading-snug font-semibold')} lines="line-clamp-[8]" long={text.length > 500}>
         {text}
       </Folded>
       {source && (

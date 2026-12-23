@@ -157,7 +157,7 @@ async def _code(
     orchestrator: OrchestratorDep,
     body: CodeQuestion,
     action: CodeAction,
-    **options: Any,
+    code_only: bool = False,
 ) -> Answer | Response:
     settings = await _limit(principal, db, sessions)
     preferences = Preferences.model_validate(principal.user.preferences)
@@ -175,7 +175,8 @@ async def _code(
         source=body.source,
         language=language,
         level=body.level or preferences.code_level,
-        **options,
+        error_output=body.error_output,
+        code_only=code_only,
     )
     ask = Ask(TaskType.CODING, body.message, details)
     return await _respond(
@@ -223,8 +224,7 @@ async def debug_code(
     orchestrator: OrchestratorDep,
 ) -> Answer | Response:
     """Find the cause of a failure from code, messages or a description."""
-    options = {"error_output": body.error_output}
-    return await _code(principal, db, sessions, orchestrator, body, CodeAction.DEBUG, **options)
+    return await _code(principal, db, sessions, orchestrator, body, CodeAction.DEBUG)
 
 
 @router.post("/answer/code/test-cases", **_CODE)

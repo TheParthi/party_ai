@@ -3,13 +3,17 @@ import { X } from 'lucide-react'
 import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
 import { ErrorState, Notice } from '@ui/states'
-import { MODES, modeOf } from '../modes/registry'
+import { MODES, modeOf, preloadModes } from '../modes/registry'
 import { useConfig } from '../query'
 import { stopChoosing, update, useWorkspace } from '../workspace'
 
 /** The lower part of the panel: how to ask, and the field that goes with it. */
 export function ComposerDock() {
   const { mode, notice } = useWorkspace()
+  useEffect(() => {
+    const idle = requestIdleCallback(() => void preloadModes().catch(() => undefined))
+    return () => cancelIdleCallback(idle)
+  }, [])
   return (
     <section aria-label="Ask" className="shrink-0 px-2 pt-2 pb-2">
       <ModeTabs />

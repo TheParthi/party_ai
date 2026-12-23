@@ -234,7 +234,7 @@ describe('what the user did on the page', () => {
     const result = { text: '# Title\n\nThe end of the page', title: 'A page', url: selection.url, total: 9_000 }
     chromeMock().scripting.executeScript.mockResolvedValueOnce([{ result }])
     await user.click(await screen.findByRole('button', { name: 'This page' }))
-    await user.click(await screen.findByRole('button', { name: 'Show all that is sent' }))
+    await user.click(await screen.findByRole('button', { name: 'Show all' }))
     expect(screen.getByRole('region', { name: 'Everything that will be sent' })).toHaveTextContent(/https:\/\/example.com.*The end of the page/)
     expect(screen.getByText(/Only the first 28 of 9,000 characters/)).toBeInTheDocument()
     expect(bodies()).toEqual([])

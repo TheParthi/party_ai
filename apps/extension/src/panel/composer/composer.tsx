@@ -48,9 +48,11 @@ export function Composer({ label, placeholder, limit, build, above, tools, attac
   }
 
   return (
-    <div className="space-y-2">
-      {above}
-      <div className="rounded-control border border-control bg-sheet has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-ink">
+    // Only what is attached scrolls, so the field and Send stay in sight. The height leaves out the padding of the dock.
+    <div className="flex max-h-[calc(60dvh-1rem)] flex-col gap-2">
+      {/* The padding keeps focus rings from being cut off. */}
+      <div className="-m-1 min-h-0 space-y-2 overflow-y-auto p-1 empty:hidden">{above}</div>
+      <div className="shrink-0 rounded-control border border-control bg-sheet has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-ink">
         <textarea
           ref={field}
           rows={2}

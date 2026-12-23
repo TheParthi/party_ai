@@ -5,8 +5,8 @@ explained in [code-execution-security.md](code-execution-security.md).
 
 ## What a user can do
 
-Code mode has a programming language and a choice of who the answer is explained for: everyone, beginners or experts. Both are
-remembered with the account.
+Code mode has a programming language and a choice of who the answer is explained for: any level, beginners or experts. Both are
+remembered with the account. The language is not asked for while code or an error is attached, because that has one already.
 
 | Action | The model is asked for |
 |---|---|
@@ -24,7 +24,7 @@ complexity, Space complexity, Edge cases, Walkthrough, Test cases. Brute force i
 instruction forbids placeholders such as "implement the rest here".
 
 The text comes from typing, pasting, or a selection on the page. An error message pasted after the code is sent along
-with it. Under an answer that contains a program, Explain, Optimize, Review, Test cases and "Fix an error" work on that program.
+with it, whatever the action. Under an answer that contains a program, Explain, Optimize, Review, Test cases and "Fix an error" work on that program.
 
 ## From a picture
 
@@ -69,6 +69,7 @@ If an answer reaches the longest length, the panel says that it was cut off.
   "message": "Return the indices of the two numbers that add up to a target.",
   "source": null,
   "language": "Java",
+  "error_output": "",
   "level": "BEGINNER",
   "code_only": false,
   "conversation_id": null,
@@ -78,6 +79,7 @@ If an answer reaches the longest length, the panel says that it was cut off.
 
 - `source` is `{"kind": "CODE", "text": "…"}`; the kinds `SELECTION`, `PASTED` and `PAGE` work too.
 - `language` must be in the configured list. Without it, the user's preference counts, then the first of the list.
+- `error_output` is the message of a compiler, a failed run or a test. All four endpoints accept it.
 - `level` is `BEGINNER`, `ADVANCED` or null.
 - The answer has `code_checks`, one for each code block: `language`, `status` (`SYNTAX_OK`, `SYNTAX_ERROR`, `NOT_CHECKED`), `line` and
   `is_incomplete`.

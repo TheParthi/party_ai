@@ -46,6 +46,14 @@ LIVE_GEMINI_API_KEY=… LIVE_GEMINI_MODEL=… node infrastructure/scripts/py.mjs
 `LIVE_COMPATIBLE_URL`, work the same way. For a model that accepts images, add `LIVE_GEMINI_VISION=1` (or `OPENAI`, `COMPATIBLE`) to
 include eight picture questions; six coding questions always run; `-s` prints the answers. `LIVE_TIMEOUT_SECONDS` gives a slow local model more time. In PowerShell use `$env:LIVE_GEMINI_API_KEY = '…'` first.
 
+The browser test of the whole product can use a real model too. It needs one that accepts pictures and has the API of OpenAI:
+
+```sh
+QA_LIVE_URL=http://127.0.0.1:8290/v1 QA_LIVE_KEY=… QA_LIVE_MODEL=… npm run test:browser -- 6-complete
+```
+
+`QA_BROWSER=chrome` runs the browser tests in the installed Google Chrome.
+
 A free local model also works:
 
 ```sh

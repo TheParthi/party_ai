@@ -45,7 +45,8 @@ export default function ImageMode({ limit }: ModeProps) {
         label={pictures.length ? `Your question about the ${one ? 'picture' : 'pictures'}` : 'Your question'}
         placeholder={pictures.length ? `Ask about ${one ? 'this picture' : 'these pictures'}` : 'Add a picture, then ask about it'}
         limit={limit}
-        attached={pictures.length > 0}
+        // A new picture can go without words. One that was answered needs a question.
+        attached={pictures.length === 0 ? false : pictures.some(({ isSent }) => !isSent) || undefined}
         build={(text) => aboutPictures(null, pictures, text)}
         onPaste={paste}
         above={

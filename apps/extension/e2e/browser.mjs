@@ -28,18 +28,24 @@ export function buildExtension(backend) {
 export const newProfile = () => mkdtempSync(join(tmpdir(), 'quickassist-e2e-'))
 export const removeProfile = (path) => rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
 
+/** QA_BROWSER=chrome uses the installed Google Chrome in place of Playwright's Chromium. */
+const branded = process.env.QA_BROWSER === 'chrome'
+
 /** `scale` is the display scaling of the computer, such as 1.5 for 150%. */
 export async function openBrowser(extension, profile, { scale, ...options } = {}) {
   const context = await chromium.launchPersistentContext(profile, {
-    channel: 'chromium',
+    channel: branded ? 'chrome' : 'chromium',
+    ...(branded && { ignoreDefaultArgs: ['--disable-extensions'] }),
     headless: process.env.QA_HEADED !== '1',
     viewport: scale ? null : { width: 1000, height: 700 },
     ...options,
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--enable-unsafe-extension-debugging', ...(scale ? [`--force-device-scale-factor=${scale}`, '--window-size=1300,900'] : [])],
+    args: [...(branded ? [] : [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]), '--enable-unsafe-extension-debugging', ...(scale ? [`--force-device-scale-factor=${scale}`, '--window-size=1300,900'] : [])],
   })
+  const cdp = await context.browser().newBrowserCDPSession()
+  // The Chrome that people install ignores --load-extension.
+  if (branded) await cdp.send('Extensions.loadUnpacked', { path: extension })
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
   const id = new URL(worker.url()).host
-  const cdp = await context.browser().newBrowserCDPSession()
   const page = context.pages()[0] ?? (await context.newPage())
   const workerLog = []
   worker.on('console', (message) => ['error', 'warning'].includes(message.type()) && workerLog.push(message.text()))
@@ -98,6 +104,6 @@ export async function ask(panel, text, label = 'Your question') {
   await panel.click('Send')
 }
 /** The answer is complete when it can be written again. */
-export const answered = (panel) => until(() => panel.canPress('Write the answer again'), 'the answer to finish', 20_000).catch(async (error) => {
+export const answered = (panel, timeout = 20_000) => until(() => panel.canPress('Write the answer again'), 'the answer to finish', timeout).catch(async (error) => {
   throw new Error(`${error.message}\n${await panel.text()}`)
 })

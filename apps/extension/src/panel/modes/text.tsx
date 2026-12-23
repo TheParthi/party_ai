@@ -89,10 +89,13 @@ export default function TextMode({ limit }: ModeProps) {
 function Actions() {
   const { draft, excerpt } = useWorkspace()
   const { target_language: language } = useCurrentUser().preferences
-  const idle = useChat().activity === 'idle'
+  const { activity, messages } = useChat()
+  const idle = activity === 'idle'
   const typed = draft.trim()
   const disabled = !idle || !(excerpt || typed)
   const run = (action: Preset) => void submit(aboutText(action, excerpt, excerpt ? '' : typed), { draft: excerpt ? draft : '', excerpt: null })
+  // Below an answer the room belongs to the answer.
+  if (messages.length > 0 && !excerpt && !typed) return null
   const nearest = excerpt ? suggest(excerpt.text, excerpt.kind) : typed ? suggest(typed, 'PASTED') : suggest('', 'PASTED')
 
   return (

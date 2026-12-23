@@ -26,6 +26,15 @@ export type ModeDefinition = {
   Component: ComponentType<ModeProps>
 }
 
+const load = {
+  ask: () => import('./ask'),
+  text: () => import('./text'),
+  image: () => import('./image'),
+  code: () => import('./code'),
+}
+/** So that the first change of mode does not show an empty field. */
+export const preloadModes = () => Promise.all(Object.values(load).map((start) => start()))
+
 export const MODES: ModeDefinition[] = [
   {
     id: 'ask',
@@ -35,7 +44,7 @@ export const MODES: ModeDefinition[] = [
     opening: 'What do you want to know?',
     about: 'Ask anything, then keep asking. Each answer remembers the conversation so far.',
     missing: 'Questions are not set up on this server yet.',
-    Component: lazy(() => import('./ask')),
+    Component: lazy(load.ask),
   },
   {
     id: 'text',
@@ -45,7 +54,7 @@ export const MODES: ModeDefinition[] = [
     opening: 'What are you reading?',
     about: 'Take the text you selected, the whole page, or paste some. Then have it explained, summarized, improved or translated, or ask your own question.',
     missing: 'Questions about text are not set up on this server yet.',
-    Component: lazy(() => import('./text')),
+    Component: lazy(load.text),
   },
   {
     id: 'image',
@@ -55,7 +64,7 @@ export const MODES: ModeDefinition[] = [
     opening: 'What are you looking at?',
     about: 'For charts, screenshots and diagrams: ask about a picture, or about part of the page as a picture.',
     missing: 'Image questions are not set up on this server yet.',
-    Component: lazy(() => import('./image')),
+    Component: lazy(load.image),
   },
   {
     id: 'code',
@@ -65,7 +74,7 @@ export const MODES: ModeDefinition[] = [
     opening: 'What should the code do?',
     about: 'Paste a problem for a complete solution and why it works. Paste code to have it explained, fixed, reviewed or tested.',
     missing: 'Code questions are not set up on this server yet.',
-    Component: lazy(() => import('./code')),
+    Component: lazy(load.code),
   },
 ]
 

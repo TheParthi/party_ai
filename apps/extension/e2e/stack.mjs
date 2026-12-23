@@ -10,6 +10,10 @@ import { startProvider } from './provider.mjs'
 const backend = fileURLToPath(new URL('../../backend', import.meta.url))
 const python = [join(backend, '.venv/Scripts/python.exe'), join(backend, '.venv/bin/python')].find(existsSync)
 
+/** A real model in place of the scripted one, for `6-complete.mjs`: any server with the API of OpenAI. */
+const { QA_LIVE_URL, QA_LIVE_KEY, QA_LIVE_MODEL } = process.env
+export const live = QA_LIVE_URL && QA_LIVE_KEY && QA_LIVE_MODEL ? { url: QA_LIVE_URL, key: QA_LIVE_KEY, model: QA_LIVE_MODEL } : null
+
 export async function startStack({ port = 8298, providerPort = 8299, database = 'quickassist_test_browser', script } = {}) {
   const configured = process.env.DATABASE_URL ?? readFileSync(join(backend, '../../.env'), 'utf8').match(/^DATABASE_URL=(.+)$/m)[1].trim()
   const url = configured.replace(/\/[^/?]+(\?|$)/, `/${database}$1`)
@@ -62,18 +66,25 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
   }
   const admin = await client('admin@example.com', password)
   // The tests ask faster than a person.
-  await admin('PATCH', '/settings', { requests_per_minute: 600 })
+  await admin('PATCH', '/settings', {
+    requests_per_minute: 600,
+    ...(live && { request_timeout_seconds: 280, max_retries: 0, max_output_tokens: 300, coding_max_output_tokens: 1500 }),
+  })
   const user = { email: 'asha@example.com', full_name: 'Asha Rao', password: `User-${password}` }
   await admin('POST', '/users', user)
-  const { id } = await admin('POST', '/providers', { name: 'Scripted', provider_type: 'openai_compatible', base_url: `http://127.0.0.1:${providerPort}/v1` })
-  const providerKey = randomBytes(16).toString('hex')
+  const { id } = await admin('POST', '/providers', { name: 'Scripted', provider_type: 'openai_compatible', base_url: live?.url ?? `http://127.0.0.1:${providerPort}/v1` })
+  const providerKey = live?.key ?? randomBytes(16).toString('hex')
   await admin('POST', `/providers/${id}/credentials`, { api_key: providerKey })
   await admin('POST', `/providers/${id}/test`)
   await admin('POST', `/providers/${id}/enable`)
   const model = await admin('POST', '/models', {
     provider_id: id,
-    model_identifier: 'test-model',
-    display_name: 'Test model',
+    model_identifier: live?.model ?? 'test-model',
+    display_name: live?.model ?? 'Test model',
+    // Made-up prices, to check the arithmetic.
+    input_price_per_million: '100',
+    output_price_per_million: '200',
+    price_currency: 'INR',
     supports_image_input: true,
   })
   await admin('POST', `/models/${model.id}/validate`)
@@ -97,6 +108,8 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
     password,
     provider,
     providerKey,
+    /** Must never leave the backend. */
+    serverSecrets: [providerKey, password, env.JWT_SECRET, env.CREDENTIAL_ENCRYPTION_KEYS.split(':')[1]],
     client,
     log: () => log,
     stop: () => {

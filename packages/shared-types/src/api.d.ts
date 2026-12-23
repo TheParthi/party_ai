@@ -1279,6 +1279,11 @@ export interface components {
             language?: string | null;
             level?: components["schemas"]["CodeLevel"] | null;
             /**
+             * Error Output
+             * @default
+             */
+            error_output: string;
+            /**
              * Action
              * @default SOLVE
              * @enum {string}
@@ -1314,6 +1319,11 @@ export interface components {
             /** Language */
             language?: string | null;
             level?: components["schemas"]["CodeLevel"] | null;
+            /**
+             * Error Output
+             * @default
+             */
+            error_output: string;
         };
         /**
          * ConfigSource

@@ -70,6 +70,8 @@ class CodeQuestion(Question):
     """One of the languages in ``GET /assistant/config``."""
     level: CodeLevel | None = None
     """Null uses the user's preference."""
+    error_output: Annotated[str, StringConstraints(max_length=20_000)] = ""
+    """The compiler or runtime error, stack trace or failed test that goes with it."""
 
 
 class CodeInput(CodeQuestion):
@@ -83,7 +85,7 @@ class CodeInput(CodeQuestion):
     def check_there_is_something_to_do(self) -> Self:
         if self.action is CodeAction.ASK and not self.message:
             raise ValueError("Write a message")
-        if not self.message and self.source is None:
+        if not self.message and self.source is None and not self.error_output:
             raise ValueError("Send a problem or code")
         return self
 
@@ -97,9 +99,6 @@ class CodeToWorkOn(CodeQuestion):
 
 
 class DebugInput(CodeQuestion):
-    error_output: Annotated[str, StringConstraints(max_length=20_000)] = ""
-    """The compiler or runtime error, stack trace or failed test."""
-
     @model_validator(mode="after")
     def check_there_is_a_clue(self) -> Self:
         if not self.message and self.source is None and not self.error_output:

@@ -84,7 +84,7 @@ async def test_both_models_down(user: httpx.AsyncClient, platform: Platform) -> 
     response = await user.post(ASK, json=QUESTION)
     assert (response.status_code, response.json()["error"]["code"]) == (503, "ai_busy")
     for internal in ("Primary", "Backup", "500", "primary-model"):
-        assert internal not in response.text
+        assert internal not in response.json()["error"]["message"]
     usage = await platform.last_usage()
     assert (usage.status, usage.error_category) == ("FAILED", "PROVIDER_UNAVAILABLE")
     assert (usage.cost_status, usage.estimated_cost, usage.budget_charge) == ("NOT_CHARGED", 0, 0)

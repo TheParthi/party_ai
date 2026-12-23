@@ -41,7 +41,7 @@ export function Excerpt({ excerpt, name, onRemove }: { excerpt: Text; name: stri
               // Code means nothing without its lines.
               <pre className="overflow-hidden rounded-control bg-sunken px-3 py-1.5 font-mono text-xs whitespace-pre">{text.slice(0, 1000).split('\n').slice(0, 3).join('\n')}</pre>
             ) : (
-            <Highlight text={withoutMarks(text)} />
+              <Highlight text={withoutMarks(text)} />
             )}
           </blockquote>
         )}
@@ -55,7 +55,7 @@ export function Excerpt({ excerpt, name, onRemove }: { excerpt: Text; name: stri
           <p className="flex flex-wrap gap-x-3">
             <span>{title ? countOf(used, 'character') : `${label}, ${countOf(used, 'character')}`}</span>
             <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="touch-link text-ink underline underline-offset-2">
-              {open ? 'Show less' : 'Show all that is sent'}
+              {open ? 'Show less' : 'Show all'}
             </button>
           </p>
         </figcaption>

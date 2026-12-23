@@ -19,6 +19,8 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 }
+globalThis.requestIdleCallback ??= (run) => window.setTimeout(run)
+globalThis.cancelIdleCallback ??= (id) => window.clearTimeout(id)
 beforeEach(() => {
   installChrome()
   resetSession()

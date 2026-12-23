@@ -36,6 +36,7 @@ export async function attach(browser, match) {
   const waiting = new Map()
   const log = []
   const requests = []
+  const responses = []
   let last = 0
   const receive = (event) => {
     if (event.sessionId !== sessionId) return
@@ -51,6 +52,10 @@ export async function attach(browser, match) {
     }
     if (method === 'Log.entryAdded' && params.entry.level === 'error') log.push(`${params.entry.text} ${params.entry.url ?? ''}`)
     if (method === 'Network.requestWillBeSent') requests.push(params.request)
+    if (method === 'Network.loadingFinished') {
+      // Fails for a few kinds of request that have no body.
+      send('Network.getResponseBody', { requestId: params.requestId }).then(({ body }) => responses.push(body), () => undefined)
+    }
   }
   browser.on('Target.receivedMessageFromTarget', receive)
   const send = (method, params = {}) =>
@@ -128,6 +133,8 @@ export async function attach(browser, match) {
     press,
     log,
     requests,
+    /** The body of every finished response. */
+    responses,
     has: async (name) => Boolean(await locate(name, false)),
     canPress: async (name) => Boolean(await locate(name)),
     gone: (name) => until(async () => !(await locate(name, false)), `"${name}" to go away`),
