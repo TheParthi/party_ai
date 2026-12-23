@@ -69,7 +69,17 @@ class GenerationFailedError(AppError):
 
 _UNAVAILABLE = (502, "ai_unavailable", "The AI service could not answer. Try again in a moment.")
 _BUSY = (503, "ai_busy", "The AI service is busy. Try again in a moment.")
+_NEEDS_ADMIN = (
+    503,
+    "ai_needs_attention",
+    "The AI service needs an administrator. The reason is in the console, under Usage & Billing.",
+)
+"""Trying again does not help."""
 _PUBLIC = {
+    ErrorCategory.UNSUPPORTED_MODEL: _NEEDS_ADMIN,
+    ErrorCategory.INVALID_CREDENTIAL: _NEEDS_ADMIN,
+    ErrorCategory.UNAUTHORIZED: _NEEDS_ADMIN,
+    ErrorCategory.QUOTA_EXHAUSTED: _NEEDS_ADMIN,
     ErrorCategory.TIMEOUT: (504, "ai_timeout", "The AI service took too long to answer. Try again."),
     ErrorCategory.RATE_LIMITED: _BUSY,
     ErrorCategory.PROVIDER_UNAVAILABLE: _BUSY,

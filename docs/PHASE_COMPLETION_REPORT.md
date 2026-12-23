@@ -25,7 +25,7 @@ model on a local server, through the OpenAI-compatible provider. The same is tru
 | Check | Result |
 |---|---|
 | Backend unit tests | 116 passed |
-| Backend integration tests, on PostgreSQL | 235 passed |
+| Backend integration tests, on PostgreSQL | 238 passed |
 | Admin panel tests | 63 passed |
 | Extension unit and component tests | 136 passed |
 | Extension browser tests (`npm run test:browser`), Chromium | 79 passed. The same 79 passed in the installed Google Chrome 159 |

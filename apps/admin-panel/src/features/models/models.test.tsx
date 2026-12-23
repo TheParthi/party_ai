@@ -63,7 +63,9 @@ test('adds a model from the provider’s own list, with the limits it reports', 
   expect(dialog.getByLabelText(/Reads at most/)).toHaveValue('200000')
 
   await user.type(dialog.getByLabelText('Input'), '0.10')
+  expect(dialog.getByLabelText('Source (optional)')).toBeInTheDocument()
   await user.click(dialog.getByRole('checkbox', { name: 'I checked these prices at the source' }))
+  expect(dialog.getByLabelText('Source')).toBeInTheDocument()
   await user.click(dialog.getByRole('button', { name: 'Add model' }))
   expect(await dialog.findByText('Enter this price too.')).toBeInTheDocument()
   expect(dialog.getByText('Say where the prices come from.')).toBeInTheDocument()

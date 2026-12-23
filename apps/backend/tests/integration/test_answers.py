@@ -66,6 +66,21 @@ async def test_fallback_answers_when_the_primary_cannot(
     assert usage.attempts[0]["error"] == category and usage.attempts[-1]["provider"] == "Backup"
 
 
+@pytest.mark.parametrize(
+    "reply",
+    [failure(404, "model_not_found"), failure(401, "invalid_api_key"), failure(429, "insufficient_quota")],
+)
+async def test_failures_that_trying_again_cannot_solve(
+    user: httpx.AsyncClient, platform: Platform, reply: httpx.Response
+) -> None:
+    platform.on(PRIMARY, reply)
+    platform.on(BACKUP, reply)
+    response = await user.post(ASK, json=QUESTION)
+    error = response.json()["error"]
+    assert (response.status_code, error["code"]) == (503, "ai_needs_attention")
+    assert "administrator" in error["message"] and "Try again" not in error["message"]
+
+
 async def test_timeout_counts_the_whole_reservation_because_it_may_be_billed(
     user: httpx.AsyncClient, platform: Platform
 ) -> None:
@@ -133,7 +148,7 @@ async def test_unreadable_key_never_reaches_the_provider(user: httpx.AsyncClient
     route = platform.on(PRIMARY, answer())
     platform.on(BACKUP, answer())
     await platform.erase_keys()
-    assert (await user.post(ASK, json=QUESTION)).status_code == 502
+    assert (await user.post(ASK, json=QUESTION)).status_code == 503
     assert route.call_count == 0
     usage = await platform.last_usage()
     assert (usage.cost_status, usage.budget_charge) == ("NOT_CHARGED", 0)

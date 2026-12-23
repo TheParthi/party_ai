@@ -110,6 +110,7 @@ function ModelForm({ model, providerId, onDone }: { model?: Model; providerId: s
   const form = useForm({ resolver: zodResolver(schema), defaultValues: toForm(model, providerId) })
   const { errors, isDirty, isSubmitting } = form.formState
   const prices = useWatch({ control: form.control, name: ['input_price_per_million', 'output_price_per_million'] })
+  const verified = useWatch({ control: form.control, name: 'price_verified' })
   const priced = prices.some((price) => price !== '')
 
   const submit = form.handleSubmit(async (values) => {
@@ -179,7 +180,7 @@ function ModelForm({ model, providerId, onDone }: { model?: Model; providerId: s
         </div>
         {priced && (
           <>
-            <Field label="Source" optional hint="A link or a note, such as the price page and the date." error={errors.price_source?.message}>
+            <Field label="Source" optional={!verified} hint="A link or a note, such as the price page and the date." error={errors.price_source?.message}>
               {(control) => <Input {...control} {...form.register('price_source')} autoComplete="off" />}
             </Field>
             <Tick form={form} name="price_verified">
