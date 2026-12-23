@@ -84,7 +84,7 @@ describe('settings', () => {
   it('asks Chrome for one site or all sites, straight from the click', async () => {
     const { permissions } = chromeMock()
     const user = await openSettings()
-    const part = within(screen.getByRole('region', { name: 'Button on selected text' }))
+    const part = within(screen.getByRole('region', { name: 'Answers beside selected text' }))
     expect(await part.findByText('Off')).toBeInTheDocument()
     await user.click(part.getByRole('button', { name: 'Turn on for example.com' }))
     expect(permissions.request).toHaveBeenLastCalledWith({ origins: ['https://example.com/*'] })
@@ -109,7 +109,7 @@ describe('settings', () => {
   })
 
   it('explains how to choose a site that Chrome does not name', async () => {
-    chromeMock().tabs.query.mockResolvedValue([{ ...TAB, url: undefined }])
+    chromeMock().tabs.get.mockResolvedValue({ ...TAB, url: undefined })
     await openSettings()
     expect(await screen.findByText(/For one site only/)).toBeInTheDocument()
   })
@@ -139,14 +139,26 @@ describe('settings', () => {
     expect(screen.getByRole('radio', { name: /^Balanced/ })).toBeChecked()
   })
 
-  it('shows the shortcuts Chrome uses, and those without keys', async () => {
-    chromeMock().commands.getAll.mockResolvedValue([
-      { name: 'open-assistant', shortcut: 'Alt+Space', description: '' },
-      { name: 'capture-region', shortcut: '', description: '' },
-    ])
+  it('lets the user choose the keys, and refuses those that are taken', async () => {
+    const user = await openSettings()
+    const saved = async () => (await chrome.storage.local.get('keys')).keys
+    await user.click(await screen.findByRole('button', { name: /^Change the keys for: Answer the selected question\. Now Alt\+A/ }))
+    await user.keyboard('{Alt>}e{/Alt}')
+    expect(screen.getByRole('alert')).toHaveTextContent('has these keys already')
+    expect(await saved()).toBeUndefined()
+    await user.keyboard('{Control>}{Shift>}k{/Shift}{/Control}')
+    await waitFor(async () => expect(await saved()).toEqual({ 'answer-selection': 'Ctrl+Shift+K' }))
+    await user.click(await screen.findByRole('button', { name: /Explain the selected text\. Now Alt\+E/ }))
+    await user.keyboard('{Backspace}')
+    expect(await screen.findByRole('button', { name: /Explain the selected text\. Now none/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reset all keys' }))
+    expect(await screen.findByRole('button', { name: /Answer the selected question\. Now Alt\+A/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reset all keys' })).toBeDisabled()
+  })
+
+  it('shows the keys Chrome uses, and where they are changed', async () => {
     const user = await openSettings()
     expect(await screen.findByText('Alt+Space')).toBeInTheDocument()
-    expect(screen.getByText('Not set')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: "Open Chrome's shortcut settings" }))
     expect(chromeMock().tabs.create).toHaveBeenCalledWith({ url: 'chrome://extensions/shortcuts' })
   })

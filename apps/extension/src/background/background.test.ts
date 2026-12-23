@@ -1,14 +1,14 @@
 import type { Intent } from '@/shared/intents'
 import { receiveIntents } from '~/shared/intents'
-import { Server, tokens } from '~/test/server'
-import { chromeMock, EXTENSION_ID, TAB, type ChromeMock } from '~/test/chrome'
+import { answerEvents, events, problem, Server, signedInServer, tokens } from '~/test/server'
+import { chromeMock, event, EXTENSION_ID, TAB, type ChromeMock } from '~/test/chrome'
 
 let browser: ChromeMock
 let seen: Intent[]
 beforeEach(async () => {
   browser = chromeMock()
   seen = []
-  receiveIntents(TAB.windowId, (intent) => seen.push(intent))
+  receiveIntents(TAB.id!, (intent) => seen.push(intent))
   vi.resetModules()
   await import('./index')
 })
@@ -23,7 +23,8 @@ it('keeps storage out of reach of web pages', () => {
 it('opens the panel for a shortcut before doing anything else', async () => {
   select('Some text')
   browser.commands.onCommand.dispatch('ask-selection', TAB)
-  expect(browser.sidePanel.open).toHaveBeenCalledWith({ windowId: 1 })
+  expect(browser.sidePanel.setOptions).toHaveBeenCalledWith({ tabId: 7, path: 'panel.html?tab=7', enabled: true })
+  expect(browser.sidePanel.open).toHaveBeenCalledWith({ tabId: 7 })
   await vi.waitFor(() => expect(seen).toMatchObject([{ kind: 'selection', action: 'ASK', selection: { text: 'Some text' } }]))
   browser.commands.onCommand.dispatch('open-coding', TAB)
   await vi.waitFor(() => expect(seen.at(-1)).toMatchObject({ kind: 'open', mode: 'code' }))
@@ -31,15 +32,12 @@ it('opens the panel for a shortcut before doing anything else', async () => {
 
 it('gives every command its intent, and opens the panel only for those that show something', async () => {
   const seenAfter = async (command: string) => {
-    if (/code|selection/.test(command)) select('def f(): pass')
     browser.sidePanel.open.mockClear()
     const before = seen.length
     browser.commands.onCommand.dispatch(command, TAB)
     await vi.waitFor(() => expect(seen.length).toBe(before + 1))
     return [seen.at(-1), browser.sidePanel.open.mock.calls.length] as const
   }
-  expect(await seenAfter('debug-code')).toMatchObject([{ kind: 'selection', action: 'DEBUG' }, 1])
-  expect(await seenAfter('answer-selection')).toMatchObject([{ kind: 'selection', action: 'ANSWER' }, 1])
   expect(await seenAfter('analyse-image')).toMatchObject([{ kind: 'analyse' }, 1])
   expect(await seenAfter('stop-answer')).toMatchObject([{ kind: 'stop' }, 0])
   expect(await seenAfter('clear-conversation')).toMatchObject([{ kind: 'clear' }, 0])
@@ -51,10 +49,40 @@ it('says so when nothing is selected', async () => {
   await vi.waitFor(() => expect(seen[0]).toMatchObject({ kind: 'problem', message: expect.stringContaining('No text is selected') as string }))
 })
 
-it('uses the text from the menu on a page it cannot read', async () => {
-  browser.scripting.executeScript.mockRejectedValueOnce(new Error('Cannot access'))
+it('answers beside the selected text, without the panel', async () => {
+  browser.commands.onCommand.dispatch('answer-selection', TAB)
+  await vi.waitFor(() => expect(browser.scripting.executeScript).toHaveBeenCalledTimes(2))
+  expect(browser.scripting.executeScript.mock.calls).toMatchObject([
+    [{ target: { tabId: 7 }, files: ['content/selection.js'] }],
+    [{ target: { tabId: 7 }, args: ['ANSWER', ''] }],
+  ])
   browser.contextMenus.onClicked.dispatch({ menuItemId: 'EXPLAIN', selectionText: 'From the menu' }, TAB)
+  await vi.waitFor(() => expect(browser.scripting.executeScript).toHaveBeenLastCalledWith(expect.objectContaining({ args: ['EXPLAIN', 'From the menu'] })))
+  expect(browser.sidePanel.open).not.toHaveBeenCalled()
+  expect(seen).toEqual([])
+})
+
+it('answers in the panel where Chrome lets no script in', async () => {
+  browser.contextMenus.onClicked.dispatch({ menuItemId: 'EXPLAIN', selectionText: 'From the menu' }, { ...TAB, url: 'chrome://settings' })
+  expect(browser.sidePanel.open).toHaveBeenCalledOnce()
   await vi.waitFor(() => expect(seen[0]).toMatchObject({ kind: 'selection', action: 'EXPLAIN', selection: { text: 'From the menu' } }))
+  browser.scripting.executeScript.mockRejectedValueOnce(new Error('Cannot access'))
+  browser.contextMenus.onClicked.dispatch({ menuItemId: 'SUMMARIZE', selectionText: 'More' }, TAB)
+  await vi.waitFor(() => expect(seen[1]).toMatchObject({ kind: 'selection', action: 'SUMMARIZE', selection: { text: 'More' } }))
+})
+
+it('tells a page its keys, and runs only commands it knows', async () => {
+  browser.permissions.getAll.mockResolvedValue({ origins: ['<all_urls>'] })
+  browser.permissions.contains.mockResolvedValue(true)
+  await chrome.storage.local.set({ keys: { 'answer-selection': 'Ctrl+Shift+K', 'explain-selection': null } })
+  const sender = { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }
+  const ask = (message: object) => new Promise((resolve) => browser.runtime.onMessage.dispatch(message, sender, resolve))
+  const setup = (await ask({ type: 'page-setup' })) as { on: boolean; keys: Record<string, string> }
+  expect(setup).toMatchObject({ on: true, keys: { 'answer-selection': 'Ctrl+Shift+K', 'toggle-panel': 'Alt+Q' } })
+  expect(setup.keys).not.toHaveProperty('explain-selection')
+  await ask({ type: 'command', command: 'open-coding' })
+  await vi.waitFor(() => expect(seen).toMatchObject([{ kind: 'open', mode: 'code' }]))
+  expect(browser.runtime.onMessage.dispatch({ type: 'command', command: 'format-disk' }, sender, vi.fn())).toEqual([false])
 })
 
 it('never takes a screenshot that the user did not start', async () => {
@@ -87,4 +115,44 @@ it('renews the session once for several pages, and never for a web page', async 
   expect(await Promise.all([ask(page), ask(page)])).toEqual([{ ok: true }, { ok: true }])
   expect(server.sent('/auth/refresh')).toHaveLength(1)
   expect(await chrome.storage.session.get('auth')).toMatchObject({ auth: { accessToken: 'token-2' } })
+})
+
+describe('an answer beside the selected text', () => {
+  const SELECTION = { text: 'What is a closure?', title: 'A page', url: TAB.url }
+  function connect(first: object, sender: object = { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }) {
+    const events: unknown[] = []
+    const onMessage = event<[unknown]>()
+    const onDisconnect = event<[unknown]>()
+    const port = { name: 'answer', sender, onMessage, onDisconnect, postMessage: (value: unknown) => events.push(value), disconnect: vi.fn() }
+    browser.runtime.onConnect.dispatch(port)
+    onMessage.dispatch(first)
+    return { port, events }
+  }
+
+  it('comes over the port, without a token', async () => {
+    const server = (await signedInServer()).on('POST /answer/auto', () => events(...answerEvents('A function with memory.')))
+    const { events: got } = connect({ type: 'selection', action: 'ANSWER', selection: SELECTION })
+    await vi.waitFor(() => expect(got).toHaveLength(2))
+    expect(got).toMatchObject([{ type: 'text', text: 'A function with memory.' }, { type: 'done', cut: false }])
+    expect(JSON.stringify(got)).not.toContain('token')
+    expect(server.sent('/answer/auto')[0]!.body).toMatchObject({ message: '', stream: true, source: { kind: 'SELECTION', text: SELECTION.text } })
+  })
+
+  it('says why there is none, and when signing in helps', async () => {
+    const server = (await signedInServer()).on('POST /answer/code', problem(503, 'ai_no_credit', 'No credit.'))
+    const { events: got } = connect({ type: 'selection', action: 'SOLVE', selection: SELECTION })
+    await vi.waitFor(() => expect(got).toEqual([{ type: 'error', signIn: false, message: 'No credit.' }]))
+    expect(server.requests.at(-1)!.path).toBe('/answer/code')
+    await chrome.storage.session.clear()
+    await chrome.storage.local.set({ csrfToken: null })
+    const signedOut = connect({ type: 'selection', action: 'EXPLAIN', selection: SELECTION })
+    await vi.waitFor(() => expect(signedOut.events).toMatchObject([{ type: 'error', signIn: true }]))
+  })
+
+  it('refuses strangers and frames', () => {
+    const message = { type: 'selection', action: 'ANSWER', selection: SELECTION }
+    for (const sender of [{ id: 'another', tab: TAB, frameId: 0 }, { id: EXTENSION_ID, tab: TAB, frameId: 2, url: TAB.url }]) {
+      expect(connect(message, sender).port.disconnect).toHaveBeenCalled()
+    }
+  })
 })

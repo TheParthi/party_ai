@@ -76,6 +76,8 @@ export type Platform = {
   close: () => void
   /** Shown in an empty conversation. */
   WaysIn: ComponentType
+  /** Above it in every mode: something worth turning on that is still off. */
+  Invite?: ComponentType
   /** Pages that only this program has. */
   views: { id: ExtraView; label: string; icon: LucideIcon; Component: ComponentType }[]
   /** Parts of Settings that only this program has. */

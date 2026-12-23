@@ -76,18 +76,26 @@ export default async function ({ test, stack, site, browser, restart }) {
     await panel.seen('Listening')
   })
 
-  await test('leaving the tab ends it, and says why', async () => {
+  await test('it goes on while the user looks at another tab, and closing its tab ends it with the panel', async () => {
+    const lines = async () => between(await panel.text(), 'What was said').length
+    await page.evaluate(() => Object.assign(document.querySelector('audio'), { currentTime: 0 }).play())
     next = await browser.context.newPage()
     await next.goto(site.meeting)
+    await until(async () => (await panel.evaluate(() => document.visibilityState)) === 'hidden', 'the panel to be out of sight')
+    const before = await lines()
+    await until(async () => (await lines()) > before + 20, 'more text from the tab in the background', 30_000)
+    assert.equal(await badge(), 'ON')
+    assert.deepEqual(panel.log, [])
     await page.close()
-    await panel.seen('The tab with the meeting was closed or left')
+    await panel.closed()
     await until(async () => (await badge()) === '', 'the badge to go')
   })
 
   await test('the microphone is asked for on a page of its own, because Chrome cannot ask in a side panel', async () => {
-    await panel.click('Clear the meeting')
     const popup = await browser.openPopup(next)
+    await until(() => popup.has('Listen to this meeting'), 'the entry in the popup')
     await popup.click('Listen to this meeting')
+    panel = await browser.panel()
     await panel.click('Everyone I will hear knows and agrees')
     await panel.click('Only my microphone*')
     const asks = browser.context.waitForEvent('page')

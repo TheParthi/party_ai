@@ -15,12 +15,12 @@ type Sites = {
 }
 
 /** Must be called straight from a click, or Chrome refuses to ask. */
-async function allow(site: string) {
+export async function allow(site: string) {
   const given = await chrome.permissions.request({ origins: [site] })
   if (!given) toast('Nothing changed. Chrome was not given permission.')
 }
 
-/** Off by default. The user chooses where Chrome may add the button. */
+/** Off by default. The user chooses where Chrome may add the bar. */
 export function SelectionButtonSites() {
   const [sites, setSites] = useState<Sites | null>(null)
 
@@ -48,7 +48,7 @@ export function SelectionButtonSites() {
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted">
-        A small bar beside text you select, with Ask, Answer, Explain and Summarize. It sends nothing until you press one of them.
+        A small bar under text you select, with Answer, Explain, Summarize and Code. The answer opens in the same place. Nothing is sent until you press one of them. Your shortcuts work on these sites too.
       </p>
       {everywhere ? (
         <>

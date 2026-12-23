@@ -15,7 +15,7 @@ rmSync(`${root}/${outDir}`, { recursive: true, force: true })
 await build({ root, mode, logLevel: 'warn', build: { outDir, watch, emptyOutDir: false, sourcemap: Boolean(watch) } })
 
 // Chrome injects these as classic scripts, so each one is a single file without imports.
-for (const name of ['selection', 'region']) {
+for (const name of ['selection', 'answer', 'region']) {
   await build({
     root,
     mode,

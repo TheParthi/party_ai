@@ -7,15 +7,34 @@
 import type { Reply } from '@/platform'
 import type { Rect, Viewport } from '@/shared/geometry'
 import { MAX_SELECTION_CHARS, SELECTION_ACTIONS, type SelectedText, type SelectionAction } from '@/shared/intents'
+import { isCommand, type Command, type KeyMap } from './commands'
 
 export type { Reply }
 
 export type ContentMessage =
+  /** What works on this page. The reply is a `PageSetup`. */
+  | { type: 'page-setup' }
+  | { type: 'command'; command: Command }
+  /** Bring the script that shows answers into this page. */
+  | { type: 'load-answer' }
+  | { type: 'open-conversation'; conversation: string }
   | { type: 'selection'; action: SelectionAction; selection: SelectedText }
   | { type: 'region-selected'; rect: Rect; viewport: Viewport }
   | { type: 'region-cancelled' }
-export type PageMessage = { type: 'renew-session' } | { type: 'start-capture'; tabId: number } | { type: 'cancel-capture'; tabId: number }
+export type PageMessage = { type: 'renew-session' } | { type: 'command'; command: Command; tabId: number } | { type: 'start-capture'; tabId: number } | { type: 'cancel-capture'; tabId: number }
 export type Message = ContentMessage | PageMessage
+
+export type PageSetup = { ok: true; on: boolean; keys: KeyMap }
+
+/** An answer beside the selected text goes over a port with this name. The first message is a `selection`. */
+export const ANSWER_PORT = 'answer'
+export type AnswerEvent =
+  | { type: 'text'; text: string }
+  | { type: 'done'; conversation: string | null; cut: boolean }
+  | { type: 'error'; message: string; signIn: boolean }
+
+/** Sent to the pages when the sites or the keys were changed. */
+export const SETUP_CHANGED = 'quickassist:setup-changed'
 
 /** The panel keeps a port with this name open while it listens. */
 export const LISTENING_PORT = 'listening'
@@ -47,7 +66,13 @@ function fromContentScript(value: Record<string, unknown>): ContentMessage | nul
         ? (value as ContentMessage)
         : null
     case 'region-cancelled':
-      return { type: 'region-cancelled' }
+    case 'page-setup':
+    case 'load-answer':
+      return { type: value.type }
+    case 'command':
+      return isCommand(value.command) ? { type: 'command', command: value.command } : null
+    case 'open-conversation':
+      return typeof value.conversation === 'string' && /^[0-9a-f-]{36}$/.test(value.conversation) ? { type: 'open-conversation', conversation: value.conversation } : null
     default:
       return null
   }
@@ -55,6 +80,7 @@ function fromContentScript(value: Record<string, unknown>): ContentMessage | nul
 
 function fromExtensionPage(value: Record<string, unknown>): PageMessage | null {
   if (value.type === 'renew-session') return { type: 'renew-session' }
+  if (value.type === 'command') return isCommand(value.command) && Number.isInteger(value.tabId) ? (value as PageMessage) : null
   const known = value.type === 'start-capture' || value.type === 'cancel-capture'
   return known && Number.isInteger(value.tabId) ? (value as PageMessage) : null
 }

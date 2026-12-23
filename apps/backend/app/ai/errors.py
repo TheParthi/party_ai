@@ -75,11 +75,17 @@ _NEEDS_ADMIN = (
     "The AI service needs an administrator. The reason is in the console, under Usage & Billing.",
 )
 """Trying again does not help."""
+_NO_CREDIT = (
+    503,
+    "ai_no_credit",
+    "The account at the AI service has no credit or free allowance left. An administrator can add credit "
+    "there, or add another model.",
+)
 _PUBLIC = {
     ErrorCategory.UNSUPPORTED_MODEL: _NEEDS_ADMIN,
     ErrorCategory.INVALID_CREDENTIAL: _NEEDS_ADMIN,
     ErrorCategory.UNAUTHORIZED: _NEEDS_ADMIN,
-    ErrorCategory.QUOTA_EXHAUSTED: _NEEDS_ADMIN,
+    ErrorCategory.QUOTA_EXHAUSTED: _NO_CREDIT,
     ErrorCategory.TIMEOUT: (504, "ai_timeout", "The AI service took too long to answer. Try again."),
     ErrorCategory.RATE_LIMITED: _BUSY,
     ErrorCategory.PROVIDER_UNAVAILABLE: _BUSY,

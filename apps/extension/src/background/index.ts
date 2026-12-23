@@ -5,14 +5,16 @@
 import { renewSession } from '~/api/tokens'
 import { MAX_SELECTION_CHARS, type IntentBody, type SelectionAction } from '@/shared/intents'
 import { logError } from '@/shared/log'
-import { sendIntent, type PanelIntent } from '~/shared/intents'
-import { readMessage, type Message, type Reply } from '~/shared/messages'
-import type { Command } from '~/shared/shortcuts'
-import { readSelection } from '~/shared/tabs'
+import { forgetIntent, sendIntent, type PanelIntent } from '~/shared/intents'
+import { isCommand, ON_SELECTION, readKeys, type Command } from '~/shared/commands'
+import { ANSWER_PORT, readMessage, type Message, type PageSetup, type Reply } from '~/shared/messages'
+import { openPanel } from '~/shared/panel'
+import { accessProblem, isProtected, readSelection } from '~/shared/tabs'
+import { answerOverPort } from './answer'
 import { cancelCapture, finishCapture, startCapture } from './capture'
 import { showListening } from './listening'
-import { createMenus, MENU_CAPTURE, MENU_OPEN } from './menus'
-import { syncSelectionButton } from './selection-button'
+import { createMenus, MENU_CAPTURE, SELECTION_MENU } from './menus'
+import { isOnFor, syncSelectionButton, tellPages } from './selection-button'
 
 type Tab = chrome.tabs.Tab
 
@@ -29,40 +31,53 @@ chrome.permissions.onAdded.addListener(() => void syncSelectionButton())
 chrome.permissions.onRemoved.addListener(() => void syncSelectionButton())
 chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.hiddenSites || changes.backendUrl) void syncSelectionButton()
+  else if (changes.keys) void tellPages()
 })
 
-/** Must run before anything is awaited: Chrome opens the panel only while it handles the user's action. */
-function openPanel(tab: Tab) {
-  chrome.sidePanel.open({ windowId: tab.windowId }).catch((error) => logError('open panel', error))
+function showPanel(tab: Tab) {
+  openPanel(tab.id!).catch((error) => logError('open panel', error))
 }
 
-async function askAboutSelection(tab: Tab, action: SelectionAction, fallback = '') {
+/** Attaches the selected text in the panel, where the user types the question. */
+async function askAboutSelection(tab: Tab, fallback = '') {
   let intent: IntentBody
   try {
     const selection = await readSelection(tab)
     const text = selection.text || fallback.slice(0, MAX_SELECTION_CHARS)
     intent = text
-      ? { kind: 'selection', action, selection: { ...selection, text } }
+      ? { kind: 'selection', action: 'ASK', selection: { ...selection, text } }
       : { kind: 'problem', message: 'No text is selected. Select some text on the page first.' }
   } catch (error) {
     // Protected pages still tell the menu which text was selected.
-    intent = fallback
-      ? { kind: 'selection', action, selection: { text: fallback.slice(0, MAX_SELECTION_CHARS), title: tab.title ?? '', url: tab.url ?? '' } }
-      : { kind: 'problem', message: (error as Error).message }
+    intent = fallback ? fromMenu(tab, 'ASK', fallback) : { kind: 'problem', message: (error as Error).message }
   }
-  await sendIntent(tab.windowId, intent)
+  await sendIntent(tab.id!, intent)
+}
+const fromMenu = (tab: Tab, action: SelectionAction, text: string): IntentBody => ({
+  kind: 'selection',
+  action,
+  selection: { text: text.slice(0, MAX_SELECTION_CHARS), title: tab.title ?? '', url: tab.url ?? '' },
+})
+
+/** Runs in the page, after content/selection.js. */
+const answerInPage = (action: SelectionAction, text: string) =>
+  (globalThis as { quickassistRun?: (action: SelectionAction, text: string) => void }).quickassistRun?.(action, text)
+
+/** Shows the answer beside the selected text. Where Chrome lets no script in, the panel shows it. */
+function answerSelection(tab: Tab, action: SelectionAction, fallback = '') {
+  const inPanel = () => {
+    showPanel(tab)
+    const intent: IntentBody = fallback ? fromMenu(tab, action, fallback) : { kind: 'problem', message: accessProblem(tab.url).message }
+    return sendIntent(tab.id!, intent)
+  }
+  if (isProtected(tab.url)) return void inPanel()
+  const target = { tabId: tab.id! }
+  chrome.scripting
+    .executeScript({ target, files: ['content/selection.js'] })
+    .then(() => chrome.scripting.executeScript({ target, func: answerInPage, args: [action, fallback.slice(0, MAX_SELECTION_CHARS)] }))
+    .catch(inPanel)
 }
 
-const ON_SELECTION: Partial<Record<Command, SelectionAction>> = {
-  'ask-selection': 'ASK',
-  'answer-selection': 'ANSWER',
-  'explain-selection': 'EXPLAIN',
-  'summarize-selection': 'SUMMARIZE',
-  'rewrite-selection': 'REWRITE',
-  'translate-selection': 'TRANSLATE',
-  'generate-code': 'SOLVE',
-  'debug-code': 'DEBUG',
-}
 const INTENTS: Partial<Record<Command, PanelIntent>> = {
   'open-assistant': { kind: 'open', mode: 'ask' },
   'open-coding': { kind: 'open', mode: 'code' },
@@ -74,34 +89,50 @@ const INTENTS: Partial<Record<Command, PanelIntent>> = {
 /** These have nothing to do when the panel is closed. */
 const WITHOUT_OPENING: readonly string[] = ['stop-answer', 'clear-conversation'] satisfies Command[]
 
-chrome.commands.onCommand.addListener((name, tab) => {
-  if (!tab?.id) return
-  if (!WITHOUT_OPENING.includes(name)) openPanel(tab)
-  const command = name as Command
+function run(command: Command, tab: Tab) {
   const action = ON_SELECTION[command]
+  if (action) return answerSelection(tab, action)
+  if (!WITHOUT_OPENING.includes(command)) showPanel(tab)
   const intent = INTENTS[command]
   if (command === 'capture-region') void startCapture(tab)
-  else if (action) void askAboutSelection(tab, action)
-  else if (intent) void sendIntent(tab.windowId, intent)
+  else if (command === 'ask-selection') void askAboutSelection(tab)
+  else if (intent) void sendIntent(tab.id!, intent)
+}
+
+chrome.commands.onCommand.addListener((name, tab) => {
+  if (tab?.id && isCommand(name)) run(name, tab)
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (!tab?.id) return
-  openPanel(tab)
+  const action = SELECTION_MENU.find(({ id }) => id === info.menuItemId)?.id
+  if (action && action !== 'ASK') return answerSelection(tab, action, info.selectionText)
+  showPanel(tab)
   if (info.menuItemId === MENU_CAPTURE) void startCapture(tab)
-  else if (info.menuItemId === MENU_OPEN) void sendIntent(tab.windowId, { kind: 'open', mode: 'ask' })
-  else void askAboutSelection(tab, info.menuItemId as SelectionAction, info.selectionText)
+  else if (action) void askAboutSelection(tab, info.selectionText)
+  else void sendIntent(tab.id, { kind: 'open', mode: 'ask' })
 })
 
-async function handle(message: Message, sender: chrome.runtime.MessageSender): Promise<Reply | void> {
+async function handle(message: Message, sender: chrome.runtime.MessageSender): Promise<Reply | PageSetup | void> {
+  const tab = sender.tab!
   switch (message.type) {
+    case 'page-setup':
+      return { ok: true, on: await isOnFor(sender.url), keys: await readKeys() }
+    case 'load-answer':
+      return void (await chrome.scripting.executeScript({ target: { tabId: tab.id! }, files: ['content/answer.js'] }))
     case 'selection':
-      return sendIntent(sender.tab!.windowId, { kind: 'selection', action: message.action, selection: message.selection })
+      return sendIntent(tab.id!, { kind: 'selection', action: message.action, selection: message.selection })
+    case 'open-conversation':
+      return sendIntent(tab.id!, { kind: 'conversation', conversation: message.conversation })
+    case 'command':
+      // From a page it has run already, see below.
+      if ('tabId' in message) run(message.command, await chrome.tabs.get(message.tabId))
+      return
     case 'region-selected':
-      return finishCapture(sender.tab!, message.rect, message.viewport)
+      return finishCapture(tab, message.rect, message.viewport)
     case 'region-cancelled':
-      await chrome.storage.session.remove(`capture:${sender.tab!.id}`)
-      return sendIntent(sender.tab!.windowId, { kind: 'capture-cancelled' })
+      await chrome.storage.session.remove(`capture:${tab.id}`)
+      return sendIntent(tab.id!, { kind: 'capture-cancelled' })
     case 'renew-session':
       return renewSession()
     case 'start-capture':
@@ -111,10 +142,12 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
   }
 }
 
-chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Reply) => void) => {
+chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Reply | PageSetup) => void) => {
   const message = readMessage(value, sender)
   if (!message) return false
-  if (message.type === 'selection') openPanel(sender.tab!)
+  // Before anything is awaited, or Chrome no longer counts it as the user's action.
+  if (message.type === 'selection' || message.type === 'open-conversation') showPanel(sender.tab!)
+  if (message.type === 'command' && !('tabId' in message)) run(message.command, sender.tab!)
   handle(message, sender).then(
     (answer) => reply(answer ?? { ok: true }),
     (error: unknown) => {
@@ -125,6 +158,9 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Re
   return true
 })
 
-chrome.runtime.onConnect.addListener(showListening)
+chrome.runtime.onConnect.addListener((port) => (port.name === ANSWER_PORT ? answerOverPort(port) : showListening(port)))
 // A capture that was under way ends with its tab.
-chrome.tabs.onRemoved.addListener((tabId) => void chrome.storage.session.remove(`capture:${tabId}`))
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void chrome.storage.session.remove(`capture:${tabId}`)
+  void forgetIntent(tabId)
+})

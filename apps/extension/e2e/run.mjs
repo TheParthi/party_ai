@@ -1,6 +1,7 @@
 // Browser tests: the built extension in a real Chromium, the real backend, and a scripted model provider.
 //   npm run test:browser              all files
-//   npm run test:browser -- panel     only files whose name contains "panel"
+//   npm run test:browser -- panel     only files whose name contains "panel"; several names are possible
+// QA_SLOT=1 (to 9) uses other ports, another database and another build, so that two runs can go on side by side.
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,14 +11,15 @@ import { buildExtension, newProfile, openBrowser, removeProfile } from './browse
 import { startSite } from './site.mjs'
 import { startStack } from './stack.mjs'
 
-const only = process.argv[2] ?? ''
-const files = readdirSync(new URL('tests/', import.meta.url)).filter((name) => name.includes(only))
+const only = process.argv.length > 2 ? process.argv.slice(2) : ['']
+const slot = Number(process.env.QA_SLOT ?? 0)
+const files = readdirSync(new URL('tests/', import.meta.url)).filter((name) => only.some((part) => name.includes(part)))
 const sounds = mkdtempSync(join(tmpdir(), 'quickassist-speech-'))
 const speech = join(sounds, 'meeting.wav')
 const script = fileURLToPath(new URL('../../../infrastructure/scripts/speak.ps1', import.meta.url))
 const spoken = files.includes('7-meeting.mjs') && process.platform === 'win32' && spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, speech]).status === 0
-const [stack, site] = await Promise.all([startStack(), startSite(undefined, spoken ? speech : undefined)])
-const builds = buildExtension(stack.origin)
+const [stack, site] = await Promise.all([startStack(slot ? { port: 8300 + slot * 3, providerPort: 8301 + slot * 3, database: `quickassist_test_browser_${slot}` } : {}), startSite(slot ? 8302 + slot * 3 : undefined, spoken ? speech : undefined)])
+const builds = buildExtension(stack.origin, slot ? `dist-e2e-${slot}` : 'dist-e2e')
 let [passed, failed] = [0, 0]
 
 for (const file of files) {

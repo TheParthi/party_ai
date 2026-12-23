@@ -1,26 +1,26 @@
 import { Way } from '@/panel/conversation/way'
 import { Keys } from '@/shared/keys'
-import { useShortcuts } from '~/shared/shortcuts'
+import { useKeys } from '~/shared/shortcuts'
 
 export function WaysIn() {
-  const keys = useShortcuts()
-  const open = keys['open-assistant']
-  const ask = keys['ask-selection']
+  const keys = useKeys()
+  const answer = keys?.['answer-selection']
+  const panel = keys?.['toggle-panel']
   return (
     <dl className="pt-2 text-sm">
+      <Way name="Selected text">Press Answer in the bar under it, or right-click it.</Way>
       <Way name="Toolbar">Click the QuickAssist icon on any page.</Way>
-      <Way name="Selected text">Right-click it and choose what to do.</Way>
       <Way name="Keyboard">
-        {open || ask ? (
+        {answer || panel ? (
           <>
-            {open && (
+            {answer && (
               <span className="block">
-                <Keys>{open}</Keys> opens this panel
+                <Keys>{answer}</Keys> answers selected text
               </span>
             )}
-            {ask && (
+            {panel && (
               <span className="block pt-1">
-                <Keys>{ask}</Keys> asks about selected text
+                <Keys>{panel}</Keys> shows or hides this panel
               </span>
             )}
           </>

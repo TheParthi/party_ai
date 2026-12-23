@@ -12,7 +12,8 @@ import { logError } from '@/shared/log'
 import { sendToBackground } from '~/shared/messages'
 import { lastReady, readyTasks, rememberReady, type AssistantConfig } from '@/shared/ready'
 import { sendIntent } from '~/shared/intents'
-import { useShortcuts } from '~/shared/shortcuts'
+import { isPanelOpen, openPanel } from '~/shared/panel'
+import { useKeys } from '~/shared/shortcuts'
 import { activeTab, readSelection } from '~/shared/tabs'
 
 type Page = { tab: chrome.tabs.Tab; selection: SelectedText | null; problem: string | null }
@@ -50,24 +51,31 @@ function useReady(signedIn: boolean) {
 }
 
 /** Chrome opens the panel only while it handles the click, so nothing may be awaited before `open`. */
-function leave(windowId: number, send: () => Promise<unknown>) {
-  const opened = chrome.sidePanel.open({ windowId })
+function leave(tabId: number, send: () => Promise<unknown>) {
+  const opened = openPanel(tabId)
   void Promise.allSettled([opened, send()]).then(() => window.close())
 }
 
 export function Popup() {
   const page = usePage()
   const session = useSession()
-  const keys = useShortcuts()
+  const keys = useKeys()
   const ready = useReady(session.status === 'signed-in')
   const selection = page?.selection ?? null
-  const windowId = page?.tab.windowId
+  const tabId = page?.tab.id
+  const [isOpen, setIsOpen] = useState(false)
+  useEffect(() => {
+    if (tabId !== undefined) isPanelOpen(tabId).then(setIsOpen, (error) => logError('popup', error))
+  }, [tabId])
 
   const go = (body: IntentBody) => () => {
-    if (windowId !== undefined) leave(windowId, () => sendIntent(windowId, body))
+    if (tabId !== undefined) leave(tabId, () => sendIntent(tabId, body))
+  }
+  const hide = () => {
+    if (tabId !== undefined) void sendIntent(tabId, { kind: 'toggle' }).then(() => window.close())
   }
   const capture = () => {
-    if (page) leave(page.tab.windowId, () => sendToBackground({ type: 'start-capture', tabId: page.tab.id! }))
+    if (page) leave(page.tab.id!, () => sendToBackground({ type: 'start-capture', tabId: page.tab.id! }))
   }
 
   return (
@@ -77,15 +85,15 @@ export function Popup() {
         <h1 className="font-semibold">QuickAssist AI</h1>
       </header>
       <div className="px-3 pb-2">
-        <Button variant={selection ? 'secondary' : 'primary'} className="w-full justify-between px-3" disabled={!page} onClick={go({ kind: 'open', mode: 'ask' })}>
-          Open the assistant
-          {keys['open-assistant'] && <KeyHint>{keys['open-assistant']}</KeyHint>}
+        <Button variant={selection ? 'secondary' : 'primary'} className="w-full justify-between px-3" disabled={!page} onClick={isOpen ? hide : go({ kind: 'open', mode: 'ask' })}>
+          {isOpen ? 'Hide the assistant' : 'Open the assistant'}
+          {keys?.['toggle-panel'] && <KeyHint>{keys['toggle-panel']}</KeyHint>}
         </Button>
       </div>
       <div className="border-b px-1 pb-2">
         <Row
           icon={TextSelect}
-          keys={keys['ask-selection']}
+          keys={keys?.['ask-selection']}
           disabled={!selection}
           onClick={selection ? go({ kind: 'selection', action: 'ASK', selection }) : undefined}
           note={selection ? <Highlight text={selection.text} className="mt-0.5 line-clamp-2" /> : page?.problem}
@@ -93,11 +101,11 @@ export function Popup() {
           Ask about selected text
         </Row>
         {ready.includes('IMAGE') && (
-          <Row icon={Crop} keys={keys['capture-region']} disabled={!page} onClick={capture}>
+          <Row icon={Crop} keys={keys?.['capture-region']} disabled={!page} onClick={capture}>
             Capture part of the page
           </Row>
         )}
-        <Row icon={Code} keys={keys['open-coding']} disabled={!page} onClick={go({ kind: 'open', mode: 'code' })}>
+        <Row icon={Code} keys={keys?.['open-coding']} disabled={!page} onClick={go({ kind: 'open', mode: 'code' })}>
           Code
         </Row>
         {ready.includes('MEETING_STT') && (

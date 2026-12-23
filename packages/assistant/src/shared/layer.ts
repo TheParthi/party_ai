@@ -25,7 +25,8 @@ export function createLayer(css: string) {
   return { host, root }
 }
 
-export const CLOSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+export const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`
+export const CLOSE_ICON = icon('<path d="M18 6 6 18M6 6l12 12"/>')
 export const MARK_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;stroke-width:3.5"><circle cx="11.5" cy="11.5" r="7"/><path d="m14 14 6 6"/></svg>'
 

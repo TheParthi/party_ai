@@ -102,7 +102,7 @@ async def test_fallback_answers_when_the_primary_cannot(
 
 @pytest.mark.parametrize(
     "reply",
-    [failure(404, "model_not_found"), failure(401, "invalid_api_key"), failure(429, "insufficient_quota")],
+    [failure(404, "model_not_found"), failure(401, "invalid_api_key"), failure(403)],
 )
 async def test_failures_that_trying_again_cannot_solve(
     user: httpx.AsyncClient, platform: Platform, reply: httpx.Response
@@ -113,6 +113,13 @@ async def test_failures_that_trying_again_cannot_solve(
     error = response.json()["error"]
     assert (response.status_code, error["code"]) == (503, "ai_needs_attention")
     assert "administrator" in error["message"] and "Try again" not in error["message"]
+
+
+async def test_missing_credit_is_the_reason_that_is_told(user: httpx.AsyncClient, platform: Platform) -> None:
+    platform.on(PRIMARY, failure(429, "insufficient_quota"))
+    platform.on(BACKUP, failure(404, "model_not_found"))
+    error = (await user.post(ASK, json=QUESTION)).json()["error"]
+    assert error["code"] == "ai_no_credit" and "no credit" in error["message"]
 
 
 async def test_timeout_counts_the_whole_reservation_because_it_may_be_billed(

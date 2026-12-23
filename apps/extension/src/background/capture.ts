@@ -11,12 +11,12 @@ const running = (tabId: number) => `capture:${tabId}`
 const MAX_DATA_URL = 7_000_000
 
 export async function startCapture(tab: chrome.tabs.Tab) {
-  await sendIntent(tab.windowId, { kind: 'capturing', capture: tab.id! })
+  await sendIntent(tab.id!, { kind: 'capturing', capture: tab.id! })
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id! }, files: ['content/region.js'] })
     await chrome.storage.session.set({ [running(tab.id!)]: true })
   } catch {
-    await sendIntent(tab.windowId, { kind: 'problem', message: accessProblem(tab.url).message })
+    await sendIntent(tab.id!, { kind: 'problem', message: accessProblem(tab.url).message })
   }
 }
 
@@ -33,14 +33,14 @@ export async function finishCapture(tab: chrome.tabs.Tab, rect: Rect, viewport: 
   await chrome.storage.session.remove(name)
   const [current] = await chrome.tabs.query({ active: true, windowId: tab.windowId })
   if (current?.id !== tab.id) {
-    await sendIntent(tab.windowId, { kind: 'problem', message: 'You changed to another tab, so nothing was captured.' })
+    await sendIntent(tab.id!, { kind: 'problem', message: 'You changed to another tab, so nothing was captured.' })
     return
   }
   try {
     const screenshot = await photograph(tab.windowId)
-    await sendIntent(tab.windowId, { kind: 'image', image: await crop(screenshot, rect, viewport) })
+    await sendIntent(tab.id!, { kind: 'image', image: await crop(screenshot, rect, viewport) })
   } catch {
-    await sendIntent(tab.windowId, { kind: 'problem', message: accessProblem(tab.url).message })
+    await sendIntent(tab.id!, { kind: 'problem', message: accessProblem(tab.url).message })
   }
 }
 

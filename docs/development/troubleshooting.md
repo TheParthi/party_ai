@@ -41,7 +41,8 @@ Every error response has a `request_id`. Search the backend log for it to find t
 | `budget_exhausted` | Raise the budget under Usage & Billing, or wait for the next period |
 | `request_cost_limit` | The worst case of one request is above the limit. Lower the maximum answer length or raise the limit |
 | `price_unknown` | Enter the model's price (and the USD rate for USD prices), or allow unpriced models |
-| `ai_needs_attention` | The provider refused the key or the model, or its quota is used up. The usage record shows which. A model can be in the provider's list and still be closed to your account: choose another one |
+| `ai_needs_attention` | The provider refused the key or the model. The usage record shows which. A model can be in the provider's list and still be closed to your account: choose another one |
+| `ai_no_credit` | The account at the provider has no credit or free allowance left. Add credit in the provider's console, or put another model behind it in Model Routing. For Claude, API credit is bought in the Claude Console; a subscription to the Claude app does not include it |
 | `ai_busy`, `ai_unavailable`, `ai_timeout` | The usage record lists every attempt with its category |
 
 ## Meetings

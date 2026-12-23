@@ -11,12 +11,12 @@ import { attach, until } from './targets.mjs'
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 /** Builds for the test backend. `onAllSites` is the state after a user allowed the button on every site. */
-export function buildExtension(backend) {
-  const env = { ...process.env, VITE_BACKEND_URL: backend, QA_OUT_DIR: 'dist-e2e' }
+export function buildExtension(backend, folder = 'dist-e2e') {
+  const env = { ...process.env, VITE_BACKEND_URL: backend, QA_OUT_DIR: folder }
   const built = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: root, env, encoding: 'utf8' })
   if (built.status !== 0) throw new Error(built.stderr)
-  const plain = join(root, 'dist-e2e')
-  const onAllSites = join(root, 'dist-e2e-sites')
+  const plain = join(root, folder)
+  const onAllSites = join(root, `${folder}-sites`)
   rmSync(onAllSites, { recursive: true, force: true })
   cpSync(plain, onAllSites, { recursive: true })
   const file = join(onAllSites, 'manifest.json')
@@ -96,12 +96,12 @@ export async function openBrowser(extension, profile, { scale, args = [], ignore
   }
 }
 
-export async function signIn(panel, { email, password }) {
+export async function signIn(panel, { email, password }, then = 'New conversation') {
   await panel.seen('Sign in to QuickAssist')
   await panel.fill('Email', email)
   await panel.fill('Password', password)
   await panel.click('Sign in')
-  await panel.seen('New conversation')
+  await panel.seen(then)
 }
 
 export async function ask(panel, text, label = 'Your question') {

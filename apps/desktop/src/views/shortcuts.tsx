@@ -9,7 +9,7 @@ import { SettingRow } from '@/panel/views/setting-row'
 import { Keys } from '@/shared/keys'
 import { IN_WINDOW } from '~/keys'
 import { native, onShortcuts, onTried, type Action, type Shortcut, type Shortcuts } from '~/native'
-import { readPress } from '~/press'
+import { readPress } from '@/shared/press'
 import { changeSettings, useSettings } from '~/settings'
 import { SwitchRow } from './this-computer'
 

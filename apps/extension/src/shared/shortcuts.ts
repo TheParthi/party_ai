@@ -1,24 +1,19 @@
 import { useEffect, useState } from 'react'
+import { readKeys, type Command, type KeyMap } from './commands'
 
-/** The names in scripts/manifest.mjs. */
-export type Command =
-  | 'open-assistant'
-  | 'capture-region'
-  | 'ask-selection'
-  | 'open-coding'
-  | 'answer-selection'
-  | 'explain-selection'
-  | 'summarize-selection'
-  | 'rewrite-selection'
-  | 'translate-selection'
-  | 'generate-code'
-  | 'debug-code'
-  | 'analyse-image'
-  | 'toggle-panel'
-  | 'stop-answer'
-  | 'clear-conversation'
+/** The keys that work on pages where the bar is on. Null until they have been read. */
+export function useKeys() {
+  const [keys, setKeys] = useState<KeyMap | null>(null)
+  useEffect(() => {
+    const read = () => void readKeys().then(setKeys)
+    read()
+    chrome.storage.local.onChanged.addListener(read)
+    return () => chrome.storage.local.onChanged.removeListener(read)
+  }, [])
+  return keys
+}
 
-/** The keys Chrome uses now, or "" for a command without any. Empty until Chrome has answered. */
+/** The keys Chrome itself uses, on every page. Empty until Chrome has answered. */
 export function useShortcuts() {
   const [keys, setKeys] = useState<Partial<Record<Command, string>>>({})
   useEffect(() => {

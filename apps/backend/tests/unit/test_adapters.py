@@ -70,6 +70,13 @@ def claude_error(kind: str, **more: Any) -> dict[str, Any]:
     return {"type": "error", "error": {"type": kind, "message": "x", **more}}
 
 
+CLAUDE_NO_CREDIT = {
+    "type": "error",
+    "error": {
+        "type": "invalid_request_error",
+        "message": "Your credit balance is too low to access the Anthropic API. See Plans & Billing.",
+    },
+}
 CLAUDE_SPEND_LIMIT = claude_error("rate_limit_error", details={"error_code": "enforced_spend_limit_reached"})
 
 
@@ -439,6 +446,8 @@ def test_a_key_of_another_service_is_noticed() -> None:
         (AnthropicAdapter(), 401, claude_error("authentication_error"), ErrorCategory.INVALID_CREDENTIAL),
         (AnthropicAdapter(), 402, claude_error("billing_error"), ErrorCategory.QUOTA_EXHAUSTED),
         (AnthropicAdapter(), 429, claude_error("rate_limit_error"), ErrorCategory.RATE_LIMITED),
+        (AnthropicAdapter(), 400, CLAUDE_NO_CREDIT, ErrorCategory.QUOTA_EXHAUSTED),
+        (AnthropicAdapter(), 400, claude_error("invalid_request_error"), ErrorCategory.INVALID_REQUEST),
         (AnthropicAdapter(), 429, CLAUDE_SPEND_LIMIT, ErrorCategory.QUOTA_EXHAUSTED),
         (AnthropicAdapter(), 529, claude_error("overloaded_error"), ErrorCategory.PROVIDER_UNAVAILABLE),
         (AnthropicAdapter(), 502, None, ErrorCategory.PROVIDER_UNAVAILABLE),
@@ -458,6 +467,12 @@ async def test_errors_are_normalized(
     with pytest.raises(ProviderError) as streamed:
         await collect(adapter, Server(status, body))
     assert streamed.value.category is expected
+
+
+async def test_claude_names_the_refused_field_and_not_its_content() -> None:
+    body = {"error": {"type": "invalid_request_error", "message": "messages.0.content: secret words"}}
+    error = await failure(AnthropicAdapter(), Server(400, body))
+    assert error.provider_code == "invalid_request_error:messages.0.content"
 
 
 async def test_retry_hints() -> None:

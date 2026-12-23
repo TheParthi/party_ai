@@ -11,7 +11,7 @@ let seen: Intent[]
 let close: ReturnType<typeof vi.spyOn>
 beforeEach(() => {
   seen = []
-  receiveIntents(TAB.windowId, (intent) => seen.push(intent))
+  receiveIntents(TAB.id!, (intent) => seen.push(intent))
   close = vi.spyOn(window, 'close').mockImplementation(() => undefined)
 })
 const select = (text: string) => chromeMock().scripting.executeScript.mockResolvedValue([{ result: { text, title: 'A page', url: TAB.url } }])
@@ -25,7 +25,7 @@ it('opens the panel inside the click, then says what was asked for', async () =>
   expect(screen.getByText('Not signed in')).toBeInTheDocument()
   // Chrome refuses to open the panel after an await, so this must be true without waiting.
   fireEvent.click(screen.getByRole('button', { name: /^Open the assistant/ }))
-  expect(chromeMock().sidePanel.open).toHaveBeenCalledWith({ windowId: TAB.windowId })
+  expect(chromeMock().sidePanel.open).toHaveBeenCalledWith({ tabId: TAB.id })
   await waitFor(() => expect(close).toHaveBeenCalled())
   expect(seen).toMatchObject([{ kind: 'open', mode: 'ask' }])
 })
@@ -52,4 +52,14 @@ it('offers to capture only when the server can read images', async () => {
   expect(chromeMock().sidePanel.open).toHaveBeenCalledOnce()
   expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith({ type: 'start-capture', tabId: TAB.id })
   expect(server.sent('/assistant/config')).toHaveLength(1)
+})
+
+it('hides the panel of this tab when it is open', async () => {
+  new Server()
+  chromeMock().runtime.getContexts.mockResolvedValue([{ documentUrl: `chrome-extension://x/panel.html?tab=${TAB.id}` }])
+  await restoreSession()
+  render(<Popup />)
+  fireEvent.click(await screen.findByRole('button', { name: /^Hide the assistant/ }))
+  expect(await chrome.storage.session.get(`intent:${TAB.id}`)).toMatchObject({ [`intent:${TAB.id}`]: { kind: 'toggle' } })
+  expect(chromeMock().sidePanel.open).not.toHaveBeenCalled()
 })

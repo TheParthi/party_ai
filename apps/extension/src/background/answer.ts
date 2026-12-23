@@ -1,0 +1,87 @@
+/**
+ * Writes the answer that is shown beside the selected text. The content script never sees a token: it sends the text
+ * over a port, and gets the words of the answer back. Closing the port stops the answer.
+ */
+import type { Schema } from '@quickassist/shared-types'
+import { ApiError, apiUrl, configureHttp, send, toApiError } from '@ui/lib/http'
+import { createEventParser, dispatch } from '@/api/events'
+import { CODE_ACTIONS } from '@/shared/code-actions'
+import type { Auth } from '@/platform'
+import type { SelectedText, SelectionAction } from '@/shared/intents'
+import { logError } from '@/shared/log'
+import { renewSession } from '~/api/tokens'
+import { readMessage, type AnswerEvent } from '~/shared/messages'
+import { getAuth, getLocal } from '~/shared/storage'
+
+type Action = Exclude<SelectionAction, 'ASK'>
+/** Characters. The server shortens what is still too long for the model. */
+const MAX_TEXT = 20_000
+
+/** The same requests as the panel makes in `panel/compose.ts`. */
+export function requestFor(action: Action, { text, title, url, surrounding = '' }: SelectedText, preferences: Schema<'UserOut'>['preferences']) {
+  const source = { kind: 'SELECTION', text: text.slice(0, MAX_TEXT), title, url, surrounding }
+  if (action === 'ANSWER') return { path: '/answer/auto', body: { message: '', source, stream: true } }
+  if (action === 'SOLVE') {
+    const body = { action, message: '', source, language: preferences.programming_language, stream: true, code_only: false, error_output: '' }
+    return { path: CODE_ACTIONS.SOLVE.path, body }
+  }
+  if (action === 'DEBUG') {
+    return { path: CODE_ACTIONS.DEBUG.path, body: { message: '', source: { ...source, kind: 'CODE' }, language: null, stream: true, error_output: '' } }
+  }
+  return { path: '/answer/text/stream', body: { action, message: '', source } }
+}
+
+class SignInNeeded extends Error {}
+
+async function currentAuth(renew = false): Promise<Auth> {
+  const known = renew ? null : await getAuth()
+  if (known) return known
+  if ((await getLocal()).csrfToken === null) throw new SignInNeeded()
+  const reply = await renewSession()
+  const auth = await getAuth()
+  if (reply.ok && auth) return auth
+  if (!reply.ok && reply.status !== undefined && ![401, 403, 409].includes(reply.status)) throw new ApiError(reply.status, reply.code ?? '', reply.problem)
+  throw new SignInNeeded()
+}
+
+async function write(action: Action, selection: SelectedText, signal: AbortSignal, tell: (event: AnswerEvent) => void) {
+  configureHttp({ origin: (await getLocal()).backendUrl, credentials: 'include' })
+  const ask = ({ accessToken, user }: Auth) => {
+    const { path, body } = requestFor(action, selection, user.preferences)
+    const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }
+    return send(apiUrl(path), { method: 'POST', signal, headers, body: JSON.stringify(body) })
+  }
+  let response = await ask(await currentAuth())
+  if (response.status === 401) response = await ask(await currentAuth(true))
+  if (!response.ok) throw await toApiError(response)
+  const parse = createEventParser()
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) throw new ApiError(0, 'interrupted', 'The connection broke before the answer was complete.')
+    for (const event of parse(value)) {
+      const finished = dispatch(event, { onStart: () => undefined, onText: (text) => tell({ type: 'text', text }) })
+      if (finished) return tell({ type: 'done', conversation: finished.conversation_id ?? null, cut: finished.finish_reason === 'length' })
+    }
+  }
+}
+
+export function answerOverPort(port: chrome.runtime.Port) {
+  const running = new AbortController()
+  let begun = false
+  port.onDisconnect.addListener(() => running.abort())
+  port.onMessage.addListener((value: unknown) => {
+    // Later messages only keep the service worker awake while the model thinks.
+    if (begun) return
+    const message = port.sender && readMessage(value, port.sender)
+    if (message?.type !== 'selection' || message.action === 'ASK') return port.disconnect()
+    begun = true
+    const tell = (event: AnswerEvent) => !running.signal.aborted && port.postMessage(event)
+    write(message.action, message.selection, running.signal, tell).catch((error: unknown) => {
+      if (running.signal.aborted) return
+      if (error instanceof SignInNeeded) return tell({ type: 'error', signIn: true, message: 'Sign in to QuickAssist first.' })
+      if (!(error instanceof ApiError)) logError('answer', error)
+      tell({ type: 'error', signIn: false, message: error instanceof ApiError ? error.message : 'Something went wrong in QuickAssist. Try again.' })
+    })
+  })
+}

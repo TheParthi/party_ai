@@ -4,7 +4,7 @@ import { followOtherPages, restoreSession } from '@/api/session'
 import { followSession } from '@/panel/workspace'
 import { App } from './app'
 import type { Shortcut, Shortcuts } from './native'
-import { readPress } from './press'
+import { readPress } from '@/shared/press'
 import { loadSettings } from './settings'
 import { Rust } from './test/rust'
 

@@ -167,7 +167,27 @@ export async function pageOverlay(page) {
     const { model } = await session.send('DOM.getBoxModel', { nodeId: button.nodeId }).catch(() => ({}))
     return model && { x: (model.border[0] + model.border[2]) / 2, y: (model.border[1] + model.border[5]) / 2 }
   }
+  const nodes = async (matches) => {
+    const found = []
+    const walk = (node, inside) => {
+      if (inside && matches(node)) found.push(node)
+      for (const child of node.children ?? []) if (node.nodeName !== 'STYLE') walk(child, inside)
+      for (const root of node.shadowRoots ?? []) walk(root, inside || root.shadowRootType === 'closed')
+    }
+    walk((await session.send('DOM.getDocument', { depth: -1, pierce: true })).root, false)
+    return found
+  }
   return {
+    /** All words our interface shows on the page. */
+    text: async () => (await nodes((node) => node.nodeName === '#text')).map((node) => node.nodeValue).join(' '),
+    /** Where the element with this class is, or null. */
+    area: async (name) => {
+      const [node] = await nodes(({ attributes = [] }) => attributes[attributes.indexOf('class') + 1]?.split(' ').includes(name) && attributes.includes('class'))
+      const { model } = node ? await session.send('DOM.getBoxModel', { nodeId: node.nodeId }).catch(() => ({})) : {}
+      if (!model) return null
+      const [left, top, right, , , bottom] = model.border
+      return { left, top, right, bottom, width: right - left, height: bottom - top }
+    },
     names: async () => {
       const shown = []
       for (const { name } of await buttons()) if (await box(name)) shown.push(name)

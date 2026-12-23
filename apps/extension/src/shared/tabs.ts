@@ -1,6 +1,7 @@
 /** Reading from the page the user is looking at. Works only with `activeTab` or a permission for the site. */
 import type { PageText } from '@/platform'
 import { MAX_SELECTION_CHARS, type SelectedText } from '@/shared/intents'
+import { ownTab } from './panel'
 import { pageTextInPage, selectionInPage } from './page'
 
 export const NOT_ALLOWED =
@@ -10,6 +11,9 @@ export const PROTECTED_PAGE =
 
 export class PageAccessError extends Error {}
 
+/** Known only when Chrome tells the address. */
+export const isProtected = (url: string | undefined) => url !== undefined && PROTECTED.test(url)
+
 const PROTECTED = /^(chrome|edge|about|devtools|chrome-extension|view-source|chrome-search):|^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons)/
 
 export function accessProblem(url: string | undefined): PageAccessError {
@@ -17,8 +21,10 @@ export function accessProblem(url: string | undefined): PageAccessError {
   return new PageAccessError(url && PROTECTED.test(url) ? PROTECTED_PAGE : NOT_ALLOWED)
 }
 
-export async function activeTab(windowId?: number): Promise<chrome.tabs.Tab> {
-  const [tab] = await chrome.tabs.query({ active: true, ...(windowId === undefined ? { lastFocusedWindow: true } : { windowId }) })
+/** In a panel the tab it belongs to, and elsewhere the one in front. */
+export async function activeTab(): Promise<chrome.tabs.Tab> {
+  const own = ownTab()
+  const [tab] = own === null ? await chrome.tabs.query({ active: true, lastFocusedWindow: true }) : [await chrome.tabs.get(own)]
   if (tab?.id === undefined) throw new PageAccessError('There is no page to read in this window.')
   return tab
 }

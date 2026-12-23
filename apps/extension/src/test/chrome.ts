@@ -1,7 +1,7 @@
 /** A small stand-in for the parts of `chrome.*` that the extension uses. Browser tests use the real thing. */
 type Changes = Record<string, chrome.storage.StorageChange>
 
-function event<Args extends unknown[]>() {
+export function event<Args extends unknown[]>() {
   const listeners = new Set<(...args: Args) => unknown>()
   return {
     addListener: (listener: (...args: Args) => unknown) => void listeners.add(listener),
@@ -67,6 +67,7 @@ export function installChrome() {
         if (message.type === 'renew-session') return (await import('~/api/tokens')).renewSession()
         return { ok: true }
       }),
+      getContexts: vi.fn((): Promise<{ documentUrl?: string }[]> => Promise.resolve([])),
       openOptionsPage: vi.fn(() => Promise.resolve()),
     },
     storage: { local: area(), session: area() },
@@ -102,7 +103,7 @@ export function installChrome() {
     },
     contextMenus: { onClicked: event<[unknown, chrome.tabs.Tab | undefined]>(), create: vi.fn(), removeAll: vi.fn(() => Promise.resolve()) },
     action: { setBadgeText: vi.fn(), setTitle: vi.fn(), setBadgeBackgroundColor: vi.fn(), setBadgeTextColor: vi.fn() },
-    sidePanel: { open: vi.fn(() => Promise.resolve()) },
+    sidePanel: { open: vi.fn(() => Promise.resolve()), setOptions: vi.fn(() => Promise.resolve()) },
   }
   vi.stubGlobal('chrome', mock)
   return mock

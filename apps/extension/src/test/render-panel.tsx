@@ -25,10 +25,12 @@ export async function renderPanel(server: Server, answers: { config?: Response }
   server.on('GET /assistant/config', answers.config ?? config())
   followOtherPages()
   onTestFinished(followSession())
+  // The address Chrome gives to the panel of this tab.
+  history.replaceState(null, '', `?tab=${TAB.id}`)
   const user = userEvent.setup()
   await restoreSession()
   render(<Panel />)
   return user
 }
 
-export const intent = (body: IntentBody) => act(() => sendIntent(TAB.windowId, body))
+export const intent = (body: IntentBody) => act(() => sendIntent(TAB.id!, body))

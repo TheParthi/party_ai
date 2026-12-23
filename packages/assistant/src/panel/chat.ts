@@ -6,7 +6,8 @@ import { useSyncExternalStore } from 'react'
 import type { Schema } from '@quickassist/shared-types'
 import { api, ApiError } from '@/api/client'
 import { getSession } from '@/api/session'
-import { streamAnswer, type AnswerDone, type AnswerStart } from '@/api/stream'
+import type { AnswerDone, AnswerStart } from '@/api/events'
+import { streamAnswer } from '@/api/stream'
 import { asKind } from './compose'
 
 export type ChatMessage = {

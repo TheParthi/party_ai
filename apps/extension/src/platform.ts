@@ -1,13 +1,14 @@
 /** The extension's side of `@/platform`. */
 import type { Auth, Platform } from '@/platform'
-import { logError } from '@/shared/log'
 import { forgetTokens, signIn, signOut } from './api/tokens'
 import { SelectionButtonSites } from './settings/selection-button-sites'
 import { Shortcuts } from './settings/shortcuts'
 import { WaysIn } from './settings/ways-in'
+import { Invite } from './settings/invite'
 import { receiveIntents } from './shared/intents'
 import { sendToBackground } from './shared/messages'
 import { DEFAULT_BACKEND, getAuth, getLocal, setAuth, setLocal } from './shared/storage'
+import { ownTab } from './shared/panel'
 import { listen } from './meeting/listen'
 import { placeOf } from './meeting/places'
 import { activeTab, readPage, readSelection } from './shared/tabs'
@@ -51,24 +52,15 @@ export const platform: Platform = {
     endsWith: 'Closing this panel or the tab ends it too.',
   },
   receiveIntents: (handle) => {
-    let stop: () => void = () => undefined
-    let gone = false
-    chrome.windows
-      .getCurrent()
-      .then(({ id }) => {
-        if (!gone && id !== undefined) stop = receiveIntents(id, handle)
-      })
-      .catch((error) => logError('window', error))
-    return () => {
-      gone = true
-      stop()
-    }
+    const tab = ownTab()
+    return tab === null ? () => undefined : receiveIntents(tab, handle)
   },
   close: () => window.close(),
   WaysIn,
+  Invite,
   views: [],
   settings: [
-    { title: 'Button on selected text', Component: SelectionButtonSites },
+    { title: 'Answers beside selected text', Component: SelectionButtonSites },
     { title: 'Shortcuts', Component: Shortcuts },
   ],
   words: {

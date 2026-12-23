@@ -8,6 +8,7 @@ export function Opening() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto flex min-h-full max-w-3xl flex-col gap-3 px-4 py-4">
+        {platform.Invite && <platform.Invite />}
         <h2 className="mt-auto text-poster">{mode.opening}</h2>
         <p className="max-w-prose text-sm text-muted">{mode.about}</p>
         {mode.id === 'ask' && <platform.WaysIn />}

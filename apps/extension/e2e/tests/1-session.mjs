@@ -1,6 +1,8 @@
 // From installation to signing out: the toolbar, the side panel, a conversation, a restart of the browser.
 import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
 import { answered, ask, signIn } from '../browser.mjs'
+import { until } from '../targets.mjs'
 
 export default async function ({ test, stack, browser, restart }) {
   let panel
@@ -42,6 +44,27 @@ export default async function ({ test, stack, browser, restart }) {
   await test('the right password opens the assistant', async () => {
     await signIn(panel, stack.user)
     assert.ok(await panel.has('Ask'))
+  })
+
+  await test('the panel offers answers beside selected text while they are off', async () => {
+    await panel.seen('See answers under the text you select')
+    assert.ok(await panel.canPress('Turn on for all sites'))
+    if (process.env.QA_SHOTS) writeFileSync(`${process.env.QA_SHOTS}/panel-start.png`, await panel.screenshot())
+  })
+
+  await test('the user chooses the keys in the settings', async () => {
+    const keys = async () => (await browser.storage()).local.keys
+    await panel.click('Menu')
+    await panel.click('Settings')
+    await panel.click('Change the keys for: Answer the selected question*')
+    await panel.press('e', 'KeyE', 1)
+    await panel.seen('has these keys already')
+    if (process.env.QA_SHOTS) writeFileSync(`${process.env.QA_SHOTS}/panel-keys.png`, await panel.screenshot())
+    await panel.press('k', 'KeyK', 3)
+    await until(async () => (await keys())?.['answer-selection'] === 'Ctrl+Alt+K', 'the new keys to be saved')
+    await panel.click('Reset all keys')
+    await until(async () => JSON.stringify(await keys()) === '{}', 'the first keys to be back')
+    await panel.click('Back to the conversation')
   })
 
   await test('an answer is streamed, formatted and highlighted', async () => {

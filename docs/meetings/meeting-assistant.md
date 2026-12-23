@@ -22,7 +22,9 @@ Suggestions also need a model for text questions. Without one you get the text o
 3. Choose what to listen to, write a line about yourself if you like, and confirm that the others know.
 4. **Start listening.** The first time, Chrome asks for permission to hear tabs, and for the microphone if you chose it.
 
-The toolbar icon says "ON" and a solid bar stays above every view of the panel. Leaving the page, closing the tab or closing the panel ends it.
+The toolbar icon says "ON" and a solid bar stays above every view of the panel. It goes on while you look at another tab: the
+panel is out of sight there, and the icon and Chrome's mark still show it. Closing the panel ends it. Closing the tab closes its panel too,
+and the transcript goes with it.
 
 | Service | State |
 |---|---|

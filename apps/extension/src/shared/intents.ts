@@ -1,6 +1,6 @@
 /**
  * The way of an intent to the side panel. The panel may not be open yet, so an intent waits in session storage, one per
- * window, until the panel of that window takes it.
+ * tab, until the panel of that tab takes it.
  */
 import type { Intent, IntentBody } from '@/shared/intents'
 
@@ -10,16 +10,18 @@ type Waiting = PanelIntent & { id: string }
 /** Milliseconds after its start in which a panel counts as just opened. */
 const JUST_OPENED = 1_500
 
-const key = (windowId: number) => `intent:${windowId}`
+const key = (tabId: number) => `intent:${tabId}`
 
-export async function sendIntent(windowId: number, body: PanelIntent) {
+export const forgetIntent = (tabId: number) => chrome.storage.session.remove(key(tabId))
+
+export async function sendIntent(tabId: number, body: PanelIntent) {
   const intent: Waiting = { ...body, id: crypto.randomUUID() }
-  await chrome.storage.session.set({ [key(windowId)]: intent })
+  await chrome.storage.session.set({ [key(tabId)]: intent })
 }
 
 /** Calls `handle` for a waiting intent and for every later one. Each is handled once. */
-export function receiveIntents(windowId: number, handle: (intent: Intent) => void) {
-  const name = key(windowId)
+export function receiveIntents(tabId: number, handle: (intent: Intent) => void) {
+  const name = key(tabId)
   let last = ''
   const started = performance.now()
   const take = (intent: Waiting | undefined) => {

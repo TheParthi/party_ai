@@ -1,47 +1,117 @@
+import { useState, type KeyboardEvent } from 'react'
+import { CircleAlert } from 'lucide-react'
 import { Button } from '@ui/button'
-import { SettingRow } from '@/panel/views/setting-row'
 import { Keys } from '@/shared/keys'
-import { useShortcuts, type Command } from '~/shared/shortcuts'
-
-const COMMANDS: { command: Command; label: string }[] = [
-  { command: 'open-assistant', label: 'Open the assistant' },
-  { command: 'ask-selection', label: 'Ask about the selected text' },
-  { command: 'capture-region', label: 'Capture part of the page' },
-  { command: 'open-coding', label: 'Open Code' },
-  { command: 'answer-selection', label: 'Answer the selected question' },
-  { command: 'explain-selection', label: 'Explain the selected text' },
-  { command: 'summarize-selection', label: 'Summarize the selected text' },
-  { command: 'rewrite-selection', label: 'Rewrite the selected text' },
-  { command: 'translate-selection', label: 'Translate the selected text' },
-  { command: 'generate-code', label: 'Write a program for the selected problem' },
-  { command: 'debug-code', label: 'Find the problem in the selected code' },
-  { command: 'analyse-image', label: 'Explain the captured picture' },
-  { command: 'toggle-panel', label: 'Show or hide this panel' },
-  { command: 'stop-answer', label: 'Stop the answer' },
-  { command: 'clear-conversation', label: 'New conversation' },
-]
+import { readPress } from '@/shared/press'
+import { COMMANDS, refuseKeys, type Command } from '~/shared/commands'
+import { useKeys, useShortcuts } from '~/shared/shortcuts'
+import { getLocal, setLocal } from '~/shared/storage'
 
 export function Shortcuts() {
-  const keys = useShortcuts()
-  const missing = COMMANDS.some(({ command }) => keys[command] === '')
+  const keys = useKeys()
+  const chromeKeys = useShortcuts()
+  const [recording, setRecording] = useState<Command | null>(null)
+  if (!keys) return null
+  const change = async (command: Command, next: string | null) => {
+    setRecording(null)
+    await setLocal({ keys: { ...(await getLocal()).keys, [command]: next } })
+  }
+  const isChanged = COMMANDS.some(({ command, keys: first }) => (keys[command] ?? null) !== first)
+  const inChrome = (['open-assistant', 'capture-region', 'ask-selection', 'open-coding'] as const).filter((command) => chromeKeys[command])
   return (
-    <>
-      <dl className="text-sm">
+    <div className="space-y-3 text-sm">
+      <p className="text-muted">Press a key to change it. They work on every page where answers beside selected text are on, and in this panel.</p>
+      <ul>
         {COMMANDS.map(({ command, label }) => (
-          <SettingRow key={command} label={label}>
-            {keys[command] ? <Keys>{keys[command]}</Keys> : keys[command] === '' ? 'Not set' : null}
-          </SettingRow>
+          <Row
+            key={command}
+            label={label}
+            keys={keys[command]}
+            isRecording={recording === command}
+            onRecord={() => setRecording(command)}
+            onStop={() => setRecording(null)}
+            onSet={(next) => void change(command, next)}
+            refuse={(next) => refuseKeys(command, next, keys)}
+          />
         ))}
-        <SettingRow label="New line in a question">
-          <Keys>Shift+Enter</Keys>
-        </SettingRow>
-      </dl>
-      {missing && (
-        <p className="text-sm text-muted">Chrome sets up to four of these by itself, unless another extension already uses the keys. Choose keys for the others in Chrome.</p>
-      )}
-      <Button size="sm" onClick={() => void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}>
-        Open Chrome's shortcut settings
+      </ul>
+      <Button size="sm" disabled={!isChanged} onClick={() => void setLocal({ keys: {} })}>
+        Reset all keys
       </Button>
-    </>
+      <div className="space-y-2 border-t pt-3 text-muted">
+        <p>
+          Chrome has keys of its own for QuickAssist, which also work on other sites
+          {inChrome.length ? ': ' : '. None are set.'}
+          {inChrome.map((command, index) => (
+            <span key={command}>
+              {index > 0 && ', '}
+              <Keys>{chromeKeys[command]!}</Keys> {CHROME_LABELS[command]}
+            </span>
+          ))}
+        </p>
+        <Button size="sm" onClick={() => void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}>
+          Open Chrome's shortcut settings
+        </Button>
+      </div>
+    </div>
+  )
+}
+const CHROME_LABELS = { 'open-assistant': 'opens the panel', 'capture-region': 'captures', 'ask-selection': 'asks about selected text', 'open-coding': 'opens Code' }
+
+type RowProps = {
+  label: string
+  keys: string | undefined
+  isRecording: boolean
+  onRecord: () => void
+  onStop: () => void
+  onSet: (keys: string | null) => void
+  refuse: (keys: string) => string | null
+}
+
+function Row({ label, keys, isRecording, onRecord, onStop, onSet, refuse }: RowProps) {
+  const [pressed, setPressed] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  const stop = () => {
+    setPressed('')
+    setProblem(null)
+    onStop()
+  }
+  function press(event: KeyboardEvent) {
+    // Tab still leads out of the button.
+    if (!isRecording || (event.key === 'Tab' && !event.ctrlKey && !event.altKey)) return
+    event.preventDefault()
+    event.stopPropagation()
+    const { keys: next, isComplete } = readPress(event.nativeEvent)
+    setPressed(isComplete ? '' : next)
+    if (!isComplete) return
+    if (next === 'Esc') return stop()
+    const refused = next === 'Backspace' ? null : refuse(next)
+    setProblem(refused)
+    if (!refused) onSet(next === 'Backspace' ? null : next)
+  }
+  return (
+    <li className="border-b py-1 last:border-0">
+      <div className="flex min-h-9 items-center gap-3">
+        <span className="min-w-0 flex-1">{label}</span>
+        <Button
+          size="sm"
+          variant={isRecording ? 'secondary' : 'ghost'}
+          className="min-w-28 px-2"
+          aria-label={isRecording ? `Press the keys for: ${label}` : `Change the keys for: ${label}. Now ${keys ?? 'none'}`}
+          title={isRecording ? 'Backspace removes the keys, Esc leaves them' : 'Change the keys'}
+          onClick={isRecording ? stop : onRecord}
+          onKeyDown={press}
+          onBlur={() => isRecording && stop()}
+        >
+          {isRecording ? pressed || 'Press the keys' : keys ? <Keys>{keys}</Keys> : 'Set keys'}
+        </Button>
+      </div>
+      {problem && (
+        <p role="alert" className="flex items-start gap-1.5 pb-1 text-danger">
+          <CircleAlert aria-hidden className="mt-0.75 size-4 shrink-0" />
+          {problem}
+        </p>
+      )}
+    </li>
   )
 }

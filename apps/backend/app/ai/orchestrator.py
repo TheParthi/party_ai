@@ -301,6 +301,7 @@ class Orchestrator:
     async def _attempt_targets(self, run: Run, plan: RoutePlan) -> AsyncGenerator[str]:
         failed_providers: set[uuid.UUID] = set()
         last_error: ProviderError | None = None
+        no_credit: ProviderError | None = None
         price_missing = False
         brief = run.brief
         assert brief is not None  # noqa: S101  (written by _prepare)
@@ -347,13 +348,16 @@ class Orchestrator:
                 await asyncio.sleep(delay)
             if error:
                 self._resting.failed(target, error)
+                if error.category is ErrorCategory.QUOTA_EXHAUSTED:
+                    no_credit = no_credit or error
             if error is None or not retries.may_fall_back(error) or run.seconds_left <= 1:
                 break
             if retries.affects_whole_provider(error):
                 failed_providers.add(target.provider_id)
         if last_error is None:
             raise UnpricedModelError if price_missing else MessageTooLongError
-        raise GenerationFailedError(last_error)
+        # Of several reasons, this is the one somebody can do something about.
+        raise GenerationFailedError(no_credit or last_error)
 
     async def _call(
         self, run: Run, target: Target, prompt: Prompt, plan: RoutePlan, patience: float | None

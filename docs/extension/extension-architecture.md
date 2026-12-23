@@ -8,7 +8,8 @@ AI logic, no provider names and no provider keys: every question goes to the Qui
 ```mermaid
 flowchart LR
   subgraph Page[Web page]
-    selection[Button on selected text]
+    selection[Bar under selected text, shortcuts]
+    answer[Answer below the text]
     region[Area selection]
   end
   subgraph Extension
@@ -20,19 +21,20 @@ flowchart LR
   end
   backend[QuickAssist backend]
   selection -->|typed message| worker
+  answer <-->|port: text, words of the answer| worker
   region -->|typed message| worker
   popup -->|intent| session
   worker -->|intent| session
   session --> panel
-  worker <-->|renew the session| backend
+  worker <-->|renew the session, answers beside the text| backend
   panel <-->|API and streamed answers| backend
   popup -->|configuration| backend
 ```
 
 | Folder in `apps/extension/src` | Responsibility |
 |---|---|
-| `background/` | Service worker: shortcuts, right-click menu, screenshots, registration of the button on selected text |
-| `content/` | The two scripts that run inside a page. Each is one file without dependencies |
+| `background/` | Service worker: shortcuts, right-click menu, screenshots, registration of the bar on selected text, and the answers shown in a page (`answer.ts`) |
+| `content/` | The scripts that run inside a page: `selection` (bar and shortcuts), `answer` (loaded when the first answer is asked for) and `region`. Each is built into one file |
 | `platform.ts` | What the shared assistant needs from Chrome: storage, session, page text, capture |
 | `popup/` | The small menu behind the toolbar icon |
 | `shared/` | Message and intent types with their checks, storage, page access, geometry |
@@ -44,10 +46,17 @@ The side panel's content (conversation, ways to ask, history, settings, session 
 ## Two kinds of message
 
 - **Messages** (`shared/messages.ts`) go to the service worker. `readMessage` checks the sender and every field.
-  A web page's script may send only its own three types, and only from the top frame of a tab. Our own pages may
-  only start or cancel a capture and ask for a new session.
+  Our script in a web page may send only its own types, and only from the top frame of a tab. Our own pages may
+  only start or cancel a capture, run a command for a tab, and ask for a new session.
 - **Intents** (`shared/intents.ts`) tell the side panel what the user asked for. The panel may still be closed, so an
-  intent waits in `chrome.storage.session` under the window's number until the panel of that window takes it.
+  intent waits in `chrome.storage.session` under the tab's number until the panel of that tab takes it.
+- **An answer beside selected text** goes over a port. The page sends the text once and receives only the words of the answer; the
+  service worker holds the session and makes the request. Closing the box closes the port, which stops the request.
+
+## One panel for one tab
+
+The manifest names no side panel. `shared/panel.ts` gives a tab its own panel when the user opens it there, so other tabs show none. Chrome
+keeps the panel while the user looks at another tab and shows it again as it was. The panel knows its tab from its address (`panel.html?tab=…`).
 
 The service worker keeps nothing in memory that matters, because Chrome stops it when it is idle.
 
@@ -79,8 +88,8 @@ the default address and the only site the extension can reach at installation.
 | `npm run test:browser` | The built extension in Chromium, with the backend, a temporary database and a scripted provider |
 
 The browser tests press the toolbar icon through the DevTools protocol, which opens the real popup and the real side
-panel. Three things of Chrome cannot be pressed by a test: its right-click menu, its shortcuts and its permission
-dialog. For the first two the tests call the same handlers Chrome calls. For the third they use a copy of the
+panel. Three things of Chrome cannot be pressed by a test: its right-click menu, its own shortcuts and its permission
+dialog. The shortcuts of the extension on a page are pressed for real. For the first two the tests call the same handlers Chrome calls. For the third they use a copy of the
 extension that already has the permission.
 
 They need the browser once: `npx playwright-core install chromium`.

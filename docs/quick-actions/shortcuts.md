@@ -40,16 +40,29 @@ QuickAssist asks Windows for exactly these combinations (`RegisterHotKey`). It i
 
 ## In the browser (extension)
 
-| Command | Keys at first |
-|---|---|
-| Open the assistant | Alt+Space |
-| Capture part of the page | Alt+Shift+S |
-| Ask about the selected text | Alt+Shift+Q |
-| Open coding mode | Alt+Shift+K |
-| Answer, Explain, Summarize, Rewrite, Translate the selection; write a program; find the problem; explain the picture; show or hide the panel; stop; new conversation | None |
+Turn on **answers beside selected text** first: the panel offers it until it is on, and it is in Settings. Chrome asks for permission. Then select
+text on any page. A bar appears under it with **Answer**, **Explain**, **Summarize** and **Code**, and more behind the three dots. The answer opens
+below the text, in a wider box when it contains a program. Drag it by its title; close it with the cross or Esc.
 
-Chrome gives keys to at most four commands of an extension, so the others start without. Set and change them in
-`chrome://extensions/shortcuts` (Edge: `edge://extensions/shortcuts`); Settings, Shortcuts opens that page. Chrome itself refuses duplicates.
+| Action | Keys at first |
+|---|---|
+| Answer the selected question | Alt+A |
+| Explain, Summarize, Translate, Rewrite the selected text | Alt+E, S, T, R |
+| Write a program for the selected problem | Alt+C |
+| Ask about the selected text in the panel | Alt+W |
+| Capture part of the page | Alt+X |
+| Show or hide the panel | Alt+Q |
+| Find the problem in the selected code, Open Code, Explain the captured picture, Stop, New conversation | None |
+
+Change any of them under **Settings, Shortcuts**: press the keys that are shown, then the new ones. Backspace removes them, Esc leaves them.
+**Reset all keys** restores the table. A combination needs Ctrl or Alt, or a function key; keys that Chrome or Windows keeps, and keys of another action, are refused with the reason.
+Changes work at once in pages that are open. These keys work on the sites where the bar is on, and in the panel. They cannot work on Chrome's own pages or in the Web Store.
+
+Chrome also has a list of its own for every extension, which works on all sites. It gives QuickAssist Alt+Space (open the panel), Alt+Shift+S (capture),
+Alt+Shift+Q (ask about selected text) and Alt+Shift+K (Code) when they are free at installation. Only Chrome can change those: Settings, Shortcuts has a button that opens
+`chrome://extensions/shortcuts` (Edge: `edge://extensions/shortcuts`).
+
+**The panel belongs to the tab where you opened it.** Other tabs have none until you open it there. Hide it with Alt+Q, the cross at its top, or **Hide the assistant** behind the toolbar icon.
 
 When both the application and the extension are used, keep the application's keys different from those of the browser.
 

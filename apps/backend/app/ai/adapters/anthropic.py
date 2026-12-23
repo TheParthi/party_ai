@@ -3,6 +3,7 @@
 Reference: https://platform.claude.com/docs/en/api/messages/create and /api/models/list
 """
 
+import re
 from collections.abc import AsyncIterator
 from typing import Any
 from urllib.parse import quote
@@ -46,6 +47,7 @@ _BY_TYPE = {
     "invalid_request_error": ErrorCategory.INVALID_REQUEST,
     "request_too_large": ErrorCategory.INVALID_REQUEST,
 }
+_FIELD = re.compile(r"([a-z_]+(?:\.[a-z_0-9]+)*): ")
 _FINISH = {
     "end_turn": FinishReason.STOP,
     "stop_sequence": FinishReason.STOP,
@@ -64,6 +66,12 @@ def _parse_error(status: int, body: Any, headers: httpx.Headers) -> ProviderErro
     category = _BY_TYPE.get(kind, category_for_status(status))
     if code == "enforced_spend_limit_reached":
         category = ErrorCategory.QUOTA_EXHAUSTED  # a 429, but waiting a moment does not help
+    message = str(error.get("message") or "")
+    if kind == "invalid_request_error" and "credit balance" in message.lower():
+        # An account without credit gets the type of a malformed request. Only the words tell them apart.
+        category, code = ErrorCategory.QUOTA_EXHAUSTED, "credit_balance_too_low"
+    elif kind == "invalid_request_error" and (field := _FIELD.match(message)):
+        code = f"{kind}:{field[1]}"  # the name of the refused field, never its content
     return ProviderError(
         category,
         http_status=status,

@@ -6,6 +6,7 @@
  * Passwords, provider keys and the refresh token are never here. The refresh token is an HttpOnly cookie.
  */
 import type { Auth } from '@/platform'
+import type { Command } from './commands'
 
 /** Set `VITE_BACKEND_URL` when building an extension for another server. */
 export const DEFAULT_BACKEND: string = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8200'
@@ -16,13 +17,15 @@ export type LocalData = {
   csrfToken: string | null
   /** Match patterns of sites where the button on selected text stays away. */
   hiddenSites: string[]
+  /** Only what the user changed. Null takes the keys away from a command. */
+  keys: Partial<Record<Command, string | null>>
 }
 
 export type SessionData = {
   auth: Auth | null
 }
 
-const LOCAL: LocalData = { backendUrl: DEFAULT_BACKEND, csrfToken: null, hiddenSites: [] }
+const LOCAL: LocalData = { backendUrl: DEFAULT_BACKEND, csrfToken: null, hiddenSites: [], keys: {} }
 
 export async function getLocal(): Promise<LocalData> {
   return { ...LOCAL, ...(await chrome.storage.local.get<LocalData>(Object.keys(LOCAL) as (keyof LocalData)[])) }

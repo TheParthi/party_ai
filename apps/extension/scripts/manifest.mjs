@@ -16,15 +16,15 @@ export const manifest = {
   icons,
   action: { default_title: 'QuickAssist AI', default_popup: 'popup.html', default_icon: icons },
   background: { service_worker: 'background.js', type: 'module' },
-  side_panel: { default_path: 'panel.html' },
+  // No `side_panel`: a panel named here would be there in every tab. It is opened for one tab at a time, see src/shared/panel.ts.
   permissions: ['activeTab', 'contextMenus', 'scripting', 'sidePanel', 'storage'],
   // The backend this copy was built for. Another address is asked for when it is saved in Settings.
   host_permissions: [`${backend}/*`],
   // Asked for when the user first listens to a meeting in a tab.
   optional_permissions: ['tabCapture'],
-  // Never requested at installation. See "Button on selected text" in Settings.
+  // Never requested at installation. See "Answers beside selected text" in Settings.
   optional_host_permissions: ['<all_urls>'],
-  // Chrome accepts four suggested keys at most. The user gives keys to the others at chrome://extensions/shortcuts.
+  // Chrome's own keys, for pages where the bar is off. Four at most can be suggested. The user's keys are in Settings, Shortcuts.
   commands: {
     'open-assistant': { suggested_key: { default: 'Alt+Space', mac: 'Alt+Shift+Space' }, description: 'Open the assistant' },
     // Chrome on Windows keeps Alt+Shift+A and Alt+Shift+C for itself and would leave these two without keys.
