@@ -32,14 +32,19 @@ const ACTIONS: &[(&str, Option<&str>)] = &[
     ("translate", Some("Ctrl+Shift+T")),
     ("solve", None),
     ("debug", None),
-    ("capture", Some("Ctrl+Shift+I")),
+    ("capture", Some("Ctrl+2")),
     ("analyse", None),
     ("open", Some("Ctrl+Shift+Space")),
-    ("hide", Some("Ctrl+Shift+H")),
-    ("restore", Some("Ctrl+Shift+U")),
+    ("hide", Some("Ctrl+1")),
+    ("restore", None),
     (CANCEL, Some("Esc")),
     ("clear", None),
+    ("listen", Some("Ctrl+3")),
+    ("pause", None),
+    (SEND, Some("Ctrl+Enter")),
 ];
+/// Only taken from other programs while a picture waits to be sent, because many of them send messages with it.
+const SEND: &str = "send";
 /// Only taken from other programs while an answer is being written, so it may be a single key such as Esc.
 const CANCEL: &str = "cancel";
 const TAKEN: &str = "Another program already uses these keys. Choose others.";
@@ -81,7 +86,11 @@ fn wanted(settings: &Settings, state: &Now) -> Vec<(i32, Keys)> {
     if !settings.shortcuts_on || state.recording {
         return Vec::new();
     }
-    let has_a_use = |action: &str| action != CANCEL || state.writing || state.trying;
+    let has_a_use = |action: &str| match action {
+        CANCEL => state.writing || state.trying,
+        SEND => state.waiting || state.trying,
+        _ => true,
+    };
     ACTIONS
         .iter()
         .enumerate()
@@ -101,6 +110,8 @@ struct Now {
     trying: bool,
     /// An answer is being written in the quick panel.
     writing: bool,
+    /// A picture waits there to be sent.
+    waiting: bool,
     /// Actions whose keys Windows did not give us.
     taken: HashMap<&'static str, &'static str>,
 }
@@ -200,7 +211,7 @@ impl Shortcuts {
 
 fn pressed(app: &AppHandle, action: &'static str) {
     if app.state::<Shortcuts>().now.lock().unwrap().trying {
-        let _ = app.emit_to(own::MAIN, "shortcut-tried", action);
+        let _ = app.emit("shortcut-tried", action);
         return;
     }
     let app = app.clone();
@@ -219,7 +230,7 @@ async fn run(app: &AppHandle, action: &str) {
         _ => "",
     };
     match action {
-        "hide" => panel::hide(app),
+        "hide" => panel::toggle(app),
         "restore" => panel::show(app, false),
         "open" => {
             panel::show(app, true);
@@ -237,6 +248,11 @@ async fn run(app: &AppHandle, action: &str) {
                 panel::show(app, true);
                 panel::tell(app, json!({ "kind": "problem", "message": message }));
             }
+        }
+        // The page decides: listening starts only after the user has said that the others know.
+        "listen" | "pause" | SEND => {
+            panel::show(app, false);
+            panel::tell(app, json!({ "kind": action }));
         }
         CANCEL => panel::tell(app, json!({ "kind": "stop" })),
         "clear" => panel::tell(app, json!({ "kind": "clear" })),
@@ -289,16 +305,12 @@ fn changed(app: &AppHandle, settings: &Settings) -> Overview {
     own::show_shortcuts_state(app, settings.shortcuts_on);
     crate::announce_settings(app);
     let now = overview(settings, &shortcuts);
-    let _ = app.emit_to(own::MAIN, "shortcuts-changed", &now);
+    let _ = app.emit("shortcuts-changed", &now);
     now
 }
 
 pub fn turn(app: &AppHandle, on: bool) -> Result<Overview, String> {
     let settings = app.state::<Store>().change(json!({ "shortcutsOn": on }))?;
-    if on && let Err(error) = panel::create(app) {
-        // The first shortcut tries again.
-        own::report(app, &error.to_string());
-    }
     Ok(changed(app, &settings))
 }
 
@@ -366,10 +378,13 @@ pub async fn shortcuts_mode(app: AppHandle, store: State<'_, Store>, recording: 
     Ok(overview(&store.get(), &app.state::<Shortcuts>()))
 }
 
-/// Told by the quick panel, so that the cancel key is taken from other programs only while it has a use.
+/// Told by the quick panel, so that some keys are taken from other programs only while they have a use.
 #[tauri::command]
-pub async fn panel_writing(app: AppHandle, store: State<'_, Store>, writing: bool) -> Result<(), String> {
-    app.state::<Shortcuts>().change(&store.get(), |now| now.writing = writing);
+pub async fn panel_state(app: AppHandle, store: State<'_, Store>, writing: bool, waiting: bool) -> Result<(), String> {
+    app.state::<Shortcuts>().change(&store.get(), |now| {
+        now.writing = writing;
+        now.waiting = waiting;
+    });
     Ok(())
 }
 
@@ -395,6 +410,12 @@ mod tests {
         let idle = names(&on(), &Now::default());
         assert!(idle.contains(&"answer") && !idle.contains(&"cancel"));
         assert!(names(&on(), &Now { writing: true, ..Default::default() }).contains(&"cancel"));
+    }
+
+    #[test]
+    fn sending_is_taken_only_while_a_picture_waits() {
+        assert!(!names(&on(), &Now::default()).contains(&"send"));
+        assert!(names(&on(), &Now { waiting: true, ..Default::default() }).contains(&"send"));
     }
 
     #[test]

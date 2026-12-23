@@ -11,13 +11,13 @@ import { watchConnection } from './connection'
 import { Frame } from './frame'
 import { handleKeys } from './keys'
 import { isPanel, onSaved, tellSaved } from './native'
-import { QuickPanel } from './quick-panel'
+import { Overlay } from './overlay/overlay'
 import { loadSettings, useSettings } from './settings'
 import { Welcome } from './views/welcome'
 
 export function App() {
   const { welcomed } = useSettings()
-  if (isPanel()) return <Panel Frame={QuickPanel} />
+  if (isPanel()) return <Panel Whole={Overlay} />
   return (
     <>
       {welcomed ? <Panel Frame={MainFrame} /> : <Welcome />}
@@ -45,6 +45,7 @@ export async function startApp(root: HTMLElement) {
   }
   onSaved(refresh)
   watchConnection()
+  if (isPanel()) document.documentElement.classList.add('bar')
   await loadSettings()
   void restoreSession()
   createRoot(root).render(<App />)

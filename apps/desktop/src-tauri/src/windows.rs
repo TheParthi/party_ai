@@ -89,6 +89,7 @@ pub fn show_main(app: &AppHandle) {
 }
 
 pub fn remember_places(app: &AppHandle) {
+    panel::remember_place(app);
     let _ = app.save_window_state(REMEMBERED);
 }
 
@@ -100,14 +101,17 @@ pub fn report(app: &AppHandle, message: &str) {
 
 fn hide_main(app: &AppHandle) {
     // Nobody could see any more that it listens.
-    app.state::<listening::Listening>().end(app);
+    let listening = app.state::<listening::Listening>();
+    if listening.is_from(MAIN) {
+        listening.end(app);
+    }
     if let Some(window) = app.get_webview_window(MAIN) {
         remember_places(app);
         hide(&window);
     }
 }
 
-fn quit(app: &AppHandle) {
+pub fn quit(app: &AppHandle) {
     remember_places(app);
     app.exit(0);
 }
@@ -127,8 +131,8 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "open", "Open QuickAssist", true, None::<&str>)?,
-            &MenuItem::with_id(app, "panel", "Quick panel", true, None::<&str>)?,
+            &MenuItem::with_id(app, "panel", "Show or hide QuickAssist", true, None::<&str>)?,
+            &MenuItem::with_id(app, "open", "Open the full window", true, None::<&str>)?,
             &shortcuts_item,
             &MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
@@ -144,10 +148,10 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main(app),
             "settings" => {
-                show_main(app);
-                let _ = app.emit_to(MAIN, "intent", serde_json::json!({ "kind": "settings" }));
+                panel::show(app, true);
+                panel::tell(app, serde_json::json!({ "kind": "settings" }));
             }
-            "panel" => panel::show(app, true),
+            "panel" => panel::toggle(app),
             "shortcuts" => {
                 let on = !app.state::<Store>().get().shortcuts_on;
                 if let Err(message) = shortcuts::turn(app, on).map(drop) {
@@ -159,17 +163,18 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         })
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                show_main(tray.app_handle());
+                panel::toggle(tray.app_handle());
             }
         })
         .build(app)?;
     Ok(())
 }
 
-/// While it listens, the taskbar and the icon beside the clock say so.
-pub fn show_listening(app: &AppHandle, on: bool) {
-    if let Some(window) = app.get_webview_window(MAIN) {
-        let _ = window.set_title(if on { "Listening - QuickAssist AI" } else { "QuickAssist AI" });
+/// While it listens, the title of the window and the icon beside the clock say so.
+pub fn show_listening(app: &AppHandle, owner: &str, on: bool) {
+    if let Some(window) = app.get_webview_window(owner) {
+        let name = if owner == MAIN { "QuickAssist AI" } else { panel::TITLE };
+        let _ = window.set_title(&if on { format!("Listening - {name}") } else { name.into() });
     }
     if let Some(tray) = app.tray_by_id("tray") {
         let _ = tray.set_tooltip(Some(if on { "QuickAssist AI is listening" } else { "QuickAssist AI" }));
@@ -186,6 +191,19 @@ pub fn close_main(app: AppHandle, store: State<'_, Store>, keep_running: bool) -
         quit(&app);
     }
     Ok(())
+}
+
+/// The button for ending the program, in the menu of the bar.
+#[tauri::command]
+pub fn quit_app(app: AppHandle) {
+    quit(&app);
+}
+
+/// The end of the first start: the large window makes room for the bar, where the user signs in.
+#[tauri::command]
+pub fn begin(app: AppHandle) {
+    hide_main(&app);
+    panel::show(&app, true);
 }
 
 #[cfg(test)]

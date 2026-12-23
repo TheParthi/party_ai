@@ -13,15 +13,16 @@ export const IN_WINDOW: InWindow[] = [
   { keys: 'Ctrl+H', label: 'Conversations', matches: (event) => withControl(event) && event.key.toLowerCase() === 'h', run: () => update({ view: 'conversations' }) },
   { keys: 'Ctrl+,', label: 'Settings', matches: (event) => withControl(event) && event.key === ',', run: () => update({ view: 'settings' }) },
   {
-    keys: `Ctrl+1 to Ctrl+${MODES.length}`,
+    // Ctrl+1 to Ctrl+3 work everywhere, for the bar.
+    keys: `Alt+1 to Alt+${MODES.length}`,
     label: 'Ask, Text, Image and Code',
-    matches: (event) => withControl(event) && Number(event.key) >= 1 && Number(event.key) <= MODES.length,
+    matches: (event) => event.altKey && !event.ctrlKey && !event.shiftKey && Number(event.key) >= 1 && Number(event.key) <= MODES.length,
     run: (event) => update({ view: 'chat', mode: MODES[Number(event.key) - 1]!.id, notice: null, focusQuestion: true }),
   },
 ]
 
 /** Reloading the page would lose an unsent question, and printing it makes no sense. */
-const isBrowserKey = (event: KeyboardEvent) => event.key === 'F5' || (withControl(event) && ['r', 'p'].includes(event.key.toLowerCase()))
+export const isBrowserKey = (event: KeyboardEvent) => event.key === 'F5' || (withControl(event) && ['r', 'p'].includes(event.key.toLowerCase()))
 
 export function handleKeys(event: KeyboardEvent) {
   if (event.defaultPrevented || document.querySelector('[role=dialog],[role=alertdialog]')) return

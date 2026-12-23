@@ -71,7 +71,7 @@ export function user(changes: Partial<Schema<'UserOut'>> = {}): Schema<'UserOut'
     role: 'USER',
     status: 'ACTIVE',
     theme: 'SYSTEM',
-    preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false, programming_language: null, detect_programming_language: true, code_level: null },
+    preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false, programming_language: null, detect_programming_language: true, code_level: null, custom_instructions: '' },
     last_login_at: null,
     created_at: '2026-12-01T06:00:00Z',
     ...changes,

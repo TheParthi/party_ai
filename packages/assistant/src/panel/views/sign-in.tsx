@@ -18,7 +18,8 @@ function explain(error: unknown): string {
   return error.message
 }
 
-export function SignIn({ expired }: { expired: boolean }) {
+/** The fields and what happens when they are sent. Every sign-in page draws its own frame around it. */
+export function SignInForm({ action = 'Sign in' }: { action?: string }) {
   const [problems, setProblems] = useState<Problems>({})
   const [pending, setPending] = useState(false)
 
@@ -45,6 +46,23 @@ export function SignIn({ expired }: { expired: boolean }) {
   }
 
   return (
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <Field label="Email" error={problems.email}>
+        {(control) => <Input {...control} name="email" type="email" autoComplete="username" autoFocus />}
+      </Field>
+      <Field label="Password" error={problems.password}>
+        {(control) => <PasswordInput {...control} name="password" autoComplete="current-password" />}
+      </Field>
+      <FormError message={problems.form} />
+      <Button type="submit" variant="primary" pending={pending} className="w-full">
+        {action}
+      </Button>
+    </form>
+  )
+}
+
+export function SignIn({ expired }: { expired: boolean }) {
+  return (
     <main className="flex min-h-dvh flex-col bg-sheet min-[800px]:flex-row">
       <div className="bg-signal px-5 pt-14 pb-5 text-signal-ink min-[800px]:flex min-[800px]:flex-1 min-[800px]:items-end min-[800px]:p-12">
         <p className="text-poster min-[800px]:text-poster-wide">
@@ -61,18 +79,7 @@ export function SignIn({ expired }: { expired: boolean }) {
               <span role="status">Your session ended. Sign in again to continue where you were.</span>
             </Notice>
           )}
-          <form onSubmit={submit} noValidate className="space-y-4">
-            <Field label="Email" error={problems.email}>
-              {(control) => <Input {...control} name="email" type="email" autoComplete="username" autoFocus />}
-            </Field>
-            <Field label="Password" error={problems.password}>
-              {(control) => <PasswordInput {...control} name="password" autoComplete="current-password" />}
-            </Field>
-            <FormError message={problems.form} />
-            <Button type="submit" variant="primary" pending={pending} className="w-full">
-              Sign in
-            </Button>
-          </form>
+          <SignInForm />
           <p className="text-sm text-muted">Your administrator creates your account. There is no sign-up.</p>
         </div>
         <div className="mt-auto border-t pt-4">

@@ -60,7 +60,7 @@ export function SuggestionPane({ wide }: { wide: boolean }) {
           {/* A new question starts at its beginning. */}
           <div key={question.key} tabIndex={0} role="group" aria-label="Suggestion" className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-4 focus-visible:-outline-offset-2">
             {/* Before the suggestion the question matters most, afterwards the words to say. */}
-            <p className={cn('wrap-anywhere', question.suggestion ? 'line-clamp-3 text-sm font-medium text-muted' : 'text-lg leading-snug font-semibold')}>{question.text}</p>
+            <p className={cn('wrap-anywhere', question.suggestion ? 'line-clamp-3 text-sm font-medium' : 'text-lg leading-snug font-semibold')}>{question.text}</p>
             {question.suggestion ? <Words {...question.suggestion} /> : <Ask id={question.key} />}
           </div>
           {question.suggestion && <Controls id={question.key} {...question.suggestion} />}

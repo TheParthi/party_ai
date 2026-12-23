@@ -9,13 +9,14 @@ import { RadioCards, type RadioCardOption } from '@ui/radio-cards'
 import { Select } from '@ui/select'
 import { Switch } from '@ui/switch'
 import { api } from '@/api/client'
-import { signOut, updateCurrentUser, useCurrentUser, type CurrentUser } from '@/api/session'
+import { signOut, useCurrentUser } from '@/api/session'
 import type { Theme } from '@/api/theme'
-import { CODE_ORDERS, CODE_STYLES, LENGTHS, LEVELS } from '@/shared/preferences'
+import { CODE_ORDERS, CODE_STYLES, LANGUAGES, LENGTHS, LEVELS } from '@/shared/preferences'
 import { chat } from '../chat'
 import { ViewPage } from '../header'
-import { usePreference } from '../preference'
+import { usePreference, useTheme } from '../preference'
 import { CONVERSATIONS, queryClient, useConfig } from '../query'
+import { AnswerLanguage, Expected, Wishes } from './answer-preferences'
 import { ServerAddress } from './server-address'
 
 export default function SettingsView() {
@@ -76,11 +77,6 @@ function Account() {
   )
 }
 
-const LANGUAGES = (
-  'Arabic Bengali Chinese Dutch English French German Gujarati Hindi Indonesian Italian Japanese Kannada Korean ' +
-  'Malayalam Marathi Polish Portuguese Punjabi Russian Spanish Tamil Telugu Turkish Ukrainian Urdu Vietnamese'
-).split(' ')
-
 function Answers() {
   const { preferences } = useCurrentUser()
   const change = usePreference()
@@ -92,6 +88,11 @@ function Answers() {
         onValueChange={(response_style) => change.mutate({ response_style })}
         options={[...LENGTHS]}
       />
+      <Field label="Write answers in" hint="Automatic uses the language of the question.">{(control) => <AnswerLanguage {...control} />}</Field>
+      <Field label="My questions are" hint="For what you capture or select. You can change it below each answer.">
+        {(control) => <Expected {...control} />}
+      </Field>
+      <Wishes />
       <Field label="Translate into">
         {(control) => (
           <Select
@@ -209,20 +210,8 @@ const THEMES: RadioCardOption<Theme>[] = [
 ]
 
 function Appearance() {
-  const user = useCurrentUser()
-  const change = useMutation({
-    mutationFn: (theme: Theme) => api.patch<CurrentUser>('/auth/me', { theme }),
-    onMutate: async (theme) => {
-      await updateCurrentUser({ ...user, theme })
-      return user
-    },
-    onSuccess: updateCurrentUser,
-    onError: (_error, _theme, before) => {
-      if (before) void updateCurrentUser(before)
-      toast.error('The theme could not be saved. Try again.')
-    },
-  })
-  return <RadioCards label="Appearance" value={user.theme} onValueChange={(theme) => change.mutate(theme)} options={THEMES} />
+  const { theme, choose } = useTheme()
+  return <RadioCards label="Appearance" value={theme} onValueChange={choose} options={THEMES} />
 }
 
 function Privacy() {

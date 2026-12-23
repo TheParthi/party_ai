@@ -13,7 +13,7 @@ needed. The program uses WebView2, which Windows 11 has; on a computer without i
 If the installer is not signed, Windows may show "Windows protected your PC". Continue only if you built the file yourself or
 got it from someone you trust: **More info**, then **Run anyway**.
 
-For many computers: `"QuickAssist AI_0.12.0_x64-setup.exe" /S` installs without questions. `/NS` leaves out the shortcuts.
+For many computers: `"QuickAssist AI_0.13.0_x64-setup.exe" /S` installs without questions. `/NS` leaves out the shortcuts.
 
 ## Upgrade
 
@@ -31,11 +31,12 @@ belong to your account and stay on the server.
 | You want to | Do this |
 |---|---|
 | Keep it ready in the background | Close the window and choose to keep it running. The icon near the clock brings it back |
-| Quit | Right-click the icon near the clock, then **Quit** |
+| Quit | The button at the right of the bar's menu, or right-click the icon near the clock, then **Quit** |
 | Start it with Windows | Settings, **Start with Windows**. It is off at first |
 | Start it without a window | Settings, **Start without a window** |
 
-Size and position are remembered. The window never stays above other programs. The [quick panel](../quick-actions/shortcuts.md#the-quick-panel) does if you pin it.
+After the first start only [the bar](../quick-actions/shortcuts.md#the-bar) opens. It stays above other programs until you hide it. The full window opens from the bar under
+Profile, or from the icon near the clock; it never stays above others, and its size and position are remembered.
 
 ## When something does not work
 
@@ -44,6 +45,6 @@ Size and position are remembered. The window never stays above other programs. T
 | "Not connected" at the top | The server cannot be reached. Text you have typed stays; the program connects by itself when the server answers again |
 | Signed out by itself | The session ended or was revoked. Sign in again |
 | "Windows did not allow a picture of the screen" | The screen was locked. Capture again |
-| A shortcut does nothing | Shortcuts are off at first. Turn them on under **Shortcuts**; a row says when another program has the keys |
+| A shortcut does nothing | Turn them on under Settings, **Edit shortcuts**; a row says when another program has the keys |
 | "No selected text was found" | The program does not give out its text. See [compatibility](../quick-actions/selection-and-compatibility.md) |
 | A captured video is black | The program that shows it protects it from pictures. QuickAssist does not work around that |

@@ -10,7 +10,7 @@ running. A scripted provider answers at once, so these are the times that QuickA
 | The same with 25 people at once, one process | Half within 439 ms, 95% within 706 ms; 31 complete answers a second; no error, and every answer has its usage record |
 | Windows application, from start to the sign-in form | Half within 0.6 s, slowest of five 1.2 s |
 | Windows application, doing nothing | 93 MB with WebView2, 0.9% of one processor core |
-| Shortcut to the quick panel | 64 to 125 ms |
+| Shortcut to the panel (phase 10) | 64 to 125 ms |
 | Confirming a captured area to its preview | 242 ms (phase 9, visible screen) |
 | Extension, opening the panel | First content after 48 to 80 ms, 19 MB of memory (phase 8) |
 | Speech to text, questions in meetings | [Speech engine](../meetings/speech-engine.md#measurements) |

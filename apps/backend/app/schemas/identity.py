@@ -5,8 +5,18 @@ from typing import Annotated, Literal
 from pydantic import StringConstraints
 
 from app.models.enums import RoleName, Theme, UserStatus
-from app.schemas.asks import CodeLevel, CodeOrder, CodeStyle, LanguageName, ProgrammingLanguage, ResponseStyle
+from app.schemas.asks import (
+    CodeLevel,
+    CodeOrder,
+    CodeStyle,
+    LanguageName,
+    ProgrammingLanguage,
+    QuestionKind,
+    ResponseStyle,
+)
 from app.schemas.common import ApiInput, ApiModel, Email, Name, NewPassword
+
+CustomInstructions = Annotated[str, StringConstraints(max_length=1_500, strip_whitespace=True)]
 
 
 class Preferences(ApiModel):
@@ -22,6 +32,12 @@ class Preferences(ApiModel):
     code_order: CodeOrder | None = None
     keep_images: bool = False
     """Keep sent images with their conversation for the configured number of days."""
+    answer_language: LanguageName | None = None
+    """What answers are written in. Null means the language of the question."""
+    question_type: QuestionKind | None = None
+    """What captured and selected questions are. Null lets the server find out."""
+    custom_instructions: CustomInstructions = ""
+    """Wishes of the user for every answer."""
 
 
 class PreferencesUpdate(ApiInput):
@@ -35,6 +51,9 @@ class PreferencesUpdate(ApiInput):
     code_style: CodeStyle | None = None
     code_order: CodeOrder | None = None
     keep_images: bool | None = None
+    answer_language: LanguageName | None = None
+    question_type: QuestionKind | None = None
+    custom_instructions: CustomInstructions | None = None
 
 
 class UserOut(ApiModel):

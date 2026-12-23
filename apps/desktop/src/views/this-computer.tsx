@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from 'react'
+import { Button } from '@ui/button'
 import { RadioCards } from '@ui/radio-cards'
 import { Switch } from '@ui/switch'
+import { native } from '~/native'
 import { changeSettings, useSettings } from '~/settings'
 
 export function SwitchRow({ title, children, checked, onChange }: { title: string; children: ReactNode; checked: boolean; onChange: (on: boolean) => void }) {
@@ -25,14 +27,29 @@ export function StartWithWindows() {
   )
 }
 
+export function PlaceOfBar() {
+  return (
+    <div className="flex items-center gap-4 text-sm">
+      <p className="min-w-0 flex-1">
+        <span className="block font-medium">Place of the bar</span>
+        <span className="block text-muted">Drag it to where you want it.</span>
+      </p>
+      <Button size="sm" onClick={() => void native.homePanel()}>
+        Back to the top
+      </Button>
+    </div>
+  )
+}
+
 export function ThisComputer() {
   const { startMinimized, closeToTray } = useSettings()
   return (
     <div className="space-y-5">
       <StartWithWindows />
       <SwitchRow title="Start without a window" checked={startMinimized} onChange={(on) => void changeSettings({ startMinimized: on })}>
-        Only the icon appears, in the notification area beside the clock. Click it to open the window.
+        Only the icon appears, in the notification area beside the clock. Click it to show the bar.
       </SwitchRow>
+      <PlaceOfBar />
       <div className="space-y-2">
         <h3 className="text-sm font-medium">When you close the window</h3>
         <RadioCards

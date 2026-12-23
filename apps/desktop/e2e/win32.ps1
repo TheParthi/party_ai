@@ -45,6 +45,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   $answer = switch ($ask.name) {
     'windows' { @([Win]::Of([uint32]$ask.process) | ForEach-Object { Describe $_ }) }
     'move' { [Win]::MoveWindow([IntPtr]$ask.handle, $ask.x, $ask.y, $ask.width, $ask.height, $true) }
+    'close' { [Win]::PostMessage([IntPtr]$ask.handle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
     'shortcut' { [Win]::Shortcut([uint32]$ask.process, $ask.number) }
     'grab' { [Win]::RegisterHotKey([IntPtr]::Zero, 1, $ask.modifiers, $ask.key) }
     'release' { [Win]::UnregisterHotKey([IntPtr]::Zero, 1) }

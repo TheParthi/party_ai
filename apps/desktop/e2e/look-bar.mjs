@@ -1,0 +1,119 @@
+// Pictures of the bar in all its states, see-through where it is. Usage: node e2e/look-bar.mjs <folder>
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { startStack } from '../../extension/e2e/stack.mjs'
+import { clearProfile, openApp, pause, until, writeSettings } from './app.mjs'
+import { quickPanel } from './win32.mjs'
+
+const folder = process.argv[2]
+mkdirSync(folder, { recursive: true })
+const stack = await startStack({ port: 8296, providerPort: 8295, database: 'quickassist_test_desktop' })
+clearProfile()
+// Keys that no keyboard has are registered: these pictures must not take any from the user.
+const FAR = { answer: 13, explain: 14, summarize: 15, rewrite: 16, translate: 17, capture: 18, open: 19, hide: 20, listen: 21, send: 22, cancel: 23 }
+writeSettings({ backendUrl: stack.origin, welcomed: true, shortcutsOn: true, shortcuts: Object.fromEntries(Object.entries(FAR).map(([action, key]) => [action, { keys: `Ctrl+Alt+Shift+F${key}`, enabled: true }])) })
+const app = await openApp({ sound: process.argv[3] ?? '' })
+const bar = await app.windowNamed('panel')
+bar.setDefaultTimeout(5_000)
+// The pictures show the keys that people really have.
+const rows = await app.invoke(bar, 'shortcuts_get')
+const shown = { ...rows, actions: rows.actions.map((row) => ({ ...row, keys: row.default, warning: null, problem: null })) }
+const showKeys = () => bar.evaluate((payload) => window.__TAURI_INTERNALS__.invoke('plugin:event|emit', { event: 'shortcuts-changed', payload }), shown)
+const step = async (name, action) => {
+  try {
+    await action()
+  } catch (error) {
+    console.log(`${name}: ${error.message.split('\n').slice(0, 5).join('\n')}`)
+  }
+  await showKeys()
+  await pause(350)
+  await bar.screenshot({ path: join(folder, `${name}.png`), omitBackground: true })
+  const { width, height, visible } = (await quickPanel(app)) ?? {}
+  const box = await bar.locator('.fit').boundingBox()
+  console.log(name, `window ${width}x${height}${visible ? '' : ' HIDDEN'}, drawn ${box?.width}x${box?.height}`)
+}
+const button = (name) => bar.getByRole('button', { name })
+const menu = () => bar.getByTitle('Open the menu').click()
+const tab = (name) => bar.getByRole('tab', { name, exact: true }).click()
+const picture = fileURLToPath(new URL('../../extension/public/icons/128.png', import.meta.url))
+const theme = async (name, action) => {
+  await menu()
+  await tab('Settings')
+  await bar.getByText(name, { exact: true }).click()
+  await action?.()
+}
+try {
+  await step('01-sign-in', () => bar.getByText('Sign in to continue').waitFor())
+  await step('02-log-in', () => button('Log in').click())
+  await step('03-pill', async () => {
+    await bar.getByLabel('Email').fill(stack.user.email)
+    await bar.getByLabel('Password', { exact: true }).fill(stack.user.password)
+    await button('Log in').click()
+    await bar.getByText('Waiting for input').waitFor()
+  })
+  for (const mode of (process.env.QA_MODES ?? 'dark,light').split(',')) {
+    await step(`${mode}-settings`, () => theme(mode === 'dark' ? 'Dark' : 'Light'))
+    await step(`${mode}-home`, () => tab('Home'))
+    await step(`${mode}-plans`, () => tab('Plans'))
+    await step(`${mode}-profile`, () => tab('Profile'))
+    await step(`${mode}-select`, async () => {
+      await tab('Settings')
+      await bar.getByRole('combobox', { name: 'Type' }).click()
+    })
+    await step(`${mode}-more`, async () => {
+      await bar.keyboard.press('Escape')
+      await button(/^More settings/).click()
+    })
+    await step(`${mode}-shortcuts`, async () => {
+      await bar.keyboard.press('Escape')
+      await button(/^Edit shortcuts/).click()
+    })
+    await step(`${mode}-pill`, async () => {
+      await bar.keyboard.press('Escape')
+      await bar.keyboard.press('Escape')
+    })
+    await step(`${mode}-ask`, async () => {
+      await menu()
+      await button(/^Send to AI/).click()
+      if (await button('New conversation').isEnabled()) await button('New conversation').click()
+      await tab('Ask')
+    })
+    await step(`${mode}-answer`, async () => {
+      await bar.getByRole('textbox').fill('What is a closure?')
+      await bar.keyboard.press('Enter')
+      await button('Write the answer again').waitFor()
+    })
+    await step(`${mode}-picture`, async () => {
+      await tab('Image')
+      await bar.locator('input[type=file]').setInputFiles(picture)
+      await bar.getByRole('button', { name: /^Remove/ }).waitFor()
+      await button('Close').click()
+    })
+    await step(`${mode}-listen-ask`, async () => {
+      await menu()
+      await button(/^Conversation mode/).click()
+    })
+    if (process.argv[3]) {
+      await step(`${mode}-listening`, async () => {
+        await button(/^They know/).click()
+        await button('Suggest another answer').waitFor({ timeout: 40_000 })
+      })
+      await step(`${mode}-tucked`, async () => {
+        await app.invoke(bar, 'panel_hide')
+        await pause(200)
+      })
+      await app.invoke(bar, 'panel_hide')
+      await button('Stop listening').click()
+      await button('Clear the meeting').click()
+    }
+    await until(() => bar.keyboard.press('Escape').then(() => bar.locator('.card').count().then((count) => count === 0)), 'the cards to close')
+  }
+} finally {
+  console.log('console:', app.log.join('\n') || 'nothing')
+  await app.invoke(bar, 'session_forget').catch(() => undefined)
+  await app.close()
+  clearProfile()
+  stack.stop()
+}
+process.exit(0)

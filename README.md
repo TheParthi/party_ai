@@ -94,7 +94,7 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | Text | [Text processing](docs/text-intelligence/text-processing.md), [prompt templates](docs/text-intelligence/prompt-templates.md) |
 | Images | [Image processing](docs/image-intelligence/image-processing.md), [capturing part of a page](docs/image-intelligence/region-capture.md), [privacy](docs/security/image-privacy.md) |
 | Code | [Coding](docs/coding-intelligence/coding-engine.md), [why code is not run](docs/coding-intelligence/code-execution-security.md), [what a sandbox needs](docs/security/coding-sandbox.md) |
-| Shortcuts | [Shortcuts and the quick panel](docs/quick-actions/shortcuts.md), [selected text and compatibility](docs/quick-actions/selection-and-compatibility.md), [question kinds](docs/quick-actions/question-kinds.md) |
+| Shortcuts | [Shortcuts and the bar](docs/quick-actions/shortcuts.md), [selected text and compatibility](docs/quick-actions/selection-and-compatibility.md), [question kinds](docs/quick-actions/question-kinds.md) |
 | Meetings | [Using it, Meet and Teams, consent](docs/meetings/meeting-assistant.md), [speech engine](docs/meetings/speech-engine.md) |
 | Extension | [Architecture](docs/extension/extension-architecture.md), [installation](docs/extension/chrome-installation.md), [permissions](docs/extension/permissions.md), [sign-in](docs/extension/authentication.md) |
 | Windows application | [Installation](docs/desktop/installation.md), [architecture](docs/desktop/architecture.md), [packaging and signing](docs/desktop/packaging.md), [security](docs/desktop/security.md) |

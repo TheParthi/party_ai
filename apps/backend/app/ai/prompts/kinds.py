@@ -52,6 +52,20 @@ KIND_TEMPLATES: dict[QuestionKind, Template] = {
     }.items()
 }
 
+EXPECTED: dict[QuestionKind, str] = {
+    QuestionKind.FACT: "a short fact",
+    QuestionKind.ONE_MARK: "an answer worth one mark",
+    QuestionKind.TWO_MARK: "an answer worth two marks",
+    QuestionKind.FIVE_MARK: "an answer worth five marks",
+    QuestionKind.TEN_MARK: "an answer worth ten marks",
+    QuestionKind.PROGRAMMING: "a programming problem, solved with a complete program",
+    QuestionKind.DEBUGGING: "code or an error message that has to be fixed",
+    QuestionKind.SQL: "a problem that is answered with an SQL query",
+    QuestionKind.MATH: "a problem of mathematics",
+    QuestionKind.LOGIC: "a problem of reasoning",
+}
+"""How an image is described that the user means to capture. The other kinds say nothing useful about one."""
+
 CLASSIFY = Template(
     "question.classify",
     1,

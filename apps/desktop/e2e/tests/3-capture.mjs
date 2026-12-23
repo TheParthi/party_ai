@@ -14,7 +14,7 @@ const hidden = Boolean(process.env.QA_HIDDEN_DESKTOP)
 export default async function ({ test, stack, app }) {
   const { page, context } = app
   const shown = () => isShown(app)
-  const layers = () => context.pages().filter((other) => other !== page && !other.isClosed())
+  const layers = () => context.pages().filter((other) => other !== page && other !== app.bar && !other.isClosed())
   const capture = async () => {
     await page.getByRole('button', { name: 'Capture', exact: true }).click()
     const layer = await app.windowNamed('capture-0')

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "panel",
-  "description": "The quick panel. It asks and answers like the main window, but changes no settings of this computer except its own pin.",
+  "description": "The bar with its menu. It is the application's main place, so it may change the settings of this computer.",
   "local": true,
   "windows": [
     "panel"
@@ -11,6 +11,7 @@
     "opener:allow-open-url",
     "opener:allow-default-urls",
     "allow-settings-get",
+    "allow-settings-change",
     "allow-session-load",
     "allow-session-auth",
     "allow-session-set-user",
@@ -25,9 +26,24 @@
     "allow-capture-cancel",
     "allow-capture-picture",
     "allow-clipboard-text",
+    "allow-microphones",
+    "allow-microphone-test-start",
+    "allow-microphone-test-stop",
+    "allow-listen-start",
+    "allow-listen-order",
+    "allow-shortcuts-get",
+    "allow-shortcuts-turn",
+    "allow-shortcuts-check",
+    "allow-shortcuts-set",
+    "allow-shortcuts-reset",
+    "allow-shortcuts-mode",
+    "core:window:allow-start-dragging",
+    "allow-quit-app",
     "allow-panel-ready",
-    "allow-panel-pin",
+    "allow-panel-fit",
+    "allow-panel-home",
+    "allow-panel-hide",
     "allow-panel-expand",
-    "allow-panel-writing"
+    "allow-panel-state"
   ]
 }

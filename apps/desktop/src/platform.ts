@@ -5,7 +5,6 @@ import { ApiError, readJson } from '@ui/lib/http'
 import type { Platform } from '@/platform'
 import { watchedTransport } from './connection'
 import { isPanel, native, onIntent, onSession } from './native'
-import { PanelActions } from './panel-actions'
 import { About, ThisComputer } from './views/this-computer'
 import { WaysIn } from './views/ways-in'
 
@@ -43,8 +42,7 @@ export const platform: Platform = {
   },
   textSource: { label: 'Paste', kind: 'PASTED', read: async () => ({ text: (await native.clipboardText()).trim(), title: '', url: '' }) },
   capture: { start: async () => void (await native.startCapture().catch((problem) => Promise.reject(new Error(String(problem))))), cancel: (id) => void native.cancelCapture(id) },
-  // The quick panel disappears when another program is used, so listening belongs to the main window.
-  listener: isPanel() ? undefined : {
+  listener: {
     look: () => Promise.resolve({
       name: '',
       title: '',
@@ -60,14 +58,13 @@ export const platform: Platform = {
       const order = (name: 'pause' | 'resume' | 'stop') => () => void native.orderListening(name)
       return { pause: order('pause'), resume: order('resume'), stop: order('stop') }
     },
-    endsWith: 'The taskbar says so too. Closing the window ends it.',
+    endsWith: isPanel() ? 'Hiding it leaves a small sign on the screen that it listens.' : 'The taskbar says so too. Closing the window ends it.',
   },
-  receiveIntents: onIntent,
+  receiveIntents: (handle) => onIntent(handle),
   // Escape leaves what is open inside the window. It never closes the window itself.
   close: () => undefined,
   WaysIn,
-  HeaderActions: PanelActions,
-  // The quick panel stays small. What concerns this computer is in the main window.
+  // The bar has a menu of its own. What concerns this computer is in the main window.
   views: isPanel() ? [] : [
     { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard, Component: lazy(() => import('./views/shortcuts')) },
     { id: 'speech', label: 'Speech', icon: AudioLines, Component: lazy(() => import('./views/speech')) },

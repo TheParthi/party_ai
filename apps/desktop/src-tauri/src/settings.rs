@@ -30,8 +30,26 @@ pub struct Settings {
     pub shortcuts: BTreeMap<String, Shortcut>,
     /// Copy the selection in programs that do not give it out in another way.
     pub copy_selection: bool,
-    pub panel_pinned: bool,
+    /// Middle of the upper edge of the bar, in pixels of the whole desktop. `None` is the top of the screen.
+    pub bar_place: Option<(i32, i32)>,
+    /// How solid the bar and its cards are, in percent.
+    pub opacity: u8,
+    /// Dark at first, whatever Windows uses: the bar lies over other programs, not among them.
+    pub bar_theme: BarTheme,
 }
+
+/// The names are those of the account's theme.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum BarTheme {
+    #[default]
+    Dark,
+    Light,
+    System,
+}
+
+/// Below this, text on the bar could no longer be read over every background.
+pub const LEAST_OPACITY: u8 = 80;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Shortcut {
@@ -51,7 +69,9 @@ impl Default for Settings {
             shortcuts_on: false,
             shortcuts: BTreeMap::new(),
             copy_selection: true,
-            panel_pinned: false,
+            bar_place: None,
+            opacity: 95,
+            bar_theme: BarTheme::Dark,
         }
     }
 }
@@ -83,7 +103,8 @@ impl Store {
                 None => return Err(format!("There is no setting “{name}”.")),
             }
         }
-        let next: Settings = serde_json::from_value(all).map_err(|error| error.to_string())?;
+        let mut next: Settings = serde_json::from_value(all).map_err(|error| error.to_string())?;
+        next.opacity = next.opacity.clamp(LEAST_OPACITY, 100);
         self.save(&next).map_err(|_| "The settings could not be written to disk.".to_string())?;
         *current = next.clone();
         Ok(next)
@@ -121,6 +142,7 @@ mod tests {
         assert!(again.start_minimized);
         assert_eq!(again.close_to_tray, Some(false));
         assert_eq!(again.backend_url, DEFAULT_BACKEND);
+        assert_eq!(store.change(json!({ "opacity": 10 })).unwrap().opacity, LEAST_OPACITY);
     }
 
     #[test]
@@ -128,6 +150,7 @@ mod tests {
         let store = Store::open(file("refuse"));
         assert!(store.change(json!({ "apiKey": "x" })).is_err());
         assert!(store.change(json!({ "startMinimized": "yes" })).is_err());
+        assert!(store.change(json!({ "barTheme": "PINK" })).is_err());
         assert!(store.change(json!([])).is_err());
         assert_eq!(store.get(), Settings::default());
     }

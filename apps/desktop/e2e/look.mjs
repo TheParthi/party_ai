@@ -8,15 +8,16 @@ const folder = process.argv[2]
 mkdirSync(folder, { recursive: true })
 const stack = await startStack({ port: 8296, providerPort: 8295, database: 'quickassist_test_desktop' })
 clearProfile()
-// The quick panel is made when shortcuts are on. No keys are registered: these pictures must not take any from the user.
-const ACTIONS = ['answer', 'explain', 'summarize', 'rewrite', 'translate', 'solve', 'debug', 'capture', 'analyse', 'open', 'hide', 'restore', 'cancel', 'clear']
-writeSettings({ backendUrl: stack.origin, shortcutsOn: true, shortcuts: Object.fromEntries(ACTIONS.map((action) => [action, { keys: null, enabled: false }])) })
+// The bar has pictures of its own, look-bar.mjs. No keys are registered: these pictures must not take any from the user.
+const ACTIONS = ['answer', 'explain', 'summarize', 'rewrite', 'translate', 'solve', 'debug', 'capture', 'analyse', 'open', 'hide', 'restore', 'cancel', 'clear', 'listen', 'pause', 'send']
+writeSettings({ backendUrl: stack.origin, shortcutsOn: false, shortcuts: Object.fromEntries(ACTIONS.map((action) => [action, { keys: null, enabled: false }])) })
 const app = await openApp()
 const { page } = app
 const session = await page.context().newCDPSession(page)
 const size = (width, height) => session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
 const shot = async (name) => {
-  await page.waitForTimeout(250)
+  // React keeps the empty sheet of a page that is loaded for the first time for 300 ms.
+  await page.waitForTimeout(500)
   await page.screenshot({ path: join(folder, `${name}.png`) })
 }
 const step = async (name, action) => {
@@ -30,7 +31,11 @@ const step = async (name, action) => {
 try {
   await size(1100, 760)
   await step('01-welcome', () => page.getByText('This server answers.').waitFor())
-  await step('02-sign-in', () => page.getByRole('button', { name: 'Continue to sign in' }).click())
+  await step('02-sign-in', async () => {
+    await page.getByRole('switch', { name: /Shortcuts in every program/ }).click()
+    await page.getByRole('button', { name: 'Continue to sign in' }).click()
+    await app.invoke(app.bar, 'panel_expand', { conversation: null })
+  })
   await step('03-assistant', async () => {
     await page.getByLabel('Email').fill(stack.user.email)
     await page.getByLabel('Password', { exact: true }).fill(stack.user.password)
@@ -50,27 +55,6 @@ try {
     await page.getByRole('navigation').getByRole('button', { name: 'Usage' }).click()
   })
   await step('07-answer-dark', () => page.getByRole('navigation').getByRole('button', { name: 'Assistant' }).click())
-  // The quick panel, with what a shortcut would bring.
-  await app.invoke(page, 'shortcuts_turn', { on: false })
-  await app.invoke(page, 'shortcuts_reset')
-  const panel = await app.windowNamed('panel')
-  await panel.getByRole('tab', { name: 'Text' }).click()
-  await panel.getByRole('textbox').fill('What is a deadlock? Name the four conditions. (5 marks)')
-  await panel.waitForTimeout(250)
-  await panel.screenshot({ path: join(folder, '20-panel-question.png') })
-  await panel.getByRole('button', { name: 'Answer', exact: true }).click()
-  await panel.getByRole('button', { name: 'Answered as: Five marks' }).waitFor()
-  await panel.waitForTimeout(250)
-  await panel.screenshot({ path: join(folder, '21-panel-answer.png') })
-  await panel.getByRole('button', { name: 'Answered as: Five marks' }).click()
-  await panel.waitForTimeout(250)
-  await panel.screenshot({ path: join(folder, '22-panel-kinds.png') })
-  await panel.keyboard.press('Escape')
-  await panel.getByRole('textbox').fill('Write a function that doubles a number.')
-  await panel.getByRole('button', { name: 'Answer', exact: true }).click()
-  await panel.getByRole('button', { name: 'Programming language: Java' }).waitFor()
-  await panel.waitForTimeout(250)
-  await panel.screenshot({ path: join(folder, '23-panel-code.png') })
   await size(1100, 1500)
   await step('24-shortcuts', () => page.getByRole('navigation').getByRole('button', { name: 'Shortcuts' }).click())
   await step('25-recording', () => page.getByRole('button', { name: /for: Write a program/ }).click())

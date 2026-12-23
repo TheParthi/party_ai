@@ -14,15 +14,25 @@ type Budget = Schema<'OwnBudget'>
 
 /** What the user has used this month, and what is left of the budgets that can stop an answer. */
 export default function UsageView() {
-  const usage = useQuery({ queryKey: USAGE, queryFn: () => api.get<Usage>('/assistant/usage'), refetchOnMount: 'always' })
   return (
     <ViewPage title="Usage">
+      <UsageFigures />
+    </ViewPage>
+  )
+}
+
+export const useUsage = () => useQuery({ queryKey: USAGE, queryFn: () => api.get<Usage>('/assistant/usage'), refetchOnMount: 'always' })
+
+export function UsageFigures() {
+  const usage = useUsage()
+  return (
+    <>
       {usage.isPending && <Loading />}
       {usage.isError && !usage.data && (
         <ErrorState title="Your usage could not be loaded" error={usage.error} onRetry={() => void usage.refetch()} retrying={usage.isFetching} />
       )}
       {usage.data && <Figures usage={usage.data} />}
-    </ViewPage>
+    </>
   )
 }
 
@@ -42,7 +52,7 @@ function Figures({ usage: { since, currency, totals, by_model, budgets } }: { us
         )}
       </section>
 
-      <section aria-label="Budgets" className="space-y-5">
+      <section aria-label="Budgets" className={budgets.length ? 'space-y-5' : 'space-y-1.5'}>
         <h2 className="text-lg font-semibold">Budgets</h2>
         {budgets.length === 0 ? (
           <p className="max-w-prose text-sm text-muted">No budget is set for your account. An administrator can set one in the console, under Usage & Billing.</p>

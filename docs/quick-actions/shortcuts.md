@@ -1,23 +1,27 @@
-# Shortcuts and the quick panel
+# Shortcuts and the bar
 
-Select a question anywhere, press a shortcut, and the answer appears in a small panel. The Windows application and the browser
+Select a question anywhere, press a shortcut, and the answer appears below the bar. The Windows application and the browser
 extension each have shortcuts of their own and do not need one another.
 
 ## In every program (Windows application)
 
-They are **off until you turn them on** under Shortcuts, because Windows then takes these keys away from all other programs.
+The first start asks whether to use them, because Windows then takes these keys away from all other programs. Turn them on or off at any
+time under Settings, **Edit shortcuts**.
 
 | Action | Keys at first |
 |---|---|
+| Hide or show | Ctrl+1 |
+| Capture part of the screen | Ctrl+2 |
+| Listen, stop listening | Ctrl+3 |
+| Send the captured picture | Ctrl+Enter, only while a picture waits |
 | Answer the selected question | Ctrl+Shift+A |
 | Explain, Summarize, Rewrite, Translate the selected text | Ctrl+Shift+E, S, R, T |
 | Write a program, Find the problem in the selected code | None |
-| Capture part of the screen | Ctrl+Shift+I |
 | Explain the captured picture | None |
-| Ask in the quick panel | Ctrl+Shift+Space |
-| Hide the quick panel, show it again | Ctrl+Shift+H, Ctrl+Shift+U |
+| Ask a question | Ctrl+Shift+Space |
+| Show again, pause listening | None |
 | Stop the answer | Esc, only while an answer is being written |
-| New conversation in the quick panel | None |
+| New conversation | None |
 
 Every action can get other keys or be switched off. **Try the shortcuts** shows a tick for each one you press and does nothing else.
 **Reset all keys** restores the table above. Everything is kept in the settings file of the program.
@@ -30,7 +34,7 @@ What happens with keys that cannot be used:
 | Combinations with the Windows key, F12, and what Windows needs, such as Ctrl+Alt+Del or Alt+F4 | Refused |
 | Keys of another action | Refused, and the other action is named |
 | Keys that another program has registered | Windows refuses them. The row says so and the others keep working |
-| Keys that browsers or Office use, such as Ctrl+Shift+T | Accepted. A note says what they do elsewhere |
+| Keys that browsers or Office use, such as Ctrl+1 to Ctrl+3 (tabs of the browser) or Ctrl+Shift+T | Accepted. A note says what they do elsewhere |
 
 QuickAssist asks Windows for exactly these combinations (`RegisterHotKey`). It installs no keyboard hook, so it cannot see any other key.
 
@@ -49,17 +53,28 @@ Chrome gives keys to at most four commands of an extension, so the others start 
 
 When both the application and the extension are used, keep the application's keys different from those of the browser.
 
-## The quick panel
+## The bar
 
-A window of 420 by 600 pixels, resizable down to 320 by 240, that remembers its place. It appears without taking the keyboard from
-the program you work in, and it has its own name and icon in the taskbar.
+The Windows application is a small bar at the middle of the upper edge of the screen. It stays in front of other windows and appears
+without taking the keyboard from the program you work in. Drag it to another place and it stays there; **More settings**, **Back to the top** returns it.
 
-| Control | Effect |
+| In the bar | Effect |
 |---|---|
-| Kind, length and language under the answer | Answers again as chosen, for example as ten marks or in Python |
-| Copy, answer again, stop | As in the main window |
-| Pin | Stays in front of other windows. Off at first |
-| Open in the main window | The same conversation, with everything around it |
-| Close | Hides it. The show shortcut and the tray icon bring it back with its content |
+| "Waiting for input", "Picture ready", "Listening" | What it is doing. Pressing it opens or closes the menu |
+| Capture | Dims the screen. Mark an area or click a window, then confirm. The picture waits in the bar |
+| Send picture | Sends the waiting picture, and the answer opens below the bar. Nothing is sent before |
+| Listen | Asks whether the others know, then shows what is said and suggests answers. See [meetings](../meetings/meeting-assistant.md) |
 
-It is an ordinary window: it can be seen in screen sharing and recordings like any other.
+| In the menu | Content |
+|---|---|
+| Home | The four main actions with their keys, and all shortcuts |
+| Settings | Light, dark or as Windows; opacity from 80 to 100 percent; language, kind of question, programming language; an additional prompt of up to 1,500 characters. **More settings**: length, level, order, style of code, start with Windows, place of the bar |
+| Plans | Your spending limits and what you have used. QuickAssist sells nothing: an administrator sets limits |
+| Profile | Your account, the full window, deleting pictures and conversations, the server, signing out |
+| The button at the right | Ends QuickAssist |
+
+**Hide / show** makes the bar and everything below it disappear, and brings it back as it was. An answer that is being written goes on
+meanwhile. The icon near the clock does the same. While QuickAssist listens, a small sign with the time stays on the screen, so that nobody forgets it.
+
+**It is an ordinary window.** Others see it when you share or record your screen, and it is listed under its own name in the Task Manager.
+Nothing in it avoids recording, monitoring or exam software, and hiding it is only for a clear view.

@@ -1,6 +1,6 @@
 # QuickAssist AI: completion report
 
-Version 0.12.0, 23 December 2026. Phases 0 to 12 are implemented, tested and tagged. Evidence for each phase is in the
+Version 0.13.0, 23 December 2026. Phases 0 to 13 are implemented, tested and tagged. Evidence for each phase is in the
 [phase report](PHASE_COMPLETION_REPORT.md).
 
 **Ready for a controlled release: people you know, on a server you run.** Before a public one, four things are missing:
@@ -19,8 +19,8 @@ npm run dev:backend      # http://localhost:8200      (first terminal)
 npm run dev:admin        # http://localhost:5180      (second terminal)
 ```
 
-Then the clients: open `release/0.12.0/QuickAssist AI_0.12.0_x64-setup.exe`, and load the unpacked
-`quickassist-extension-chrome-0.12.0.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
+Then the clients: open `release/0.13.0/QuickAssist AI_0.13.0_x64-setup.exe`, and load the unpacked
+`quickassist-extension-chrome-0.13.0.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
 The first administrator: `npm run admin:create -- --email you@example.com --name "Your Name"`.
 
 ## 1. Features by phase
@@ -33,6 +33,7 @@ The first administrator: `npm run admin:create -- --email you@example.com --name
 | 10 | Global shortcuts, selected text of other programs, quick panel, questions answered at the length of their marks |
 | 11 | Capturing a window, questions in pictures, speech recognition on the server, meetings with suggested answers |
 | 12 | Edge, security audit, retention, measurements, release packages, release guides |
+| 13 | [The bar](quick-actions/shortcuts.md#the-bar) of the Windows application with its menu, four main shortcuts, themes and opacity; language of answers, kind of question and an additional prompt |
 
 ## 2. Architecture changes since phase 8
 
@@ -59,12 +60,12 @@ The first administrator: `npm run admin:create -- --email you@example.com --name
 | 10 | 23 | 91 | 0 |
 | 11 | 34 | 85 | 0 |
 
-`git diff --stat <tag> <tag>` lists them. The main new places: `apps/desktop`, `packages/assistant`, `apps/backend/app/speech`,
+`git diff --stat <tag> <tag>` lists them, those of phase 13 too. The main new places: `apps/desktop`, `packages/assistant`, `apps/backend/app/speech`,
 `apps/extension/src/meeting`, `docs/desktop`, `docs/quick-actions`, `docs/meetings`, `docs/release`, `infrastructure/scripts/release.mjs` and `measure.mjs`.
 
 ## 6. Database migrations
 
-`0001` to `0005`, all from phases 0 to 8. Later phases needed none: new settings are rows in an existing table, and meetings are not stored.
+`0001` to `0005`, all from phases 0 to 8. Later phases needed none: new settings are rows in an existing table, new preferences are in the existing preferences of a user, and meetings are not stored.
 
 ## 7. API since phase 8
 
@@ -74,6 +75,7 @@ The first administrator: `npm run admin:create -- --email you@example.com --name
 | `POST /answer/auto`; `kind`, `language`, `response_style` in `regenerate` | 10 |
 | `GET /speech/stream` (WebSocket), `POST /answer/meeting` | 11 |
 | `GET /assistant/config` also gives `speech` and `conversation_retention_days`; `action: QUESTION` for pictures | 11, 12 |
+| `answer_language`, `question_type`, `custom_instructions` in `preferences` of `PATCH /auth/me` | 13 |
 
 Nothing was removed: [reference](api/api-reference.md).
 
@@ -104,9 +106,9 @@ Keys and models can change without new clients.
 
 | Tests | Result |
 |---|---|
-| `npm run check`: 24 checks, with 221 + 289 backend, 63 admin, 175 extension, 21 + 34 desktop tests | All passed |
+| `npm run check`: 24 checks, with 221 + 291 backend, 63 admin, 175 extension, 44 + 36 desktop tests | All passed |
 | Extension in Chromium, Chrome 159, Edge 159 | 89 passed in each |
-| Windows application with the real backend | 44 passed, 2 left out: pixels of a capture and pasting need the visible screen and clipboard. Both passed in phase 9 |
+| Windows application with the real backend | 57 passed, 2 left out: pixels of a capture and pasting need the visible screen and clipboard. Both passed in phase 9 |
 | Installer | 6 passed |
 | Speech with a computer voice | 5 passed |
 | Gemini and OpenAI | **Not run** |
@@ -134,5 +136,5 @@ No open weakness of high severity was found. [Audit and what remains](security/s
 
 ## 25. Git checkpoints
 
-`phase-0-foundation` to `phase-12-production-readiness`, one tag for each phase, on `main`. There is no remote, and nothing was pushed.
+`phase-0-foundation` to `phase-13-desktop-bar`, one tag for each phase, on `main`. There is no remote, and nothing was pushed.
 Go back to one with `git switch --detach <tag>`, and return with `git switch main`.

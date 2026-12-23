@@ -1,0 +1,360 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { mockWindows } from '@tauri-apps/api/mocks'
+import userEvent from '@testing-library/user-event'
+import { followOtherPages, restoreSession } from '@/api/session'
+import { chat } from '@/panel/chat'
+import { meeting } from '@/panel/meeting/store'
+import { followSession, getWorkspace, update } from '@/panel/workspace'
+import { App } from '../app'
+import type { Shortcut, Shortcuts } from '../native'
+import { loadSettings } from '../settings'
+import { Rust } from '../test/rust'
+import { getBar, resetBar, resizeCard, SMALLEST } from './store'
+
+const row = (action: Shortcut['action'], keys: string | null, change: Partial<Shortcut> = {}): Shortcut => ({ action, keys, enabled: true, default: keys, warning: null, problem: null, ...change })
+const KEYS: Shortcuts = { on: true, actions: [row('capture', 'Ctrl+2'), row('listen', 'Ctrl+3'), row('hide', 'Ctrl+1'), row('send', 'Ctrl+Enter'), row('cancel', 'Esc'), row('pause', null)] }
+
+let rust: Rust
+let grown: (() => void)[]
+beforeEach(() => {
+  rust = new Rust()
+  mockWindows('panel')
+  rust.commands.shortcuts_get = () => KEYS
+  rust.commands.shortcuts_mode = () => KEYS
+  grown = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(changed: () => void) {
+        grown.push(changed)
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    meeting.forget()
+    chat.startNew()
+    resetBar()
+    update({ pictures: [], draft: '', notice: null })
+  })
+})
+
+async function start() {
+  followOtherPages()
+  onTestFinished(followSession())
+  await loadSettings()
+  await restoreSession()
+  render(<App />)
+  return userEvent.setup()
+}
+const pill = () => screen.findByRole('group', { name: 'QuickAssist' })
+async function openMenu(tab?: string) {
+  const user = await start()
+  await user.click(within(await pill()).getByTitle('Open the menu'))
+  if (tab) await user.click(screen.getByRole('tab', { name: tab }))
+  return user
+}
+const tell = (kind: string, more = {}) => act(() => rust.emit('intent', { kind, ...more }))
+const picture = (isSent = false) => ({ id: 'p1', dataUrl: 'data:image/png;base64,AA==', width: 40, height: 30, name: 'Part of the screen', isCaptured: true, isSent })
+const event = (name: string, data: object) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`
+const BODY =
+  event('start', { request_id: 'r1', conversation_id: 'c1', provider: 'Local', model: 'Small' }) +
+  event('delta', { text: 'Forty-two.' }) +
+  event('done', { request_id: 'r1', conversation_id: 'c1', message_id: 'm1', source_shortened: false, code_checks: [], finish_reason: 'stop' })
+function answers(path: string, body = BODY) {
+  const sent: Record<string, unknown>[] = []
+  rust.http[`POST ${path}`] = (request) => {
+    sent.push(JSON.parse(request.body ?? '{}'))
+    return { headers: { 'content-type': 'text/event-stream' }, body }
+  }
+  return sent
+}
+
+test('the pill waits for input, with the keys the user has', async () => {
+  await start()
+  const bar = await pill()
+  expect(within(bar).getByRole('status')).toHaveTextContent('Waiting for input')
+  expect(await within(bar).findByLabelText('Ctrl+2')).toBeInTheDocument()
+  expect(within(bar).getByLabelText('Ctrl+3')).toBeInTheDocument()
+  await act(() => rust.emit('shortcuts-changed', { ...KEYS, on: false }))
+  // Keys that do nothing are not shown. The buttons still work.
+  expect(within(bar).queryByLabelText('Ctrl+2')).not.toBeInTheDocument()
+  fireEvent.click(within(bar).getByRole('button', { name: 'Capture' }))
+  await waitFor(() => expect(rust.called('capture_start')).toHaveLength(1))
+})
+
+test('the window is told the size of what it shows', async () => {
+  await start()
+  await pill()
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 420.4, height: 46 } as DOMRect)
+  act(() => grown[0]!())
+  act(() => grown[0]!())
+  expect(rust.called('panel_fit')).toEqual([{ width: 421, height: 46 }])
+})
+
+test('a movement drags the bar, a press does not', async () => {
+  await start()
+  const words = within(await pill()).getByTitle('Open the menu')
+  fireEvent.pointerDown(words, { button: 0, screenX: 10, screenY: 10 })
+  fireEvent.pointerMove(words, { buttons: 1, screenX: 12, screenY: 11 })
+  expect(rust.called('plugin:window|start_dragging')).toHaveLength(0)
+  fireEvent.pointerMove(words, { buttons: 1, screenX: 30, screenY: 11 })
+  expect(rust.called('plugin:window|start_dragging')).toHaveLength(1)
+})
+
+test('the menu takes the place of the pill, and Escape gives it back', async () => {
+  const user = await openMenu()
+  expect(screen.queryByRole('group', { name: 'QuickAssist' })).not.toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Home' })).toHaveFocus()
+  for (const name of ['Take screenshot', 'Send to AI', 'Conversation mode', 'Hide / show']) expect(screen.getByRole('button', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
+  await user.keyboard('{ArrowRight}')
+  expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('tab', { name: 'Settings' })).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(await pill()).toBeInTheDocument()
+})
+
+test('working in another program closes the menu, but not while something is typed', async () => {
+  const user = await openMenu('Settings')
+  await user.type(screen.getByRole('textbox', { name: 'Additional prompt' }), 'Hi')
+  fireEvent.blur(window)
+  expect(screen.getByRole('tab', { name: 'Settings' })).toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: 'Home' }))
+  fireEvent.blur(window)
+  expect(await pill()).toBeInTheDocument()
+})
+
+test('the buttons of the menu hide and quit', async () => {
+  const user = await openMenu()
+  await user.click(screen.getByRole('button', { name: 'Quit QuickAssist' }))
+  expect(rust.called('quit_app')).toHaveLength(1)
+  await user.click(screen.getByRole('button', { name: /^Hide \/ show/ }))
+  expect(rust.called('panel_hide')).toHaveLength(1)
+  expect(await pill()).toBeInTheDocument()
+})
+
+const budget = { scope: 'USER', period: 'MONTHLY', amount: '100', used: '40', reserved: '0', remaining: '60', currency: 'INR', warning_threshold_percent: 80, resets_at: '2027-01-01T00:00:00Z', state: 'OK' }
+const totals = { requests: 3, succeeded: 3, failed: 0, cancelled: 0, rejected: 0, input_tokens: 10, output_tokens: 20, total_tokens: 30, estimated_cost: '1.5', requests_without_cost: 0, budget_charge: '2', fallback_requests: 0, average_latency_ms: 5 }
+test.each([
+  [[], 'No spending limit is set for you'],
+  [[budget, { ...budget, scope: 'GLOBAL', remaining: '900' }], /₹60\.00 left until/],
+  [[{ ...budget, state: 'EXHAUSTED', remaining: '0' }], /Budget used up until/],
+])('the banner says what is left (%#)', async (budgets, words) => {
+  rust.http['GET /assistant/usage'] = () => ({ body: { since: '2026-12-01T00:00:00Z', currency: 'INR', totals, by_provider: [], by_model: [], budgets } })
+  const user = await openMenu()
+  expect(await screen.findByText(words)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'See plan' }))
+  expect(await screen.findByText(/There are no paid plans/)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'About ₹1.50 this month' })).toBeInTheDocument()
+  expect(screen.getAllByText('Ready')).toHaveLength(4)
+})
+
+test('the banner says when an administrator has not set up a model', async () => {
+  const config = rust.http['GET /assistant/config']!
+  rust.http['GET /assistant/config'] = (request) => ({ body: { ...(config(request)!.body as object), ready: ['GENERAL_TEXT'] } })
+  await openMenu()
+  expect(await screen.findByText('No model for screenshots is set up')).toBeInTheDocument()
+})
+
+test('settings are saved with the account, and the opacity on this computer', async () => {
+  const saved: unknown[] = []
+  rust.http['PATCH /auth/me'] = (request) => {
+    const change = JSON.parse(request.body!)
+    saved.push(change)
+    const { preferences, ...rest } = change
+    return { body: { ...rust.auth!.user, ...rest, preferences: { ...rust.auth!.user.preferences, ...preferences } } }
+  }
+  const user = await openMenu('Settings')
+  await user.click(screen.getByRole('radio', { name: 'Light' }))
+  await waitFor(() => expect(rust.called('settings_change')).toEqual([{ change: { barTheme: 'LIGHT' } }]))
+  await act(() => rust.emit('settings-changed', rust.settings))
+  expect(document.documentElement).not.toHaveClass('dark')
+  await user.click(screen.getByRole('radio', { name: 'Dark' }))
+  await act(() => rust.emit('settings-changed', rust.settings))
+  expect(document.documentElement).toHaveClass('dark')
+  for (const name of ['Language', 'Type', 'Code']) expect(screen.getByRole('combobox', { name })).toBeInTheDocument()
+  await user.type(screen.getByRole('textbox', { name: 'Additional prompt' }), 'Use short words.')
+  expect(screen.getByText('16/1500')).toBeInTheDocument()
+  await waitFor(() => expect(saved.at(-1)).toEqual({ preferences: { custom_instructions: 'Use short words.' } }), { timeout: 3_000 })
+  fireEvent.change(screen.getByRole('slider', { name: 'Chat opacity' }), { target: { value: '80' } })
+  expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.8')
+  await waitFor(() => expect(rust.called('settings_change').at(-1)).toEqual({ change: { opacity: 80 } }))
+  expect(screen.getByText('v0.13.0')).toBeInTheDocument()
+})
+
+test('shortcuts are changed in the menu, and Escape goes back one step', async () => {
+  const user = await openMenu('Settings')
+  await user.click(screen.getByRole('button', { name: /^Edit shortcuts/ }))
+  expect(await screen.findByRole('button', { name: /Change the keys for: Capture part of the screen. Now Ctrl\+2/ })).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  expect(await screen.findByRole('button', { name: /^Edit shortcuts/ })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /^More settings/ }))
+  expect(await screen.findByRole('combobox', { name: 'Length' })).toBeInTheDocument()
+})
+
+test('the profile opens the full window and signs out', async () => {
+  const user = await openMenu('Profile')
+  expect(screen.getByText('asha@example.com')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /^Open the full window/ }))
+  expect(rust.called('panel_expand')).toEqual([{ conversation: null }])
+  await user.click(within(await pill()).getByTitle('Open the menu'))
+  await user.click(screen.getByRole('tab', { name: 'Profile' }))
+  await user.click(screen.getByRole('button', { name: 'Sign out' }))
+  await waitFor(() => expect(rust.called('session_sign_out')).toHaveLength(1))
+})
+
+test('a captured picture waits in the pill until it is sent', async () => {
+  const sent = answers('/answer/image')
+  const user = await start()
+  const bar = await pill()
+  act(() => update({ pictures: [picture()], mode: 'image' }))
+  expect(within(bar).getByRole('status')).toHaveTextContent('Picture ready')
+  await waitFor(() => expect(rust.called('panel_state').at(-1)).toEqual({ writing: false, waiting: true }))
+  expect(sent).toHaveLength(0)
+  await user.click(await within(bar).findByRole('button', { name: /Send/ }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ action: 'QUESTION', images: [{ name: 'Part of the screen' }] })
+  expect(await screen.findByRole('region', { name: 'Answer' })).toBeInTheDocument()
+  expect(await screen.findByText('Forty-two.')).toBeInTheDocument()
+  await waitFor(() => expect(rust.called('panel_state').at(-1)).toEqual({ writing: false, waiting: false }))
+})
+
+test('the shortcut for sending sends the picture, or opens the field when there is none', async () => {
+  const sent = answers('/answer/image')
+  await start()
+  await pill()
+  await tell('send')
+  expect(await screen.findByLabelText('Your question')).toBeInTheDocument()
+  expect(sent).toHaveLength(0)
+  act(() => update({ pictures: [picture()], mode: 'image' }))
+  await tell('send')
+  await waitFor(() => expect(sent).toHaveLength(1))
+})
+
+test('without a model for pictures nothing is sent, and the card says why', async () => {
+  const config = rust.http['GET /assistant/config']!
+  rust.http['GET /assistant/config'] = (request) => ({ body: { ...(config(request)!.body as object), ready: ['GENERAL_TEXT'] } })
+  await start()
+  await pill()
+  await waitFor(() => expect(rust.requests.some(({ url }) => url.endsWith('/assistant/config'))).toBe(true))
+  act(() => update({ pictures: [picture()] }))
+  await tell('send')
+  expect(await screen.findByRole('button', { name: 'Check again' })).toBeInTheDocument()
+  expect(rust.requests.some(({ url }) => url.endsWith('/answer/image'))).toBe(false)
+})
+
+test('selected text is answered in the card, which closes without losing it', async () => {
+  answers('/answer/auto')
+  const user = await start()
+  await pill()
+  await tell('selection', { action: 'ANSWER', selection: { text: 'Six times seven?', title: '', url: '' } })
+  expect(await screen.findByText('Forty-two.')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Close' }))
+  expect(screen.queryByText('Forty-two.')).not.toBeInTheDocument()
+  await user.click(within(await pill()).getByRole('button', { name: 'Answer' }))
+  expect(await screen.findByText('Forty-two.')).toBeInTheDocument()
+})
+
+test('a problem is said where it can be read', async () => {
+  await start()
+  await pill()
+  await tell('problem', { message: 'Select some text first.' })
+  expect(await screen.findByText('Select some text first.')).toBeInTheDocument()
+})
+
+function hears() {
+  let events!: { onmessage: (event: unknown) => void }
+  rust.commands.listen_start = (args) => {
+    events = args.events as typeof events
+    return null
+  }
+  return (event: object) => act(() => events.onmessage(event))
+}
+
+test('listening asks first; the same keys then start and stop it', async () => {
+  const say = hears()
+  await start()
+  await pill()
+  await tell('listen')
+  expect(await screen.findByRole('heading', { name: 'Do the others know?' })).toBeInTheDocument()
+  expect(rust.called('listen_start')).toHaveLength(0)
+  await tell('listen')
+  await waitFor(() => expect(rust.called('listen_start')).toHaveLength(1))
+  expect(rust.called('listen_start')[0]).toMatchObject({ sources: ['MICROPHONE', 'MEETING'] })
+  await say({ type: 'ready' })
+  expect(within(await pill()).getByRole('status')).toHaveTextContent('Listening')
+  await tell('pause')
+  expect(within(await pill()).getByRole('status')).toHaveTextContent('Paused')
+  expect(rust.called('listen_order')).toEqual([{ order: 'pause' }])
+  await tell('listen')
+  expect(within(await pill()).getByRole('status')).toHaveTextContent('Waiting for input')
+  expect(rust.called('listen_order').at(-1)).toEqual({ order: 'stop' })
+})
+
+test('hidden while it listens, a sign stays; what was open comes back', async () => {
+  const say = hears()
+  const user = await start()
+  await pill()
+  await tell('listen')
+  await user.click(await screen.findByRole('radio', { name: 'Computer' }))
+  await user.click(screen.getByRole('switch', { name: /Suggest an answer to every question/ }))
+  await user.click(screen.getByRole('button', { name: /^They know. Start listening/ }))
+  expect(rust.called('listen_start')[0]).toMatchObject({ sources: ['MEETING'] })
+  expect(meeting.get().auto).toBe(false)
+  await say({ type: 'ready' })
+  await say({ type: 'final', source: 'MEETING', number: 0, text: 'Hello all.', start: 0, end: 1 })
+  expect(screen.getByText('Hello all.')).toBeInTheDocument()
+  await tell('tuck')
+  expect(screen.queryByText('Hello all.')).not.toBeInTheDocument()
+  expect(within(await pill()).getByRole('status')).toHaveTextContent('Listening')
+  expect(within(await pill()).getByRole('button', { name: 'Stop listening' })).toBeInTheDocument()
+  await tell('tuck')
+  expect(screen.getByText('Hello all.')).toBeInTheDocument()
+  // It broke off while it was small: the reason must be seen.
+  await tell('tuck')
+  await say({ type: 'ended', problem: 'The microphone was unplugged.' })
+  expect(await screen.findByText('The microphone was unplugged.')).toBeInTheDocument()
+})
+
+test('the card has a size of its own, also from the keyboard', async () => {
+  const user = await start()
+  await pill()
+  await tell('open', { mode: 'ask' })
+  act(() => resizeCard({ width: 600, height: 500 }))
+  screen.getByRole('button', { name: /^Size of the card/ }).focus()
+  await user.keyboard('{ArrowRight}')
+  expect(getBar()).toMatchObject({ width: 640, height: 500 })
+  act(() => resizeCard({ width: 1, height: 1 }))
+  expect(getBar()).toMatchObject(SMALLEST)
+  expect(JSON.parse(localStorage.getItem('qa-card')!)).toEqual(SMALLEST)
+})
+
+test('Escape stops the answer first, then closes the card', async () => {
+  const user = await start()
+  await pill()
+  await tell('open', { mode: 'ask' })
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('region', { name: 'Answer' })).not.toBeInTheDocument()
+  expect(getWorkspace().view).toBe('chat')
+})
+
+test('signing in happens in the bar', async () => {
+  const signedIn = rust.auth
+  rust.auth = null
+  rust.commands.session_sign_in = () => {
+    rust.auth = signedIn
+    return { status: 200, headers: { 'content-type': 'application/json' }, body: '{}' }
+  }
+  const user = await start()
+  expect(await screen.findByText('Sign in to continue')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Hide QuickAssist' }))
+  expect(rust.called('panel_hide')).toHaveLength(1)
+  await user.click(screen.getByRole('button', { name: 'Log in' }))
+  await user.type(screen.getByLabelText('Email'), 'asha@example.com')
+  await user.type(screen.getByLabelText('Password'), 'secret')
+  await user.click(screen.getByRole('button', { name: 'Log in' }))
+  expect(await pill()).toBeInTheDocument()
+})

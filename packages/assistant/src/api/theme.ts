@@ -4,10 +4,13 @@ export type Theme = Schema<'Theme'>
 
 const KEY = 'qa-theme'
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
+/** A part of the program can have a theme of its own, whatever the account says. */
+let own: Theme | null = null
 let current = (localStorage.getItem(KEY) as Theme | null) ?? 'SYSTEM'
 
 function paint() {
-  const dark = current === 'DARK' || (current === 'SYSTEM' && systemDark().matches)
+  const theme = own ?? current
+  const dark = theme === 'DARK' || (theme === 'SYSTEM' && systemDark().matches)
   document.documentElement.classList.toggle('dark', dark)
 }
 
@@ -15,6 +18,11 @@ function paint() {
 export function applyTheme(theme: Theme) {
   current = theme
   localStorage.setItem(KEY, theme)
+  paint()
+}
+
+export function setOwnTheme(theme: Theme) {
+  own = theme
   paint()
 }
 

@@ -25,7 +25,7 @@ const barClasses = 'flex min-h-12 w-full shrink-0 items-center gap-1 px-2'
 const CHAT_COLUMN = 'mx-auto max-w-3xl'
 const PAGE_COLUMN = 'mx-auto max-w-2xl'
 
-function titleOf({ title, messages, activity }: ChatState) {
+export function titleOf({ title, messages, activity }: ChatState) {
   if (activity === 'loading') return 'Opening the conversation'
   const first = messages.find((message) => message.author === 'USER')
   // Named as the server names it.
@@ -44,7 +44,6 @@ export function ChatHeader() {
       <h1 className="min-w-0 flex-1 truncate px-2 text-sm font-medium text-muted">{titleOf(chat)}</h1>
       {!wide && (
         <>
-          {platform.HeaderActions && <platform.HeaderActions />}
           <Button variant="ghost" size="icon" aria-label="New conversation" title="New conversation" disabled={isBlank(chat)} onClick={startNew}>
             <SquarePen aria-hidden />
           </Button>

@@ -13,6 +13,7 @@
     "allow-settings-get",
     "allow-settings-change",
     "allow-close-main",
+    "allow-begin",
     "allow-session-load",
     "allow-session-auth",
     "allow-session-set-user",
@@ -37,6 +38,7 @@
     "allow-shortcuts-check",
     "allow-shortcuts-set",
     "allow-shortcuts-reset",
-    "allow-shortcuts-mode"
+    "allow-shortcuts-mode",
+    "allow-panel-home"
   ]
 }

@@ -56,7 +56,7 @@ fn settings_get(app: AppHandle) -> Shown {
 #[tauri::command]
 fn settings_change(app: AppHandle, store: State<'_, Store>, mut change: Value) -> Result<Shown, String> {
     // Changing the server also ends the session, and shortcuts must be checked and registered.
-    if ["backendUrl", "shortcuts", "shortcutsOn", "panelPinned"].iter().any(|name| change.get(name).is_some()) {
+    if ["backendUrl", "shortcuts", "shortcutsOn", "barPlace"].iter().any(|name| change.get(name).is_some()) {
         return Err("This setting has a command of its own.".into());
     }
     if let Some(wanted) = change.as_object_mut().and_then(|change| change.remove("startWithWindows")) {
@@ -84,11 +84,12 @@ fn main() {
 
     tauri::Builder::default()
         // First of all: a second start only shows the window of the first.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| windows::show_main(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| panel::show(app, true)))
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(windows::REMEMBERED)
-                .with_filter(|label| !label.starts_with("capture-"))
+                // The bar has a place of its own, because its size changes with what it shows.
+                .with_filter(|label| label == windows::MAIN)
                 .build(),
         )
         .plugin(tauri_plugin_autostart::Builder::new().app_name(start_entry).build())
@@ -97,6 +98,8 @@ fn main() {
             settings_get,
             settings_change,
             windows::close_main,
+            windows::quit_app,
+            windows::begin,
             session::session_load,
             session::session_auth,
             session::session_set_user,
@@ -114,9 +117,11 @@ fn main() {
             capture::capture_picture,
             clipboard::clipboard_text,
             panel::panel_ready,
-            panel::panel_pin,
+            panel::panel_fit,
+            panel::panel_home,
+            panel::panel_hide,
             panel::panel_expand,
-            shortcuts::panel_writing,
+            shortcuts::panel_state,
             shortcuts::shortcuts_get,
             shortcuts::shortcuts_turn,
             shortcuts::shortcuts_check,
@@ -140,9 +145,13 @@ fn main() {
             app.manage(panel::Panel::default());
             app.manage(shortcuts::Shortcuts::start(app.handle()));
             windows::create_tray(app.handle())?;
-            windows::create_main(app.handle(), !settings.start_minimized)?;
+            // The first start explains itself in the large window. After that the bar is enough.
+            windows::create_main(app.handle(), !settings.welcomed)?;
+            panel::create(app.handle())?;
+            if settings.welcomed && !settings.start_minimized {
+                panel::show_when_ready(app.handle());
+            }
             if settings.shortcuts_on {
-                panel::create(app.handle())?;
                 app.state::<shortcuts::Shortcuts>().apply(&settings);
             }
             Ok(())

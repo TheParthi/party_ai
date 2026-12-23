@@ -8,6 +8,7 @@ from decimal import Decimal
 from app.ai.prompts import Ask, PreparedImage
 from app.models import ProviderCredential
 from app.models.enums import Capability, Currency, TaskType
+from app.schemas.identity import Preferences
 from app.services.settings import RuntimeSettings
 
 
@@ -69,3 +70,5 @@ class AiRequest:
     """Only when answering again: makes another request of the stored question."""
     keep_images: bool = False
     """The user wants images to stay with the conversation for a while."""
+    preferences: Preferences | None = None
+    """What the user wants of every answer. ``None`` for requests that the program makes for itself."""

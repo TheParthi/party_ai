@@ -2,6 +2,8 @@
 import { Channel, invoke } from '@tauri-apps/api/core'
 import { emit, listen } from '@tauri-apps/api/event'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import type { Theme } from '@/api/theme'
 import type { Auth, Reply, SoundSource, SpeechEvent } from '@/platform'
 import type { Intent, IntentBody } from '@/shared/intents'
 
@@ -16,10 +18,13 @@ export type Settings = {
   microphone: string | null
   shortcutsOn: boolean
   copySelection: boolean
-  panelPinned: boolean
+  /** In percent. */
+  opacity: number
+  /** Of the bar only. The large window follows the account. */
+  barTheme: Theme
   version: string
 }
-export type SettingsChange = Partial<Omit<Settings, 'backendUrl' | 'version' | 'shortcutsOn' | 'panelPinned'>>
+export type SettingsChange = Partial<Omit<Settings, 'backendUrl' | 'version' | 'shortcutsOn'>>
 /** In `src-tauri/src/shortcuts.rs`. */
 export type Action =
   | 'answer'
@@ -36,6 +41,9 @@ export type Action =
   | 'restore'
   | 'cancel'
   | 'clear'
+  | 'listen'
+  | 'pause'
+  | 'send'
 export type Shortcut = {
   action: Action
   keys: string | null
@@ -51,12 +59,17 @@ export type Microphone = { id: string; name: string; isDefault: boolean }
 export type PlainResponse = { status: number; headers: Record<string, string>; body: string }
 /** Shares of the layer, from 0 to 1. */
 export type Drawn = { x: number; y: number; width: number; height: number }
+/** What only the bar understands. `tuck` makes it small, and large again. */
+export type BarIntent = { kind: 'listen' | 'pause' | 'send' | 'tuck' }
 /** The picture itself is fetched once, by the window that asked for it. */
-type NativeIntent = IntentBody | { kind: 'captured'; capture: number; width: number; height: number }
+type NativeIntent = IntentBody | BarIntent | { kind: 'captured'; capture: number; width: number; height: number }
 
 export const native = {
   settings: () => invoke<Settings>('settings_get'),
   changeSettings: (change: SettingsChange) => invoke<Settings>('settings_change', { change }),
+  quit: () => invoke<void>('quit_app'),
+  /** After the first start: the large window makes room for the bar. */
+  begin: () => invoke<void>('begin'),
   closeMain: (keepRunning: boolean) => invoke<void>('close_main', { keepRunning }),
 
   loadSession: () => invoke<{ backendUrl: string; canRenew: boolean }>('session_load'),
@@ -86,9 +99,14 @@ export const native = {
   shortcutsMode: (mode: { recording: boolean; trying: boolean }) => invoke<Shortcuts>('shortcuts_mode', mode),
 
   panelReady: (ready: boolean) => invoke<void>('panel_ready', { ready }),
-  panelWriting: (writing: boolean) => invoke<void>('panel_writing', { writing }),
-  pinPanel: (pinned: boolean) => invoke<void>('panel_pin', { pinned }),
-  expandPanel: (conversation: string) => invoke<void>('panel_expand', { conversation }),
+  /** Some keys are taken from other programs only while they have a use here. */
+  panelState: (state: { writing: boolean; waiting: boolean }) => invoke<void>('panel_state', state),
+  fitPanel: (width: number, height: number) => invoke<void>('panel_fit', { width, height }),
+  /** Back to the middle of the upper edge of the screen. */
+  homePanel: () => invoke<void>('panel_home'),
+  hidePanel: () => invoke<void>('panel_hide'),
+  dragPanel: () => getCurrentWindow().startDragging(),
+  expandPanel: (conversation: string | null) => invoke<void>('panel_expand', { conversation }),
 
   microphones: () => invoke<Microphone[]>('microphones'),
   startMicrophoneTest: (id: string | null, onLevel: (level: number) => void) => {
@@ -108,7 +126,7 @@ export const native = {
 }
 
 export const windowLabel = () => getCurrentWebviewWindow().label
-/** This page is the quick panel, not the main window. */
+/** This page is the bar, not the main window. */
 export const isPanel = () => '__TAURI_INTERNALS__' in window && windowLabel() === 'panel'
 
 /** Listens until the returned function is called, even when that happens before Tauri has answered. */
@@ -128,9 +146,11 @@ export const onShortcuts = (handle: (shortcuts: Shortcuts) => void) => follow<Sh
 export const onTried = (handle: (action: Action) => void) => follow<Action>((on) => listen('shortcut-tried', on), handle)
 
 const withId = (intent: IntentBody): Intent => ({ ...intent, id: crypto.randomUUID() })
+const isForBar = (intent: NativeIntent): intent is BarIntent => ['listen', 'pause', 'send', 'tuck'].includes(intent.kind)
 
-export function onIntent(handle: (intent: Intent) => void) {
+export function onIntent(handle: (intent: Intent) => void, handleBar: (intent: BarIntent) => void = () => undefined) {
   const receive = async (intent: NativeIntent) => {
+    if (isForBar(intent)) return handleBar(intent)
     if (intent.kind !== 'captured') return handle(withId(intent))
     const { toDataUrl } = await import('@/shared/data-url')
     const { capture, width, height } = intent

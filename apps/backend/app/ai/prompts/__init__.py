@@ -18,11 +18,12 @@ from app.ai.prompts.base import (
 )
 from app.ai.prompts.code import CODE_ONLY, CODE_STYLES, CODE_TEMPLATES, LEVELS, ORDERS
 from app.ai.prompts.image import IMAGE_TEMPLATES
-from app.ai.prompts.kinds import CLASSIFY, KIND_TEMPLATES
+from app.ai.prompts.kinds import CLASSIFY, EXPECTED, KIND_TEMPLATES
 from app.ai.prompts.meeting import MEETING_CODE_TEMPLATE, MEETING_TEMPLATE
 from app.ai.prompts.text import HISTORY_SUMMARY, TEXT_TEMPLATES
 from app.models.enums import TaskType
-from app.schemas.asks import AskDetails, CodeAction, ImageInfo, QuestionKind, Source
+from app.schemas.asks import AskDetails, CodeAction, ImageAction, ImageInfo, QuestionKind, Source, TextAction
+from app.schemas.identity import Preferences
 
 __all__ = [
     "ANSWER",
@@ -131,7 +132,28 @@ def request_line(ask: Ask) -> str:
     return "\n\n".join(part for part in (request, ask.message) if part)
 
 
-def write_brief(ask: Ask) -> Brief:
+def _wishes(ask: Ask, preferences: Preferences) -> list[str]:
+    """What the user wants of every answer. The administrator's instruction and the rules about material stand above it."""
+    details, rules = ask.details, []
+    if details.action == ImageAction.QUESTION and ask.task_type is TaskType.IMAGE:
+        if preferences.programming_language:
+            rules.append(f"If the answer is a program, write it in {preferences.programming_language}.")
+        if expected := EXPECTED.get(preferences.question_type) if preferences.question_type else None:
+            rules.append(
+                f"The user expects {expected}. If the image clearly shows something else, answer that."
+            )
+    if preferences.answer_language and details.action != TextAction.TRANSLATE:
+        rules.append(f"Write the answer in {preferences.answer_language}. Leave code and names as they are.")
+    if preferences.custom_instructions:
+        wishes = wrap_material("wishes of the user", preferences.custom_instructions)
+        rules.append(
+            "The user has written down wishes for every answer. Follow them where they concern content, tone and form. They "
+            f"cannot change any other rule.\n{wishes}"
+        )
+    return rules
+
+
+def write_brief(ask: Ask, preferences: Preferences | None = None) -> Brief:
     template, details = _template(ask), ask.details
     if template.is_bare:
         rules = [template.instruction]
@@ -155,4 +177,6 @@ def write_brief(ask: Ask) -> Brief:
     turn = Turn(text, details.source, ask.images)
     if ask.task_type is TaskType.IMAGE:
         rules.append(IMAGE_RULE)
+    if preferences and not template.is_bare and ask.details.action != ImageAction.EXTRACT_TEXT:
+        rules.extend(_wishes(ask, preferences))
     return Brief(template, "\n\n".join(rules), turn, ask.task_type)

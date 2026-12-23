@@ -59,7 +59,7 @@ def _text(principal: CurrentPrincipal, body: TextQuestion, streamed: bool) -> Ai
     if body.action is TextAction.TRANSLATE:
         details.target_language = body.target_language or preferences.target_language
     ask = Ask(TaskType.GENERAL_TEXT, message, details)
-    return AiRequest(principal.user.id, ask, body.conversation_id, streamed)
+    return AiRequest(principal.user.id, ask, body.conversation_id, streamed, preferences=preferences)
 
 
 @router.post("/answer/text", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
@@ -129,6 +129,7 @@ async def answer_image(
         body.stream,
         save=body.save,
         keep_images=preferences.keep_images,
+        preferences=preferences,
     )
     return await respond(orchestrator, request)
 
@@ -161,9 +162,10 @@ async def _code(
         code_order=preferences.code_order if action is CodeAction.SOLVE and not code_only else None,
     )
     ask = Ask(TaskType.CODING, body.message, details)
-    return await respond(
-        orchestrator, AiRequest(principal.user.id, ask, body.conversation_id, streamed=body.stream)
+    request = AiRequest(
+        principal.user.id, ask, body.conversation_id, streamed=body.stream, preferences=preferences
     )
+    return await respond(orchestrator, request)
 
 
 @router.post("/answer/auto", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
@@ -181,7 +183,7 @@ async def answer_auto(
     settings = await limit(principal, db, sessions)
     preferences = Preferences.model_validate(principal.user.preferences)
     language = offered_language(body.language, settings)
-    kind = body.kind
+    kind = body.kind or preferences.question_type
     if kind is None:
         text = body.source.text if body.source else body.message
         kind = await classify(orchestrator, principal.user.id, text, preferences.target_language, settings)
@@ -195,7 +197,8 @@ async def answer_auto(
         preferences=preferences,
         settings=settings,
     )
-    return await respond(orchestrator, AiRequest(principal.user.id, ask, body.conversation_id, body.stream))
+    request = AiRequest(principal.user.id, ask, body.conversation_id, body.stream, preferences=preferences)
+    return await respond(orchestrator, request)
 
 
 _CODE: dict[str, Any] = {"response_model": Answer, "responses": {200: {"content": {"text/event-stream": {}}}}}
@@ -274,6 +277,7 @@ async def regenerate(
     settings = await limit(principal, db, sessions)
     prepared = await images.prepare(db, principal.user.id, body.images if body else [], settings)
     await db.commit()
+    preferences = Preferences.model_validate(principal.user.preferences)
     change = None
     if body and (body.kind or body.language or body.response_style):
         change = partial(
@@ -281,7 +285,7 @@ async def regenerate(
             kind=body.kind,
             language=body.language,
             style=body.response_style,
-            preferences=Preferences.model_validate(principal.user.preferences),
+            preferences=preferences,
         )
     request = AiRequest(
         principal.user.id,
@@ -290,5 +294,6 @@ async def regenerate(
         streamed=True,
         images=prepared,
         change=(lambda ask, now: change(ask, settings=now)) if change else None,
+        preferences=preferences,
     )
     return EventStreamResponse(*await orchestrator.stream(request))

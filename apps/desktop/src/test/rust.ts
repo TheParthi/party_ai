@@ -11,12 +11,12 @@ export const USER: Schema<'UserOut'> = {
   role: 'USER',
   status: 'ACTIVE',
   theme: 'SYSTEM',
-  preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false, programming_language: null, detect_programming_language: true, code_level: null, code_style: null, code_order: null },
+  preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false, programming_language: null, detect_programming_language: true, code_level: null, code_style: null, code_order: null, answer_language: null, question_type: null, custom_instructions: '' },
   created_at: '2026-12-01T08:00:00Z',
   last_login_at: null,
 }
 const CONFIG: Schema<'AssistantConfig'> = {
-  version: '0.9.0',
+  version: '0.13.0',
   ai_enabled: true,
   ready: ['GENERAL_TEXT', 'IMAGE', 'CODING'],
   max_message_chars: 1_000,
@@ -46,8 +46,9 @@ export class Rust {
     microphone: null,
     shortcutsOn: false,
     copySelection: true,
-    panelPinned: false,
-    version: '0.9.0',
+    opacity: 95,
+    barTheme: 'DARK',
+    version: '0.13.0',
   }
   auth: { accessToken: string; user: typeof USER } | null = { accessToken: 'session-1', user: USER }
   calls: { command: string; args: Record<string, unknown> }[] = []

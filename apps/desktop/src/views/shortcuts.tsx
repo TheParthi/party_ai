@@ -23,11 +23,14 @@ const LABELS: Record<Action, string> = {
   debug: 'Find the problem in the selected code',
   capture: 'Capture part of the screen',
   analyse: 'Explain the captured picture',
-  open: 'Ask in the quick panel',
-  hide: 'Hide the quick panel',
-  restore: 'Show the quick panel again',
+  open: 'Type a question',
+  hide: 'Hide or show QuickAssist',
+  restore: 'Show QuickAssist',
   cancel: 'Stop the answer, while one is written',
-  clear: 'New conversation in the quick panel',
+  clear: 'New conversation',
+  listen: 'Start or stop listening',
+  pause: 'Pause or resume listening',
+  send: 'Send the captured picture, while one waits',
 }
 
 /** A message of the Rust part, with the name of the other action in it. */
@@ -64,7 +67,7 @@ export default function ShortcutsView() {
   )
 }
 
-function Everywhere() {
+export function Everywhere() {
   const { copySelection } = useSettings()
   const [shortcuts, setShortcuts] = useState<Shortcuts | null>(null)
   const [recording, setRecording] = useState<Action | null>(null)

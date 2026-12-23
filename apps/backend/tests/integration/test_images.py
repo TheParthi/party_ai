@@ -45,6 +45,18 @@ def sent(platform: Platform, call: int = -1) -> list[dict[str, Any]]:
     return messages
 
 
+async def test_a_captured_problem_follows_the_preferences(user: httpx.AsyncClient, vision: Platform) -> None:
+    vision.on(PRIMARY, answer("Done."))
+    await user.patch(
+        ME, json={"preferences": {"programming_language": "Java", "question_type": "PROGRAMMING"}}
+    )
+    await user.post(IMAGE, json=ask(action="QUESTION"))
+    system = sent(vision)[0]["content"]
+    assert "write it in Java" in system and "The user expects a programming problem" in system
+    await user.post(IMAGE, json=ask(action="EXTRACT_TEXT"))
+    assert "Java" not in sent(vision)[0]["content"]
+
+
 async def kept(platform: Platform) -> int:
     async with platform.sessions() as session:
         return await session.scalar(select(func.count()).select_from(MessageImage)) or 0

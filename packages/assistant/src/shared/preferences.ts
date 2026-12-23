@@ -22,3 +22,8 @@ export const CODE_ORDERS = [
   { value: 'CODE_FIRST', label: 'The code first' },
   { value: 'EXPLANATION_FIRST', label: 'The explanation first' },
 ] as const
+
+export const LANGUAGES = (
+  'Arabic Bengali Chinese Dutch English French German Gujarati Hindi Indonesian Italian Japanese Kannada Korean ' +
+  'Malayalam Marathi Polish Portuguese Punjabi Russian Spanish Tamil Telugu Turkish Ukrainian Urdu Vietnamese'
+).split(' ')

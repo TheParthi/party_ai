@@ -42,8 +42,11 @@ export function writeSettings(settings) {
   writeFileSync(settingsFile, JSON.stringify(settings))
 }
 
-/** `page` is the main window. Its console errors are collected in `log`. */
-export async function openApp({ args = [], sound = '' } = {}) {
+/**
+ * `page` is the main window. Its console errors are collected in `log`. After the first start only the bar opens by itself,
+ * and a hidden page draws nothing, so the main window is opened too unless `alone` is set.
+ */
+export async function openApp({ args = [], sound = '', alone = false } = {}) {
   mustBeOffScreen()
   const env = { ...process.env, QUICKASSIST_PROFILE: PROFILE, QUICKASSIST_TEST_SOURCE: sourceFile, QUICKASSIST_TEST_SOUND: sound, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }
   const child = spawn(program, args, { env, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -69,10 +72,13 @@ export async function openApp({ args = [], sound = '' } = {}) {
       for (const page of context.pages()) if ((await labelOf(page).catch(() => null)) === label) return page
     }, `the window "${label}"`, timeout)
   const page = await windowNamed('main', 20_000)
+  const bar = await windowNamed('panel', 20_000)
+  if (!alone) await invoke(bar, 'panel_expand', { conversation: null })
   return {
     child,
     context,
     page,
+    bar,
     log,
     gone,
     invoke,

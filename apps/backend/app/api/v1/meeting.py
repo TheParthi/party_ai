@@ -223,5 +223,7 @@ async def answer_meeting(
         details.language = preferences.programming_language
     await db.commit()
     message = f"What I wrote about myself and this meeting:\n{body.notes}" if body.notes else ""
-    request = AiRequest(principal.user.id, Ask(task, message, details), None, body.stream, save=False)
+    request = AiRequest(
+        principal.user.id, Ask(task, message, details), None, body.stream, save=False, preferences=preferences
+    )
     return await respond(orchestrator, request)

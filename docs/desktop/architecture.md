@@ -22,7 +22,7 @@ flowchart LR
 | `packages/assistant` | The assistant itself: conversation, Text, Image and Code, history, models, usage, settings. Used by both apps |
 | `packages/assistant/src/platform.ts` | What an app must provide: requests, session, storage, capture, extra views. No component asks which app it is in |
 | `apps/extension/src/platform.ts` | The same, made with `chrome.*` |
-| `apps/desktop/src` | The Windows version of it, the wide window with its list, welcome, and settings of this computer |
+| `apps/desktop/src` | The Windows version of it, the bar, the wide window with its list, welcome, and settings of this computer |
 | `apps/desktop/src-tauri/src` | Session, requests, windows, tray, screen, clipboard, microphone |
 
 ## Session
@@ -53,11 +53,13 @@ across two monitors is cut at the edge of the one it was clicked on. What covers
 that Rust opens itself, so the token does not reach the page. It connects again after a break, up to eight times, with a new
 token when needed. Sound older than 20 seconds is dropped. See [the speech engine](../meetings/speech-engine.md).
 
-## Shortcuts and the quick panel
+## The bar and shortcuts
 
-`shortcuts.rs` has a thread of its own that registers the keys with Windows. `selection.rs` reads the selected text, and `panel.rs` shows the
-quick panel, a second window with the same interface and account. A shortcut becomes an *intent*, the same kind of message the extension
-uses, and waits until the panel's page is ready. When a conversation is saved in one window, the other refreshes its list. All windows are shown and hidden through `windows.rs`, because
+`shortcuts.rs` has a thread of its own that registers the keys with Windows. `selection.rs` reads the selected text, and `panel.rs` keeps the
+bar: a second window without a frame, always in front, whose page is in `apps/desktop/src/overlay`. It uses the conversation, meeting and settings of
+`packages/assistant` and draws only the bar, menu and cards itself. The page measures what it has drawn and `panel_fit` gives the window exactly
+that size, so it never covers the screen around it. A shortcut becomes an *intent*, the same kind of message the extension
+uses, and waits until the bar's page is ready. When a conversation is saved in one window, the other refreshes its list. All windows are shown and hidden through `windows.rs`, because
 Tauri cannot show a window without giving it the keyboard. See [shortcuts](../quick-actions/shortcuts.md).
 
 ## Design

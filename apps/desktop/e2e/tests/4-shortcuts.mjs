@@ -1,4 +1,4 @@
-// Shortcuts and the quick panel, with text that is selected in another program.
+// Shortcuts and the bar, with text that is selected in another program.
 //
 // Nothing here presses a key: Windows' message about a shortcut is sent in its place, because keys would reach whatever the
 // user is working in. The combinations registered are ones that no keyboard has.
@@ -13,9 +13,9 @@ import { answered, go, signIn } from '../steps.mjs'
 import { isShown, quickPanel, win32, windowsOf } from '../win32.mjs'
 
 /** In the order of `ACTIONS` in shortcuts.rs. */
-const ACTIONS = ['answer', 'explain', 'summarize', 'rewrite', 'translate', 'solve', 'debug', 'capture', 'analyse', 'open', 'hide', 'restore', 'cancel', 'clear']
+const ACTIONS = ['answer', 'explain', 'summarize', 'rewrite', 'translate', 'solve', 'debug', 'capture', 'analyse', 'open', 'hide', 'restore', 'cancel', 'clear', 'listen', 'pause', 'send']
 const shortcuts = Object.fromEntries(ACTIONS.map((action, at) => [action, { keys: at < 12 ? `Ctrl+Alt+Shift+F${13 + at}` : null, enabled: true }]))
-export const settings = { welcomed: true, shortcutsOn: true, shortcuts }
+export const settings = { welcomed: true, startMinimized: true, shortcutsOn: true, shortcuts }
 
 export default async function ({ test, stack, app: first, restart }) {
   let app = first
@@ -38,7 +38,7 @@ export default async function ({ test, stack, app: first, restart }) {
   }
 
   try {
-    await test('sign in, with the panel ready but not on screen', async () => {
+    await test('sign in, with the bar ready but not on screen', async () => {
       await signIn(page, stack.user)
       await panel()
       assert.equal(await panelShown(), false)
@@ -62,7 +62,7 @@ export default async function ({ test, stack, app: first, restart }) {
       assert.match(sent, /two marks/)
       const { task_type, category, status } = await last()
       assert.deepEqual([task_type, category, status], ['GENERAL_TEXT', 'ANSWER', 'SUCCESS'])
-      assert.equal((await quickPanel(app)).topmost, false, 'it does not stay in front of everything')
+      assert.equal((await quickPanel(app)).topmost, true, 'it stays in front, as a bar does')
     })
 
     await test('the main window lists it at once, under the question itself', () =>
@@ -90,24 +90,40 @@ export default async function ({ test, stack, app: first, restart }) {
       await answered(window)
     })
 
-    await test('hide, restore, pin and close', async () => {
-      await press('hide')
-      await until(async () => !(await panelShown()), 'the panel to hide')
-      await press('restore')
-      await until(panelShown, 'the panel')
+    await test('the same keys hide it and bring it back as it was', async () => {
       const window = await panel()
+      await press('hide')
+      await until(async () => !(await panelShown()), 'the bar to hide')
+      await press('hide')
+      await until(panelShown, 'the bar')
       await window.getByText('def twice').waitFor()
-      await window.getByRole('button', { name: 'Keep in front of other windows' }).click()
-      await until(async () => (await quickPanel(app)).topmost, 'it to stay in front')
-      await window.getByRole('button', { name: 'Stop keeping it in front' }).click()
-      await until(async () => !(await quickPanel(app)).topmost, 'it to be like other windows')
+      await press('hide')
+      await until(async () => !(await panelShown()), 'the bar to hide')
+      await press('restore')
+      await until(panelShown, 'the bar')
     })
 
-    await test('the conversation opens in the main window', async () => {
+    await test('hiding does not disturb an answer that is being written', async () => {
       const window = await panel()
-      await window.getByRole('button', { name: 'Open in the main window' }).click()
-      await page.getByRole('main').getByText('def twice').waitFor()
-      assert.equal(await panelShown(), false)
+      const before = stack.provider.requests.length
+      await select('text', 'Explain this slowly')
+      await press('explain')
+      await window.getByText('Sentence number 2.').waitFor()
+      await press('hide')
+      await until(async () => !(await panelShown()), 'the bar to hide')
+      await until(async () => (await window.evaluate(() => document.body.innerText)).includes('Sentence number 5.'), 'the answer to go on', 15_000)
+      await press('hide')
+      await until(panelShown, 'the bar')
+      assert.equal(stack.provider.requests.length, before + 1, 'it was asked once')
+      await press('cancel')
+      await window.getByText('Stopped before the end', { exact: true }).waitFor()
+    })
+
+    await test('the conversation opens in the full window', async () => {
+      const window = await panel()
+      await window.getByRole('button', { name: 'Open in the full window' }).click()
+      await page.getByRole('main').getByText('Sentence number 2.').waitFor()
+      await window.getByText('Waiting for input').waitFor()
       assert.equal(await isShown(app), true)
     })
 
@@ -134,11 +150,10 @@ export default async function ({ test, stack, app: first, restart }) {
       await window.getByText('Stopped before the end', { exact: true }).waitFor({ state: 'detached' })
     })
 
-    await test('the panel may not change settings of the computer', async () => {
+    await test('each window may ask only for what it needs', async () => {
       const window = await panel()
-      for (const command of ['settings_change', 'shortcuts_turn', 'close_main', 'microphones']) {
-        await assert.rejects(app.invoke(window, command, {}), /not allowed/, command)
-      }
+      await assert.rejects(app.invoke(window, 'close_main', {}), /not allowed/)
+      for (const command of ['quit_app', 'panel_state', 'panel_expand']) await assert.rejects(app.invoke(page, command, {}), /not allowed/, command)
     })
 
     await test('keys that another program has are refused by Windows, and the user is told', async () => {

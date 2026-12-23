@@ -1,17 +1,26 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { CircleAlert, CircleCheck } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@ui/button'
 import { getBackendUrl } from '@/api/session'
 import { ServerAddress } from '@/panel/views/server-address'
 import { checkConnection, useConnection } from '~/connection'
+import { Keys } from '@/shared/keys'
+import { native } from '~/native'
 import { changeSettings } from '~/settings'
-import { StartWithWindows } from './this-computer'
+import { StartWithWindows, SwitchRow } from './this-computer'
 
 /** The first start: is the right server there, and may QuickAssist open by itself? */
 export function Welcome() {
   const connection = useConnection()
+  const [shortcuts, setShortcuts] = useState(true)
   const server = getBackendUrl()
   useEffect(() => void checkConnection(), [server])
+  async function begin() {
+    if (shortcuts) await native.turnShortcuts(true).catch((problem) => toast.error(String(problem)))
+    await changeSettings({ welcomed: true })
+    await native.begin()
+  }
   return (
     <main className="flex min-h-dvh flex-col bg-sheet min-[800px]:flex-row">
       <div className="bg-signal px-5 pt-14 pb-5 text-signal-ink min-[800px]:flex min-[800px]:flex-1 min-[800px]:items-end min-[800px]:p-12">
@@ -42,10 +51,14 @@ export function Welcome() {
             {connection === 'unknown' && <span className="text-muted">Looking for the server</span>}
           </p>
         </section>
-        <section aria-label="Start" className="border-t pt-5">
+        <section aria-label="Start" className="space-y-5 border-t pt-5">
+          <SwitchRow title="Shortcuts in every program" checked={shortcuts} onChange={setShortcuts}>
+            <Keys>Ctrl+1</Keys> hides or shows QuickAssist, <Keys>Ctrl+2</Keys> captures, <Keys>Ctrl+3</Keys> listens. Browsers then no longer get these keys. You can
+            change all of them later.
+          </SwitchRow>
           <StartWithWindows />
         </section>
-        <Button variant="primary" className="mt-auto w-full" onClick={() => void changeSettings({ welcomed: true })}>
+        <Button variant="primary" className="mt-auto w-full" onClick={() => void begin()}>
           Continue to sign in
         </Button>
       </div>

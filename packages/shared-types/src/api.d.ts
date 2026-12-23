@@ -2178,6 +2178,14 @@ export interface components {
              * @default false
              */
             keep_images: boolean;
+            /** Answer Language */
+            answer_language?: string | null;
+            question_type?: components["schemas"]["QuestionKind"] | null;
+            /**
+             * Custom Instructions
+             * @default
+             */
+            custom_instructions: string;
         };
         /**
          * PreferencesUpdate
@@ -2196,6 +2204,11 @@ export interface components {
             code_order?: components["schemas"]["CodeOrder"] | null;
             /** Keep Images */
             keep_images?: boolean | null;
+            /** Answer Language */
+            answer_language?: string | null;
+            question_type?: components["schemas"]["QuestionKind"] | null;
+            /** Custom Instructions */
+            custom_instructions?: string | null;
         };
         /** ProfileUpdate */
         ProfileUpdate: {
@@ -2873,7 +2886,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.12.0
+             * @default 0.13.0
              */
             version: string;
             /**
@@ -3222,7 +3235,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.12.0
+             * @default 0.13.0
              */
             version: string;
             /**

@@ -32,9 +32,22 @@ test('the first start checks the server, then leads to signing in', async () => 
   const user = await open()
   expect(await screen.findByText('This server answers.')).toBeInTheDocument()
   expect(screen.getByRole('switch', { name: /Start with Windows/ })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: /Shortcuts in every program/ })).toBeChecked()
   await user.click(screen.getByRole('button', { name: 'Continue to sign in' }))
   expect(await screen.findByRole('heading', { name: 'Sign in to QuickAssist' })).toBeInTheDocument()
   expect(rust.called('settings_change')).toEqual([{ change: { welcomed: true } }])
+  expect(rust.called('shortcuts_turn')).toEqual([{ on: true }])
+  await waitFor(() => expect(rust.called('begin')).toHaveLength(1))
+})
+
+test('the first start leaves the keys alone when the user says so', async () => {
+  rust.auth = null
+  rust.settings.welcomed = false
+  const user = await open()
+  await user.click(await screen.findByRole('switch', { name: /Shortcuts in every program/ }))
+  await user.click(screen.getByRole('button', { name: 'Continue to sign in' }))
+  await waitFor(() => expect(rust.called('begin')).toHaveLength(1))
+  expect(rust.called('shortcuts_turn')).toHaveLength(0)
 })
 
 test('signing in shows what the server refused, and how long to wait', async () => {
@@ -144,7 +157,7 @@ test('closing asks once what it should do', async () => {
 test('keys work in the window, but not behind a dialog', async () => {
   const user = await open()
   await places()
-  await user.keyboard('{Control>}2{/Control}')
+  await user.keyboard('{Alt>}2{/Alt}')
   expect(screen.getByRole('tab', { name: 'Text' })).toHaveAttribute('aria-selected', 'true')
   await user.keyboard('{Control>},{/Control}')
   expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()

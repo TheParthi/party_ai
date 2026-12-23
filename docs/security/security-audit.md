@@ -3,6 +3,9 @@
 Made on 23 December 2026 for version 0.12.0 by the developers of the project: reading the code, automated tests, and a comparison of all dependencies with known
 weaknesses. It is **not** an independent penetration test, which is still needed before the product is used by strangers.
 
+Version 0.13.0 added the bar of the Windows application and three preferences. All automated tests of this list were run again; the reading and the comparison
+of dependencies were not repeated, and no dependency was added.
+
 ## Results
 
 | Area | Checked | Result |

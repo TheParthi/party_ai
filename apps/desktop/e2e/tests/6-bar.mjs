@@ -1,0 +1,177 @@
+// The bar as a person uses it: signing in, the menu, a picture, a conversation that is listened to, its place, and the end.
+//
+// As in 4-shortcuts.mjs no key is pressed, and a recording takes the place of the speaker and the microphone.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { pause, readSettings, until } from '../app.mjs'
+import { answered, openMenu, signInBar } from '../steps.mjs'
+import { barShown, isShown, quickPanel, win32 } from '../win32.mjs'
+
+const NUMBER = { capture: 7, hide: 10, listen: 14, pause: 15, send: 16 }
+const far = (key) => ({ keys: `Ctrl+Alt+Shift+F${key}`, enabled: true })
+const none = { keys: null, enabled: false }
+export const settings = {
+  welcomed: true,
+  shortcutsOn: true,
+  shortcuts: { answer: none, explain: none, summarize: none, rewrite: none, translate: none, open: none, cancel: none, capture: far(13), hide: far(14), listen: far(15), send: far(16) },
+}
+
+export default async function ({ test, stack, restart }) {
+  const folder = mkdtempSync(join(tmpdir(), 'quickassist-bar-'))
+  const sound = join(folder, 'meeting.wav')
+  const script = fileURLToPath(new URL('../../../../infrastructure/scripts/speak.ps1', import.meta.url))
+  if (stack.canListen) assert.equal(spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, sound]).status, 0)
+  let app = await restart({ sound, alone: true })
+  let { bar } = app
+  const button = (name) => bar.getByRole('button', { name })
+  const press = async (action) => assert.equal(await win32('shortcut', { process: app.child.pid, number: NUMBER[action] }), true)
+  const state = (words) => bar.getByRole('group', { name: 'QuickAssist' }).getByText(words, { exact: true }).waitFor({ timeout: 10_000 })
+  /** win32.ps1 does not know about scaling, so its numbers are those of the page. The window must be exactly as large as what is drawn, or it would cover the screen around it. */
+  const fits = () =>
+    until(async () => {
+      const { width, height } = await quickPanel(app)
+      const drawn = await bar.evaluate(() => {
+        const box = document.querySelector('.fit').getBoundingClientRect()
+        return [Math.ceil(box.width), Math.ceil(box.height)]
+      })
+      return Math.abs(width - drawn[0]) <= 1 && Math.abs(height - drawn[1]) <= 1
+    }, 'the window to fit')
+
+  try {
+    await test('only the bar opens, and somebody signs in there', async () => {
+      await until(() => barShown(app), 'the bar')
+      assert.equal(await isShown(app), false)
+      await fits()
+      await signInBar(bar, stack.user)
+      await fits()
+      assert.equal((await quickPanel(app)).topmost, true)
+    })
+
+    await test('it stands at the middle of the upper edge, and grows there', async () => {
+      const middle = async () => {
+        const { x, y, width } = await quickPanel(app)
+        return [x + width / 2, y]
+      }
+      const [x, y] = await middle()
+      const screen = await bar.evaluate(() => screen.availLeft + screen.availWidth / 2)
+      assert.ok(Math.abs(x - screen) <= 2, `${x} is not the middle, ${screen}`)
+      await openMenu(bar)
+      await fits()
+      const [nextX, nextY] = await middle()
+      assert.ok(Math.abs(nextX - x) <= 1 && nextY === y, 'the menu opened in its place')
+    })
+
+    await test('the menu shows what is set up, and settings are kept', async () => {
+      await bar.getByText('No spending limit is set for you').waitFor()
+      await button('See plan').click()
+      await bar.getByText(/There are no paid plans/).waitFor()
+      await bar.getByRole('tab', { name: 'Settings' }).click()
+      await fits()
+      await bar.getByText('Light', { exact: true }).click()
+      await until(() => readSettings().barTheme === 'LIGHT', 'the theme on disk')
+      await bar.getByText('Dark', { exact: true }).click()
+      await until(() => readSettings().barTheme === 'DARK', 'the theme on disk')
+      await bar.getByRole('slider', { name: 'Chat opacity' }).fill('80')
+      await until(() => readSettings().opacity === 80, 'the opacity on disk')
+      await bar.getByRole('textbox', { name: 'Additional prompt' }).fill('Use short words.')
+      const account = await stack.client(stack.user.email, stack.user.password)
+      await until(async () => (await account('GET', '/auth/me')).preferences.custom_instructions === 'Use short words.', 'the wish to be saved')
+      await bar.keyboard.press('Escape')
+      await state('Waiting for input')
+    })
+
+    await test('a picture waits in the bar, and the shortcut sends it with what the user wished', async () => {
+      await openMenu(bar)
+      await button(/^Send to AI/).click()
+      await bar.getByRole('tab', { name: 'Image' }).click()
+      await bar.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../../src-tauri/icons/128x128.png', import.meta.url)))
+      await button(/^Remove/).waitFor()
+      await button('Close').click()
+      await state('Picture ready')
+      await fits()
+      const before = stack.provider.requests.length
+      await pause(300)
+      assert.equal(stack.provider.requests.length, before, 'nothing is sent by itself')
+      await press('send')
+      await answered(bar)
+      const { messages } = stack.provider.requests.at(-1)
+      assert.ok(messages.at(-1).content.some((part) => part.type === 'image_url'))
+      assert.match(JSON.stringify(messages), /Use short words\./)
+      await button('Close').click()
+    })
+
+    await test('the shortcut for capturing opens the layer, and Escape gives the bar back', async () => {
+      await press('capture')
+      const layer = await app.windowNamed('capture-0')
+      await until(async () => !(await barShown(app)), 'the bar to be out of the way')
+      await pause(300)
+      await layer.keyboard.press('Escape')
+      await until(() => barShown(app), 'the bar')
+      await state('Waiting for input')
+    })
+
+    if (stack.canListen) {
+      await test('listening asks first, then the same keys start it', async () => {
+        await press('listen')
+        await bar.getByRole('heading', { name: 'Do the others know?' }).waitFor()
+        await fits()
+        assert.doesNotMatch((await quickPanel(app)).title, /Listening/)
+        await press('listen')
+        await state('Listening')
+        assert.match((await quickPanel(app)).title, /^Listening/)
+      })
+
+      await test('an answer is suggested to a question by itself', async () => {
+        await bar.getByRole('log').getByText('database migration is almost finished').waitFor({ timeout: 30_000 })
+        await button('Suggest another answer').waitFor({ timeout: 30_000 })
+        assert.match(JSON.stringify(stack.provider.requests.at(-1).messages), /difference between a process and a thread/)
+      })
+
+      await test('hiding leaves a sign that it listens, and everything comes back', async () => {
+        await press('hide')
+        await bar.getByRole('log').waitFor({ state: 'detached' })
+        await state('Listening')
+        assert.equal(await barShown(app), true)
+        await fits()
+        await press('hide')
+        await bar.getByRole('log').getByText('database migration is almost finished').waitFor()
+        await press('listen')
+        await state('Waiting for input')
+        assert.doesNotMatch((await quickPanel(app)).title, /Listening/)
+        await button('Close').click()
+      })
+    }
+
+    await test('its place is kept, and it can go back to the top', async () => {
+      const { handle, width, height, y: top } = await quickPanel(app)
+      await win32('move', { handle, x: 300, y: 200, width, height })
+      await pause(200)
+      await press('hide')
+      await until(() => readSettings().barPlace, 'the place on disk')
+      app = await restart({ alone: true })
+      ;({ bar } = app)
+      await state('Waiting for input')
+      await until(() => barShown(app), 'the bar')
+      const now = await quickPanel(app)
+      assert.ok(Math.abs(now.x + now.width / 2 - (300 + width / 2)) <= 2 && Math.abs(now.y - 200) <= 2, JSON.stringify(now))
+      await openMenu(bar)
+      await bar.getByRole('tab', { name: 'Settings' }).click()
+      await button(/^More settings/).click()
+      await button('Back to the top').click()
+      await until(async () => (await quickPanel(app)).y === top, 'it to go back')
+      await until(() => readSettings().barPlace === null, 'the place on disk')
+    })
+
+    await test('the button for ending ends the program', async () => {
+      await button('Quit QuickAssist').click().catch(() => undefined)
+      assert.equal(await Promise.race([app.gone, pause(5_000).then(() => 'still running')]), 0)
+      app = await restart({ alone: true })
+    })
+  } finally {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  }
+}

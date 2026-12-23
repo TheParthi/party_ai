@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { mockWindows } from '@tauri-apps/api/mocks'
 import userEvent from '@testing-library/user-event'
 import { followOtherPages, restoreSession } from '@/api/session'
 import { followSession } from '@/panel/workspace'
@@ -96,19 +95,4 @@ test('turns one shortcut off, and shows which ones arrive while trying', async (
   // Leaving the page ends it.
   await user.click(screen.getByRole('button', { name: 'Settings' }))
   await waitFor(() => expect(rust.called('shortcuts_mode').at(-1)).toEqual({ recording: false, trying: false }))
-})
-
-test('the quick panel asks for what waits, can be pinned, and opens the conversation in the main window', async () => {
-  mockWindows('panel')
-  rust.http['GET /conversations/c1'] = () => ({ body: { id: 'c1', title: 'Deadlock', created_at: '', updated_at: '', messages: [], total_messages: 0 } })
-  const user = await start()
-  await waitFor(() => expect(rust.called('panel_ready')).toEqual([{ ready: true }]))
-  expect(screen.queryByRole('navigation', { name: 'Places' })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Open in the main window' })).toBeDisabled()
-  await user.click(screen.getByRole('button', { name: 'Keep in front of other windows' }))
-  expect(rust.called('panel_pin')).toEqual([{ pinned: true }])
-  await act(() => rust.emit('intent', { kind: 'conversation', conversation: 'c1' }))
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Open in the main window' })).toBeEnabled())
-  await user.click(screen.getByRole('button', { name: 'Open in the main window' }))
-  expect(rust.called('panel_expand')).toEqual([{ conversation: 'c1' }])
 })

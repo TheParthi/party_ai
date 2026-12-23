@@ -11,7 +11,7 @@ use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tokio::sync::mpsc as async_mpsc;
 use tokio::time::Instant;
 use tokio_tungstenite::tungstenite::Message;
@@ -54,20 +54,28 @@ pub enum Order {
     Fail(String),
 }
 
-/// The one who listens now. Orders of an earlier one go nowhere.
+/// Whoever listens now, and the window it belongs to. Orders of an earlier one go nowhere.
 #[derive(Default)]
-pub struct Listening(Mutex<Option<async_mpsc::UnboundedSender<Order>>>);
+pub struct Listening(Mutex<Option<(async_mpsc::UnboundedSender<Order>, String)>>);
 
 impl Listening {
     /// Gives false when nobody listens.
     fn order(&self, order: Order) -> bool {
-        self.0.lock().unwrap().as_ref().is_some_and(|orders| orders.send(order).is_ok())
+        self.0.lock().unwrap().as_ref().is_some_and(|(orders, _)| orders.send(order).is_ok())
     }
 
     pub fn end(&self, app: &AppHandle) {
-        if self.order(Order::Stop) {
-            show_listening(app, false);
+        let owner = self.0.lock().unwrap().as_ref().map(|(_, owner)| owner.clone());
+        if self.order(Order::Stop)
+            && let Some(owner) = owner
+        {
+            show_listening(app, &owner, false);
         }
+    }
+
+    /// This window listens now.
+    pub fn is_from(&self, window: &str) -> bool {
+        self.0.lock().unwrap().as_ref().is_some_and(|(orders, owner)| !orders.is_closed() && owner == window)
     }
 }
 
@@ -368,6 +376,7 @@ async fn wait_for_end(
 #[tauri::command]
 pub async fn listen_start(
     app: AppHandle,
+    window: WebviewWindow,
     listening: State<'_, Listening>,
     sources: Vec<Source>,
     events: Channel<Value>,
@@ -378,10 +387,10 @@ pub async fn listen_start(
     let (order, orders) = async_mpsc::unbounded_channel();
     {
         let mut current = listening.0.lock().unwrap();
-        if current.as_ref().is_some_and(|before| !before.is_closed()) {
+        if current.as_ref().is_some_and(|(before, _)| !before.is_closed()) {
             return Err("QuickAssist is listening already.".into());
         }
-        *current = Some(order.clone());
+        *current = Some((order.clone(), window.label().into()));
     }
     let (sound, sounds) = async_mpsc::channel(MAX_WAITING);
     let (close, closed) = mpsc::channel::<()>();
@@ -410,11 +419,12 @@ pub async fn listen_start(
         }
     });
     ready.await.unwrap_or_else(|_| Err("The sound could not be opened.".into()))?;
-    show_listening(&app, true);
+    let owner = window.label().to_string();
+    show_listening(&app, &owner, true);
     let mut talk = Talk { app, sources, events, sounds, orders, devices: Some(close), paused: false };
     tauri::async_runtime::spawn(async move {
         let ended = talk.run().await;
-        show_listening(&talk.app, false);
+        show_listening(&talk.app, &owner, false);
         let _ = talk.events.send(json!({ "type": "ended", "problem": ended.err() }));
     });
     Ok(())

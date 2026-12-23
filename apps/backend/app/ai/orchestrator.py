@@ -268,7 +268,7 @@ class Orchestrator:
                     stored = stored[:-2]
                 run.history = [_history_message(message) for message in stored]
             assert ask is not None  # noqa: S101  (only a conversation can be asked to answer again)
-            run.ask, run.brief = ask, write_brief(ask)
+            run.ask, run.brief = ask, write_brief(ask, request.preferences)
             run.draft.task_type = ask.task_type
             run.draft.language = ask.details.language
             run.draft.category, run.draft.template = ask.details.action, run.brief.template.name

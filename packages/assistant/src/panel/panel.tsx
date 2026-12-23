@@ -10,22 +10,30 @@ import { Unreachable } from './views/unreachable'
 type PanelProps = {
   /** What a signed-in user sees. A program with room for more than a side panel brings its own. */
   Frame?: ComponentType
+  /** Replaces everything, also what is shown before somebody has signed in, and the messages. */
+  Whole?: ComponentType
   children?: ReactNode
 }
 
-export function Panel({ Frame = Shell, children }: PanelProps) {
+export function Panel({ Frame = Shell, Whole, children }: PanelProps) {
   return (
     <QueryClientProvider client={queryClient}>
-      <Screen Frame={Frame} />
+      {Whole ? <Whole /> : <Screen Frame={Frame} />}
       {children}
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          unstyled: true,
-          classNames: { toast: 'flex w-full items-center gap-2.5 rounded-control bg-ink px-4 py-3 font-sans text-sm text-sheet shadow-float' },
-        }}
-      />
+      {!Whole && <Toasts position="top-center" />}
     </QueryClientProvider>
+  )
+}
+
+export function Toasts({ position }: { position: 'top-center' | 'bottom-center' }) {
+  return (
+    <Toaster
+      position={position}
+      toastOptions={{
+        unstyled: true,
+        classNames: { toast: 'flex w-full items-center gap-2.5 rounded-control bg-ink px-4 py-3 font-sans text-sm text-sheet shadow-float' },
+      }}
+    />
   )
 }
 

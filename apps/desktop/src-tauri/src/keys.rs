@@ -10,6 +10,7 @@ pub struct Keys {
 }
 
 const NAMED: &[(&str, u32)] = &[
+    ("Enter", 0x0D),
     ("Esc", 0x1B),
     ("Space", 0x20),
     ("PageUp", 0x21),
@@ -82,6 +83,10 @@ pub fn warning(text: &str, keys: Keys) -> Option<&'static str> {
         | "Ctrl+O" | "Ctrl+W" | "Ctrl+T" => {
             "Nearly every program uses these keys, for example to copy or save. They would stop working there."
         }
+        "Ctrl+0" | "Ctrl+1" | "Ctrl+2" | "Ctrl+3" | "Ctrl+4" | "Ctrl+5" | "Ctrl+6" | "Ctrl+7" | "Ctrl+8" | "Ctrl+9" => {
+            "Browsers go to one of the open tabs with these keys, and other programs use them too."
+        }
+        "Ctrl+Enter" => "Many programs send a message with these keys.",
         "Ctrl+Shift+A" => "Chrome searches the open tabs with these keys.",
         "Ctrl+Shift+I" => "Browsers open their developer tools with these keys.",
         "Ctrl+Shift+N" => "Browsers open a private window with these keys, and Explorer makes a new folder.",

@@ -3,23 +3,40 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { pause, program, readSettings, until } from '../app.mjs'
-import { answered, ask, go, signIn } from '../steps.mjs'
-import { isShown, mainWindow, win32 } from '../win32.mjs'
+import { answered, ask, go, openMenu, signIn, signInBar } from '../steps.mjs'
+import { barShown, isShown, mainWindow, win32 } from '../win32.mjs'
 
 export const settings = {}
 const stored = () => execFileSync('cmdkey', ['/list'], { encoding: 'utf8' }).includes('ai.quickassist.desktop.browser-test/session')
-/** Asks the program to close, as the button in the title bar does. */
-const pressClose = ({ child }) => execFileSync('taskkill', ['/PID', String(child.pid)])
+/** Asks the large window to close, as the button in its title bar does. */
+const pressClose = async (app) => win32('close', { handle: (await mainWindow(app)).handle })
+/** The exit code, or a word when the program does not end. */
+const ended = ({ gone }) => Promise.race([gone, pause(5_000).then(() => 'still running')])
 
 export default async function ({ test, stack, gate, app: first, restart, current }) {
   let app = first
   let { page } = app
 
-  await test('the first start finds the server and leads to signing in', async () => {
+  await test('the first start finds the server, then the bar takes over and the user signs in there', async () => {
     await page.getByText('This server answers.').waitFor()
+    assert.equal(await isShown(app), true)
+    assert.equal(await barShown(app), false)
+    // The keys would be taken from whoever works at this computer.
+    await page.getByRole('switch', { name: /Shortcuts in every program/ }).click()
     await page.getByRole('button', { name: 'Continue to sign in' }).click()
-    await signIn(page, stack.user)
+    await until(() => barShown(app), 'the bar')
+    await until(async () => !(await isShown(app)), 'the large window to go')
+    await signInBar(app.bar, stack.user)
+    assert.equal(readSettings().shortcutsOn, false)
     assert.ok(stored(), 'the session is in Windows Credential Manager')
+  })
+
+  await test('the full window opens from the menu, signed in as well', async () => {
+    await openMenu(app.bar)
+    await app.bar.getByRole('tab', { name: 'Profile' }).click()
+    await app.bar.getByRole('button', { name: /^Open the full window/ }).click()
+    await until(() => isShown(app), 'the window')
+    await page.getByRole('navigation', { name: 'Places' }).waitFor()
   })
 
   await test('no page can read a token, a key or the network', async () => {
@@ -42,7 +59,7 @@ export default async function ({ test, stack, gate, app: first, restart, current
     await go(page, 'Settings')
     await page.getByRole('switch', { name: /Start without a window/ }).click()
     await until(() => readSettings().startMinimized, 'the setting on disk')
-    assert.deepEqual(Object.keys(readSettings()).sort(), ['backendUrl', 'closeToTray', 'copySelection', 'microphone', 'panelPinned', 'shortcuts', 'shortcutsOn', 'startMinimized', 'welcomed'])
+    assert.deepEqual(Object.keys(readSettings()).sort(), ['backendUrl', 'barPlace', 'barTheme', 'closeToTray', 'copySelection', 'microphone', 'opacity', 'shortcuts', 'shortcutsOn', 'startMinimized', 'welcomed'])
     await page.getByRole('switch', { name: /Start without a window/ }).click()
     await until(() => !readSettings().startMinimized, 'the setting on disk')
   })
@@ -69,8 +86,8 @@ export default async function ({ test, stack, gate, app: first, restart, current
     const place = { x: 140, y: 90, width: 900, height: 700 }
     await win32('move', { handle, ...place })
     await app.invoke(page, 'settings_change', { change: { closeToTray: false } })
-    pressClose(app)
-    await app.gone
+    await pressClose(app)
+    assert.equal(await ended(app), 0)
     app = await restart()
     page = app.page
     const { x, y, width, height } = await until(() => mainWindow(app), 'the window')
@@ -104,31 +121,36 @@ export default async function ({ test, stack, gate, app: first, restart, current
     await page.getByRole('textbox').fill('')
   })
 
-  await test('closing asks once, then keeps running without a window, and a second start shows it again', async () => {
-    pressClose(app)
+  await test('closing asks once, then keeps running without it, and a second start shows the bar', async () => {
+    await pressClose(app)
     await page.getByRole('button', { name: 'Keep it running' }).click()
     await until(async () => !(await isShown(app)), 'the window to hide')
     assert.equal(readSettings().closeToTray, true)
     assert.equal(app.child.exitCode, null)
     const second = spawn(program, [], { env: { ...process.env, QUICKASSIST_PROFILE: 'browser-test' }, stdio: 'ignore' })
     await until(() => second.exitCode === 0, 'the second start to hand over')
-    await until(() => isShown(app), 'the window')
+    await until(() => barShown(app), 'the bar')
     // Now it hides without asking.
-    pressClose(app)
+    await app.invoke(app.bar, 'panel_expand', { conversation: null })
+    await until(() => isShown(app), 'the window')
+    await pressClose(app)
     await until(async () => !(await isShown(app)), 'the window to hide')
   })
 
   await test('it can start without a window', async () => {
     await app.invoke(page, 'settings_change', { change: { startMinimized: true } })
-    app = await restart()
+    app = await restart({ alone: true })
     page = app.page
-    await page.getByRole('navigation', { name: 'Places' }).waitFor()
+    await app.bar.getByText('Waiting for input').waitFor()
     await pause(300)
     assert.equal(await isShown(app), false)
+    assert.equal(await barShown(app), false)
     await app.invoke(page, 'settings_change', { change: { startMinimized: false, closeToTray: false } })
-    app = await restart()
+    app = await restart({ alone: true })
     page = app.page
-    await until(() => isShown(app), 'the window')
+    await until(() => barShown(app), 'the bar')
+    assert.equal(await isShown(app), false, 'the bar is enough')
+    await app.invoke(app.bar, 'panel_expand', { conversation: null })
   })
 
   await test('a session ended by an administrator leads to signing in, with the question still there', async () => {
@@ -150,9 +172,8 @@ export default async function ({ test, stack, gate, app: first, restart, current
   })
 
   await test('with "Quit" chosen, closing ends the program', async () => {
-    const { child, gone } = current()
-    pressClose({ child })
-    assert.equal(await Promise.race([gone, pause(5_000).then(() => 'still running')]), 0)
+    await pressClose(current())
+    assert.equal(await ended(current()), 0)
     assert.ok(existsSync(program))
     app = await restart()
   })
