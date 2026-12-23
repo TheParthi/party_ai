@@ -1,0 +1,33 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "panel",
+  "description": "The quick panel. It asks and answers like the main window, but changes no settings of this computer except its own pin.",
+  "local": true,
+  "windows": [
+    "panel"
+  ],
+  "permissions": [
+    "core:event:default",
+    "opener:allow-open-url",
+    "opener:allow-default-urls",
+    "allow-settings-get",
+    "allow-session-load",
+    "allow-session-auth",
+    "allow-session-set-user",
+    "allow-session-sign-in",
+    "allow-session-renew",
+    "allow-session-sign-out",
+    "allow-session-forget",
+    "allow-session-set-backend",
+    "allow-http-request",
+    "allow-http-abort",
+    "allow-capture-start",
+    "allow-capture-cancel",
+    "allow-capture-picture",
+    "allow-clipboard-text",
+    "allow-panel-ready",
+    "allow-panel-pin",
+    "allow-panel-expand",
+    "allow-panel-writing"
+  ]
+}

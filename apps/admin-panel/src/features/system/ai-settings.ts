@@ -160,6 +160,12 @@ export const AI_SETTINGS: Group[] = [
         label: 'Notes on long conversations',
         hint: 'The oldest messages are turned into short notes instead of being left out. This is one more request.',
       },
+      {
+        kind: 'flag',
+        name: 'classify_with_ai',
+        label: 'Ask the model what kind a question is',
+        hint: 'For “Answer”, when the form of a text does not show whether it is an exam question, a program or something else. This is one more short request.',
+      },
     ],
   },
   {

@@ -1,7 +1,7 @@
 """Templates for programming."""
 
 from app.ai.prompts.base import Template
-from app.schemas.asks import CodeAction, CodeLevel
+from app.schemas.asks import CodeAction, CodeLevel, CodeOrder, CodeStyle
 
 _HONEST = (
     "You cannot compile or run anything. Never say or suggest that code was compiled, executed, tested or "
@@ -21,9 +21,27 @@ LEVELS = {
         "The user is a beginner. Explain every term when it first appears, go line by line where it matters and use "
         "small concrete values."
     ),
+    CodeLevel.INTERVIEW: (
+        "The user prepares for an interview. Explain so that it can be said aloud: the idea in one sentence, why it "
+        "beats the obvious way, the complexity, and the trade-offs. End with two follow-up questions an interviewer "
+        "would ask, each with a short answer."
+    ),
     CodeLevel.ADVANCED: (
         "The user is experienced. Skip the basics and go into design, guarantees, trade-offs, memory and edge cases."
     ),
+}
+
+CODE_STYLES = {
+    CodeStyle.CLEAN: "Write small functions with telling names. Comment only what the code cannot say itself.",
+    CodeStyle.COMMENTED: "Put a short comment above every step of the code that says why it is there.",
+    CodeStyle.COMPACT: "Write the shortest code that is still idiomatic and readable. No helper that is used once.",
+}
+
+ORDERS = {
+    CodeOrder.CODE_FIRST: (
+        "Give the complete code first, before every other heading, and then the explanation. Do not repeat the code."
+    ),
+    CodeOrder.EXPLANATION_FIRST: "Explain the idea and the algorithm first, and give the complete code after that.",
 }
 
 CODE_TEMPLATES: dict[str, Template] = {

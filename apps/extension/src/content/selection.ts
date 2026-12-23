@@ -58,6 +58,7 @@ function show(selection: Selection) {
   bar.setAttribute('aria-label', 'QuickAssist')
   bar.append(
     button(`${MARK_ICON}Ask`, { label: 'Ask QuickAssist about this text', className: 'main', onClick: () => send('ASK') }),
+    button('Answer', { onClick: () => send('ANSWER') }),
     button('Explain', { onClick: () => send('EXPLAIN') }),
     button('Summarize', { onClick: () => send('SUMMARIZE') }),
     button(CLOSE_ICON, {

@@ -8,7 +8,7 @@ import { useCurrentUser } from '@/api/session'
 import { MAX_SELECTION_CHARS } from '@/shared/intents'
 import { GROUPS, suggest, TEXT_ACTIONS, type Preset } from '@/shared/text-actions'
 import { useChat } from '../chat'
-import { aboutText, type Excerpt as Text } from '../compose'
+import { aboutText, toAnswer, type Excerpt as Text } from '../compose'
 import { Composer } from '../composer/composer'
 import { Excerpt } from '../composer/excerpt'
 import { maxContext } from '../query'
@@ -94,13 +94,20 @@ function Actions() {
   const typed = draft.trim()
   const disabled = !idle || !(excerpt || typed)
   const run = (action: Preset) => void submit(aboutText(action, excerpt, excerpt ? '' : typed), { draft: excerpt ? draft : '', excerpt: null })
+  const answer = () => void submit(toAnswer(excerpt, excerpt ? '' : typed), { draft: excerpt ? draft : '', excerpt: null })
   // Below an answer the room belongs to the answer.
   if (messages.length > 0 && !excerpt && !typed) return null
   const nearest = excerpt ? suggest(excerpt.text, excerpt.kind) : typed ? suggest(typed, 'PASTED') : suggest('', 'PASTED')
 
   return (
     <div role="group" aria-label="What to do with the text" className="flex gap-1.5">
-      {nearest.map((action) => (
+      {/* A whole page is not a question. */}
+      {excerpt?.kind !== 'PAGE' && (
+        <Button size="sm" className="min-w-0 flex-auto px-1" disabled={disabled} onClick={answer} title="Finds out what kind of question the text is, and answers it">
+          Answer
+        </Button>
+      )}
+      {(excerpt?.kind === 'PAGE' ? nearest : nearest.slice(0, 2)).map((action) => (
         <Button key={action} size="sm" className="min-w-0 flex-auto px-1" disabled={disabled} onClick={() => run(action)}>
           {TEXT_ACTIONS[action].label}
         </Button>

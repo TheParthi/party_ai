@@ -8,6 +8,7 @@ import { Select } from '@ui/select'
 import { useCurrentUser } from '@/api/session'
 import { CODE_ACTIONS, CODE_GROUPS, suggestForCode, type CodePreset } from '@/shared/code-actions'
 import { MAX_SELECTION_CHARS } from '@/shared/intents'
+import { LEVELS } from '@/shared/preferences'
 import { looksLikeCode, looksLikeError } from '@/shared/text-actions'
 import { useChat } from '../chat'
 import { aboutCode } from '../compose'
@@ -70,11 +71,6 @@ export default function CodeMode({ limit }: ModeProps) {
     />
   )
 }
-
-const LEVELS = [
-  { value: 'BEGINNER', label: 'For beginners', description: 'Every term explained, with small examples' },
-  { value: 'ADVANCED', label: 'For experts', description: 'Design, guarantees and trade-offs' },
-] as const
 
 /** Both are remembered with the account. */
 function Choices() {

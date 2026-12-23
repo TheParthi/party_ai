@@ -22,12 +22,24 @@ export const manifest = {
   host_permissions: [`${backend}/*`],
   // Never requested at installation. See "Button on selected text" in Settings.
   optional_host_permissions: ['<all_urls>'],
+  // Chrome accepts four suggested keys at most. The user gives keys to the others at chrome://extensions/shortcuts.
   commands: {
     'open-assistant': { suggested_key: { default: 'Alt+Space', mac: 'Alt+Shift+Space' }, description: 'Open the assistant' },
     // Chrome on Windows keeps Alt+Shift+A and Alt+Shift+C for itself and would leave these two without keys.
     'capture-region': { suggested_key: { default: 'Alt+Shift+A', windows: 'Alt+Shift+S' }, description: 'Capture part of the page' },
     'ask-selection': { suggested_key: { default: 'Alt+Shift+Q' }, description: 'Ask about the selected text' },
     'open-coding': { suggested_key: { default: 'Alt+Shift+C', windows: 'Alt+Shift+K' }, description: 'Open coding mode' },
+    'answer-selection': { description: 'Answer the selected question' },
+    'explain-selection': { description: 'Explain the selected text' },
+    'summarize-selection': { description: 'Summarize the selected text' },
+    'rewrite-selection': { description: 'Rewrite the selected text' },
+    'translate-selection': { description: 'Translate the selected text' },
+    'generate-code': { description: 'Write a program for the selected problem' },
+    'debug-code': { description: 'Find the problem in the selected code' },
+    'analyse-image': { description: 'Explain the captured picture' },
+    'toggle-panel': { description: 'Show or hide the panel' },
+    'stop-answer': { description: 'Stop the answer that is being written' },
+    'clear-conversation': { description: 'Start a new conversation' },
   },
   content_security_policy: {
     extension_pages:

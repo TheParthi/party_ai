@@ -4,10 +4,16 @@
  */
 import type { Intent, IntentBody } from '@/shared/intents'
 
+/** `toggle` hides a panel that is open. One that Chrome has just opened for it stays. */
+export type PanelIntent = IntentBody | { kind: 'toggle' }
+type Waiting = PanelIntent & { id: string }
+/** Milliseconds after its start in which a panel counts as just opened. */
+const JUST_OPENED = 1_500
+
 const key = (windowId: number) => `intent:${windowId}`
 
-export async function sendIntent(windowId: number, body: IntentBody) {
-  const intent: Intent = { ...body, id: crypto.randomUUID() }
+export async function sendIntent(windowId: number, body: PanelIntent) {
+  const intent: Waiting = { ...body, id: crypto.randomUUID() }
   await chrome.storage.session.set({ [key(windowId)]: intent })
 }
 
@@ -15,14 +21,16 @@ export async function sendIntent(windowId: number, body: IntentBody) {
 export function receiveIntents(windowId: number, handle: (intent: Intent) => void) {
   const name = key(windowId)
   let last = ''
-  const take = (intent: Intent | undefined) => {
+  const started = performance.now()
+  const take = (intent: Waiting | undefined) => {
     if (!intent || intent.id === last) return
     last = intent.id
     void chrome.storage.session.remove(name)
-    handle(intent)
+    if (intent.kind !== 'toggle') handle(intent)
+    else if (performance.now() - started > JUST_OPENED) window.close()
   }
-  const listen = (changes: Record<string, chrome.storage.StorageChange>) => take(changes[name]?.newValue as Intent | undefined)
+  const listen = (changes: Record<string, chrome.storage.StorageChange>) => take(changes[name]?.newValue as Waiting | undefined)
   chrome.storage.session.onChanged.addListener(listen)
-  void chrome.storage.session.get(name).then((found) => take(found[name] as Intent | undefined))
+  void chrome.storage.session.get(name).then((found) => take(found[name] as Waiting | undefined))
   return () => chrome.storage.session.onChanged.removeListener(listen)
 }

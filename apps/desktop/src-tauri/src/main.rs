@@ -6,8 +6,12 @@
 mod audio;
 mod capture;
 mod clipboard;
+mod keys;
+mod panel;
+mod selection;
 mod session;
 mod settings;
+mod shortcuts;
 mod vault;
 mod windows;
 
@@ -36,6 +40,13 @@ fn shown(app: &AppHandle) -> Shown {
     }
 }
 
+/// Tells every window.
+fn announce_settings(app: &AppHandle) -> Shown {
+    let now = shown(app);
+    let _ = app.emit("settings-changed", &now);
+    now
+}
+
 #[tauri::command]
 fn settings_get(app: AppHandle) -> Shown {
     shown(&app)
@@ -43,9 +54,9 @@ fn settings_get(app: AppHandle) -> Shown {
 
 #[tauri::command]
 fn settings_change(app: AppHandle, store: State<'_, Store>, mut change: Value) -> Result<Shown, String> {
-    if change.get("backendUrl").is_some() {
-        // Changing the server also ends the session.
-        return Err("Use session_set_backend for this.".into());
+    // Changing the server also ends the session, and shortcuts must be checked and registered.
+    if ["backendUrl", "shortcuts", "shortcutsOn", "panelPinned"].iter().any(|name| change.get(name).is_some()) {
+        return Err("This setting has a command of its own.".into());
     }
     if let Some(wanted) = change.as_object_mut().and_then(|change| change.remove("startWithWindows")) {
         let entry = app.autolaunch();
@@ -53,9 +64,7 @@ fn settings_change(app: AppHandle, store: State<'_, Store>, mut change: Value) -
         done.map_err(|_| "Windows did not allow this. Your organization may control which programs start with Windows.")?;
     }
     store.change(change)?;
-    let now = shown(&app);
-    let _ = app.emit("settings-changed", &now);
-    Ok(now)
+    Ok(announce_settings(&app))
 }
 
 fn main() {
@@ -99,9 +108,20 @@ fn main() {
             session::http_abort,
             capture::capture_start,
             capture::capture_cancel,
+            capture::capture_ready,
             capture::capture_take,
             capture::capture_picture,
             clipboard::clipboard_text,
+            panel::panel_ready,
+            panel::panel_pin,
+            panel::panel_expand,
+            shortcuts::panel_writing,
+            shortcuts::shortcuts_get,
+            shortcuts::shortcuts_turn,
+            shortcuts::shortcuts_check,
+            shortcuts::shortcuts_set,
+            shortcuts::shortcuts_reset,
+            shortcuts::shortcuts_mode,
             audio::microphones,
             audio::microphone_test_start,
             audio::microphone_test_stop,
@@ -113,8 +133,14 @@ fn main() {
             app.manage(store);
             app.manage(capture::Capture::default());
             app.manage(audio::MicrophoneTest::default());
+            app.manage(panel::Panel::default());
+            app.manage(shortcuts::Shortcuts::start(app.handle()));
             windows::create_tray(app.handle())?;
             windows::create_main(app.handle(), !settings.start_minimized)?;
+            if settings.shortcuts_on {
+                panel::create(app.handle())?;
+                app.state::<shortcuts::Shortcuts>().apply(&settings);
+            }
             Ok(())
         })
         .run(context)

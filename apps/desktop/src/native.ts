@@ -1,6 +1,6 @@
 /** Calls into the Rust part (`src-tauri/src`). Everything the pages cannot do themselves goes through here. */
 import { Channel, invoke } from '@tauri-apps/api/core'
-import { listen } from '@tauri-apps/api/event'
+import { emit, listen } from '@tauri-apps/api/event'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import type { Auth, Reply } from '@/platform'
 import type { Intent, IntentBody } from '@/shared/intents'
@@ -14,9 +14,39 @@ export type Settings = {
   welcomed: boolean
   /** Null follows the choice made in Windows. */
   microphone: string | null
+  shortcutsOn: boolean
+  copySelection: boolean
+  panelPinned: boolean
   version: string
 }
-export type SettingsChange = Partial<Omit<Settings, 'backendUrl' | 'version'>>
+export type SettingsChange = Partial<Omit<Settings, 'backendUrl' | 'version' | 'shortcutsOn' | 'panelPinned'>>
+/** In `src-tauri/src/shortcuts.rs`. */
+export type Action =
+  | 'answer'
+  | 'explain'
+  | 'summarize'
+  | 'rewrite'
+  | 'translate'
+  | 'solve'
+  | 'debug'
+  | 'capture'
+  | 'analyse'
+  | 'open'
+  | 'hide'
+  | 'restore'
+  | 'cancel'
+  | 'clear'
+export type Shortcut = {
+  action: Action
+  keys: string | null
+  enabled: boolean
+  default: string | null
+  /** What else uses these keys. */
+  warning: string | null
+  /** Why they do not work now. */
+  problem: string | null
+}
+export type Shortcuts = { on: boolean; actions: Shortcut[] }
 export type Microphone = { id: string; name: string; isDefault: boolean }
 export type PlainResponse = { status: number; headers: Record<string, string>; body: string }
 /** Shares of the layer, from 0 to 1. */
@@ -40,10 +70,25 @@ export const native = {
 
   startCapture: () => invoke<number>('capture_start'),
   cancelCapture: (id: number | null) => invoke<void>('capture_cancel', { id }),
+  /** The layer appears once it can react to the user. */
+  showLayer: () => invoke<void>('capture_ready'),
   takeCapture: (drawn: Drawn) => invoke<void>('capture_take', { drawn }),
   picture: (id: number) => invoke<ArrayBuffer>('capture_picture', { id }),
 
   clipboardText: () => invoke<string>('clipboard_text'),
+
+  shortcuts: () => invoke<Shortcuts>('shortcuts_get'),
+  turnShortcuts: (on: boolean) => invoke<Shortcuts>('shortcuts_turn', { on }),
+  checkShortcut: (action: Action, keys: string) => invoke<{ warning: string | null }>('shortcuts_check', { action, keys }),
+  setShortcut: (action: Action, keys: string | null, enabled: boolean) => invoke<Shortcuts>('shortcuts_set', { action, keys, enabled }),
+  resetShortcuts: () => invoke<Shortcuts>('shortcuts_reset'),
+  /** `recording` gives the keys back while new ones are pressed. `trying` makes shortcuts only report themselves. */
+  shortcutsMode: (mode: { recording: boolean; trying: boolean }) => invoke<Shortcuts>('shortcuts_mode', mode),
+
+  panelReady: (ready: boolean) => invoke<void>('panel_ready', { ready }),
+  panelWriting: (writing: boolean) => invoke<void>('panel_writing', { writing }),
+  pinPanel: (pinned: boolean) => invoke<void>('panel_pin', { pinned }),
+  expandPanel: (conversation: string) => invoke<void>('panel_expand', { conversation }),
 
   microphones: () => invoke<Microphone[]>('microphones'),
   startMicrophoneTest: (id: string | null, onLevel: (level: number) => void) => {
@@ -55,6 +100,8 @@ export const native = {
 }
 
 export const windowLabel = () => getCurrentWebviewWindow().label
+/** This page is the quick panel, not the main window. */
+export const isPanel = () => '__TAURI_INTERNALS__' in window && windowLabel() === 'panel'
 
 /** Listens until the returned function is called, even when that happens before Tauri has answered. */
 function follow<T>(start: (handle: (event: { payload: T }) => void) => Promise<() => void>, handle: (payload: T) => void) {
@@ -65,6 +112,12 @@ export const onSettings = (handle: (settings: Settings) => void) => follow<Setti
 export const onSession = (handle: (change: { auth: Auth | null; expired: boolean }) => void) =>
   follow<{ auth: Auth | null; expired: boolean }>((on) => listen('session-changed', on), handle)
 export const onCloseRequest = (handle: () => void) => follow<null>((on) => getCurrentWebviewWindow().listen('close-requested', on), handle)
+
+/** The other window has a list of conversations too. */
+export const tellSaved = () => void emit('conversation-saved', windowLabel())
+export const onSaved = (handle: () => void) => follow<string>((on) => listen('conversation-saved', on), (from) => from !== windowLabel() && handle())
+export const onShortcuts = (handle: (shortcuts: Shortcuts) => void) => follow<Shortcuts>((on) => listen('shortcuts-changed', on), handle)
+export const onTried = (handle: (action: Action) => void) => follow<Action>((on) => listen('shortcut-tried', on), handle)
 
 const withId = (intent: IntentBody): Intent => ({ ...intent, id: crypto.randomUUID() })
 
@@ -80,5 +133,12 @@ export function onIntent(handle: (intent: Intent) => void) {
       handle(withId({ kind: 'problem', message: String(error) }))
     }
   }
-  return follow<NativeIntent>((on) => getCurrentWebviewWindow().listen('intent', on), (intent) => void receive(intent))
+  const listening = getCurrentWebviewWindow().listen<NativeIntent>('intent', ({ payload }) => void receive(payload))
+  if (!isPanel()) return () => void listening.then((stop) => stop())
+  // What a shortcut asked for waits until someone listens.
+  void listening.then(() => native.panelReady(true))
+  return () => {
+    void native.panelReady(false)
+    void listening.then((stop) => stop())
+  }
 }

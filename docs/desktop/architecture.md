@@ -42,6 +42,15 @@ The user presses Capture. Our windows go out of the way and each monitor gets a 
 confirms an area do the layers disappear and does Rust read exactly that area. The picture goes to the preview, never to disk, and is sent with the
 question only. Escape at any time takes nothing.
 
+An area layer appears only when it can react to Escape.
+
+## Shortcuts and the quick panel
+
+`shortcuts.rs` has a thread of its own that registers the keys with Windows. `selection.rs` reads the selected text, and `panel.rs` shows the
+quick panel, a second window with the same interface and account. A shortcut becomes an *intent*, the same kind of message the extension
+uses, and waits until the panel's page is ready. When a conversation is saved in one window, the other refreshes its list. All windows are shown and hidden through `windows.rs`, because
+Tauri cannot show a window without giving it the keyboard. See [shortcuts](../quick-actions/shortcuts.md).
+
 ## Design
 
 The desktop inherits the [design system](../development/design-system.md). At 900 pixels and wider the conversations stand in a list on the left,

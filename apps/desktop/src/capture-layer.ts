@@ -13,4 +13,5 @@ export function startLayer() {
       void native.takeCapture({ x: x / innerWidth, y: y / innerHeight, width: width / innerWidth, height: height / innerHeight })
     },
   })
+  void native.showLayer()
 }

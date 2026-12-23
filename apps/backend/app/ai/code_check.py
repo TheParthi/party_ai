@@ -65,6 +65,14 @@ def _language(name: str) -> Language:
     return Language(_GRAMMARS[name]())
 
 
+def parses(code: str, language: str) -> bool:
+    """Whether the code has no syntax error. False for a language without a parser."""
+    name = grammar_name(language)
+    if name not in _GRAMMARS or len(code) > MAX_CHARS:
+        return False
+    return not Parser(_language(name)).parse(code.encode()).root_node.has_error
+
+
 def _first_problem(root: Node) -> Node:
     node = root
     while True:

@@ -17,7 +17,12 @@ export default async function ({ test, stack, browser, restart }) {
   await test('the shortcuts are registered with Chrome', async () => {
     const commands = await browser.worker.evaluate(() => chrome.commands.getAll())
     const keys = Object.fromEntries(commands.map(({ name, shortcut }) => [name, shortcut]))
-    assert.deepEqual(Object.keys(keys).filter((name) => !name.startsWith('_')).sort(), ['ask-selection', 'capture-region', 'open-assistant', 'open-coding'])
+    assert.deepEqual(Object.keys(keys).filter((name) => !name.startsWith('_')).sort(), [
+      'analyse-image', 'answer-selection', 'ask-selection', 'capture-region', 'clear-conversation', 'debug-code', 'explain-selection', 'generate-code',
+      'open-assistant', 'open-coding', 'rewrite-selection', 'stop-answer', 'summarize-selection', 'toggle-panel', 'translate-selection',
+    ])
+    // Chrome gives keys to four commands at most when an extension is installed. The others wait for the user.
+    assert.deepEqual(Object.keys(keys).filter((name) => keys[name] && !name.startsWith('_')).sort(), ['ask-selection', 'capture-region', 'open-assistant', 'open-coding'])
     console.log(`        ${JSON.stringify(keys)}`)
   })
 

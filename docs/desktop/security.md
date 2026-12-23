@@ -5,10 +5,12 @@
 | Provider keys on the computer | There are none. Only the backend has them |
 | Reading the session from disk | The refresh token is in Windows Credential Manager, encrypted for the Windows account. The access token is in memory only. Neither is given to the page as a stored value or written to a log |
 | Text from a model that contains a script | Markdown is rendered without HTML. The page may load scripts from the program only, and may connect to nothing but the native part |
-| A page misusing the native part | Commands are listed one by one in `capabilities/`. The layer for capturing gets only the two it needs. Requests reach only the chosen server and `/api/v1/` |
+| A page misusing the native part | Commands are listed one by one in `capabilities/`. The layer for capturing gets only the three it needs. The quick panel can ask and answer, but cannot change settings of the computer. Requests reach only the chosen server and `/api/v1/` |
 | Links in answers | Open in the browser. The window itself shows the program's own pages only |
 | Secret pictures | The screen is read once, after the user has confirmed an area, while visible layers say what is going on |
-| Clipboard | Read when the user presses Paste. It is not watched |
+| Clipboard | Read when the user presses Paste, and, if the option is on, for a moment when a shortcut finds no other way to the selected text. What was on it is put back. It is not watched |
+| Selected text of other programs | Read only after a shortcut the user has turned on. Never from password fields. See [selected text](../quick-actions/selection-and-compatibility.md) |
+| Seeing the keyboard | Windows reports only the exact combinations that are switched on. There is no keyboard hook |
 | Microphone | Used while the user runs the test in Speech, with a visible level. The sound is not kept |
 
 ## Limits

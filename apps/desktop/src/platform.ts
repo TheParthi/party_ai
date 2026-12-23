@@ -4,7 +4,8 @@ import { AudioLines, Keyboard } from 'lucide-react'
 import { ApiError, readJson } from '@ui/lib/http'
 import type { Platform } from '@/platform'
 import { watchedTransport } from './connection'
-import { native, onIntent, onSession } from './native'
+import { isPanel, native, onIntent, onSession } from './native'
+import { PanelActions } from './panel-actions'
 import { About, ThisComputer } from './views/this-computer'
 import { WaysIn } from './views/ways-in'
 
@@ -46,11 +47,13 @@ export const platform: Platform = {
   // Escape leaves what is open inside the window. It never closes the window itself.
   close: () => undefined,
   WaysIn,
-  views: [
+  HeaderActions: PanelActions,
+  // The quick panel stays small. What concerns this computer is in the main window.
+  views: isPanel() ? [] : [
     { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard, Component: lazy(() => import('./views/shortcuts')) },
     { id: 'speech', label: 'Speech', icon: AudioLines, Component: lazy(() => import('./views/speech')) },
   ],
-  settings: [
+  settings: isPanel() ? [] : [
     { title: 'This computer', Component: ThisComputer },
     { title: 'About', Component: About },
   ],
@@ -66,6 +69,7 @@ export const platform: Platform = {
     pictureHint: 'Capture part of the screen, choose a file, or paste a picture you have copied.',
     privacy: [
       'QuickAssist reads the clipboard only when you press Paste, and takes a picture only of an area that you choose and confirm. You see both here before you send them.',
+      'It reads selected text only when you press one of your shortcuts, and sends it at once, except for the ones that ask you first. Password fields are never read.',
       'Your questions and the answers are stored on your server. The server passes them to its AI provider to answer.',
       'You stay signed in through Windows Credential Manager, which keeps the session encrypted for your Windows account. Your password is never stored.',
       "The provider's keys stay on the server. This program never receives them.",

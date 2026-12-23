@@ -1,12 +1,15 @@
 //! The application's windows and its icon in the notification area.
 
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use ::windows::Win32::Foundation::HWND;
+use ::windows::Win32::UI::WindowsAndMessaging::{SHOW_WINDOW_CMD, SW_HIDE, SW_RESTORE, SW_SHOW, SW_SHOWNOACTIVATE, ShowWindow};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Emitter, Manager, State, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use crate::settings::Store;
+use crate::{panel, shortcuts};
 
 pub const MAIN: &str = "main";
 /// Whether a window is open is not remembered: that is what `start_minimized` is for.
@@ -37,7 +40,7 @@ pub fn create_main(app: &AppHandle, show: bool) -> tauri::Result<()> {
         .center()
         .on_page_load(move |window, load| {
             if show && load.event() == PageLoadEvent::Finished {
-                let _ = window.show();
+                bring_forward(&window);
             }
         })
         .build()?;
@@ -56,9 +59,26 @@ pub fn create_main(app: &AppHandle, show: bool) -> tauri::Result<()> {
     Ok(())
 }
 
+/// All showing and hiding goes through these. Tauri keeps a record of its own of what is visible and cannot show a
+/// window without giving it the keyboard; mixing both ways, it would think that nothing is left to do.
+fn put(window: &WebviewWindow, how: SHOW_WINDOW_CMD) {
+    if let Ok(handle) = window.hwnd() {
+        // SAFETY: the window exists as long as `window` does.
+        let _ = unsafe { ShowWindow(HWND(handle.0), how) };
+    }
+}
+
+pub fn hide(window: &WebviewWindow) {
+    put(window, SW_HIDE);
+}
+
+/// The keyboard stays where it is.
+pub fn show_quietly(window: &WebviewWindow) {
+    put(window, SW_SHOWNOACTIVATE);
+}
+
 pub fn bring_forward(window: &WebviewWindow) {
-    let _ = window.unminimize();
-    let _ = window.show();
+    put(window, if window.is_minimized().unwrap_or(false) { SW_RESTORE } else { SW_SHOW });
     let _ = window.set_focus();
 }
 
@@ -68,28 +88,52 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
+pub fn remember_places(app: &AppHandle) {
+    let _ = app.save_window_state(REMEMBERED);
+}
+
+/// Something went wrong where no window is open to say so.
+pub fn report(app: &AppHandle, message: &str) {
+    show_main(app);
+    let _ = app.emit_to(MAIN, "intent", serde_json::json!({ "kind": "problem", "message": message }));
+}
+
 fn hide_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN) {
-        let _ = app.save_window_state(REMEMBERED);
-        let _ = window.hide();
+        remember_places(app);
+        hide(&window);
     }
 }
 
 fn quit(app: &AppHandle) {
-    let _ = app.save_window_state(REMEMBERED);
+    remember_places(app);
     app.exit(0);
 }
 
+/// The tick beside "Shortcuts" in the menu of the icon.
+struct ShortcutsItem(CheckMenuItem<Wry>);
+
+pub fn show_shortcuts_state(app: &AppHandle, on: bool) {
+    if let Some(item) = app.try_state::<ShortcutsItem>() {
+        let _ = item.0.set_checked(on);
+    }
+}
+
 pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
+    let on = app.state::<Store>().get().shortcuts_on;
+    let shortcuts_item = CheckMenuItem::with_id(app, "shortcuts", "Shortcuts", true, on, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
             &MenuItem::with_id(app, "open", "Open QuickAssist", true, None::<&str>)?,
+            &MenuItem::with_id(app, "panel", "Quick panel", true, None::<&str>)?,
+            &shortcuts_item,
             &MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
         ],
     )?;
+    app.manage(ShortcutsItem(shortcuts_item));
     TrayIconBuilder::with_id("tray")
         .icon(app.default_window_icon().expect("the icon is part of the program").clone())
         .tooltip("QuickAssist AI")
@@ -100,6 +144,13 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
             "settings" => {
                 show_main(app);
                 let _ = app.emit_to(MAIN, "intent", serde_json::json!({ "kind": "settings" }));
+            }
+            "panel" => panel::show(app, true),
+            "shortcuts" => {
+                let on = !app.state::<Store>().get().shortcuts_on;
+                if let Err(message) = shortcuts::turn(app, on).map(drop) {
+                    report(app, &message);
+                }
             }
             "quit" => quit(app),
             _ => {}

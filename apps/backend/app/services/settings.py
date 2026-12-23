@@ -75,6 +75,9 @@ class RuntimeSettings(BaseModel):
     summarize_history: bool = True
     """Turn the oldest messages of a long conversation into notes. This is an extra AI request."""
 
+    classify_with_ai: bool = True
+    """Ask a model what kind of question a text is when its form does not tell. An extra, small AI request."""
+
     # Cost estimation
     safety_margin_percent: int = Field(default=10, ge=0, le=100)
     """Added to every cost before it counts against a budget."""

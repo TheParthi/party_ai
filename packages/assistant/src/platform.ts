@@ -49,6 +49,8 @@ export type Platform = {
   /** What the user asked for outside the assistant's own window. Returns a function that stops listening. */
   receiveIntents: (handle: (intent: Intent) => void) => () => void
   close: () => void
+  /** Buttons beside the title of the conversation. */
+  HeaderActions?: ComponentType
   /** Shown in an empty conversation. */
   WaysIn: ComponentType
   /** Pages that only this program has. */

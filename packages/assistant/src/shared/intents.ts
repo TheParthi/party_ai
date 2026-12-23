@@ -7,8 +7,12 @@ export const MAX_SELECTION_CHARS = 50_000
 
 export type Mode = 'ask' | 'text' | 'image' | 'code'
 
-/** Chosen in the right-click menu, by shortcut or on the button beside a selection. */
-export type SelectionAction = 'ASK' | 'EXPLAIN' | 'SUMMARIZE' | 'TRANSLATE'
+/**
+ * Chosen in the right-click menu, by shortcut or on the button beside a selection. For `ANSWER` the server finds out
+ * what the text is. `SOLVE` writes a program for it.
+ */
+export const SELECTION_ACTIONS = ['ASK', 'ANSWER', 'EXPLAIN', 'SUMMARIZE', 'REWRITE', 'TRANSLATE', 'SOLVE', 'DEBUG'] as const
+export type SelectionAction = (typeof SELECTION_ACTIONS)[number]
 
 export type SelectedText = { text: string; title: string; url: string; surrounding?: string }
 
@@ -23,6 +27,13 @@ export type IntentBody =
   | { kind: 'capturing'; capture: number }
   | { kind: 'image'; image: CapturedImage }
   | { kind: 'capture-cancelled' }
+  /** Have the pictures explained that wait beside the question field. */
+  | { kind: 'analyse' }
+  /** Stop the answer that is being written. */
+  | { kind: 'stop' }
+  /** Start with an empty conversation. The one before stays in the list. */
+  | { kind: 'clear' }
+  | { kind: 'conversation'; conversation: string }
   | { kind: 'problem'; message: string }
 
 export type Intent = IntentBody & { id: string }

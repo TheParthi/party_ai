@@ -11,9 +11,10 @@ import { Switch } from '@ui/switch'
 import { api } from '@/api/client'
 import { signOut, updateCurrentUser, useCurrentUser, type CurrentUser } from '@/api/session'
 import type { Theme } from '@/api/theme'
+import { CODE_ORDERS, CODE_STYLES, LENGTHS, LEVELS } from '@/shared/preferences'
 import { chat } from '../chat'
 import { ViewPage } from '../header'
-import { usePreference, type Preferences } from '../preference'
+import { usePreference } from '../preference'
 import { CONVERSATIONS, queryClient, useConfig } from '../query'
 import { ServerAddress } from './server-address'
 
@@ -25,6 +26,9 @@ export default function SettingsView() {
       </Part>
       <Part title="Answers">
         <Answers />
+      </Part>
+      <Part title="Code">
+        <Code />
       </Part>
       <Part title="Pictures">
         <Pictures />
@@ -72,11 +76,6 @@ function Account() {
   )
 }
 
-const STYLES: RadioCardOption<Preferences['response_style']>[] = [
-  { value: 'CONCISE', label: 'Concise', description: 'The answer, and little else' },
-  { value: 'BALANCED', label: 'Balanced', description: 'Explanation and examples where they help' },
-  { value: 'DETAILED', label: 'Detailed', description: 'Thorough, under headings' },
-]
 const LANGUAGES = (
   'Arabic Bengali Chinese Dutch English French German Gujarati Hindi Indonesian Italian Japanese Kannada Korean ' +
   'Malayalam Marathi Polish Portuguese Punjabi Russian Spanish Tamil Telugu Turkish Ukrainian Urdu Vietnamese'
@@ -91,7 +90,7 @@ function Answers() {
         label="Length of answers"
         value={preferences.response_style}
         onValueChange={(response_style) => change.mutate({ response_style })}
-        options={STYLES}
+        options={[...LENGTHS]}
       />
       <Field label="Translate into">
         {(control) => (
@@ -100,6 +99,66 @@ function Answers() {
             value={preferences.target_language}
             onValueChange={(target_language) => target_language && change.mutate({ target_language })}
             options={LANGUAGES.map((name) => ({ value: name, label: name }))}
+          />
+        )}
+      </Field>
+    </>
+  )
+}
+
+/** The same choices as above the field in Code, and the ones that change rarely. */
+function Code() {
+  const { preferences } = useCurrentUser()
+  const change = usePreference()
+  const languages = useConfig().data?.coding_languages ?? []
+  const { programming_language, code_level, code_style, code_order } = preferences
+  return (
+    <>
+      <Field label="Programming language">
+        {(control) => (
+          <Select
+            {...control}
+            value={languages.find((name) => name === programming_language) ?? languages[0] ?? ''}
+            onValueChange={(name) => change.mutate({ programming_language: name || null })}
+            options={languages.map((name) => ({ value: name, label: name }))}
+          />
+        )}
+      </Field>
+      <div className="flex items-start gap-4 text-sm">
+        <label htmlFor="detect-language" className="min-w-0 flex-1">
+          <span className="block font-medium">Follow the problem</span>
+          <span className="block text-muted">When a problem names a language or shows code in one, the answer uses that language.</span>
+        </label>
+        <Switch
+          id="detect-language"
+          checked={preferences.detect_programming_language}
+          onCheckedChange={(detect_programming_language) => change.mutate({ detect_programming_language })}
+        />
+      </div>
+      <Field label="Explained for">
+        {(control) => (
+          <Select {...control} value={code_level ?? ''} onValueChange={(level) => change.mutate({ code_level: level || null })} options={LEVELS} emptyLabel="Any level" />
+        )}
+      </Field>
+      <Field label="Order">
+        {(control) => (
+          <Select
+            {...control}
+            value={code_order ?? ''}
+            onValueChange={(order) => change.mutate({ code_order: order || null })}
+            options={CODE_ORDERS}
+            emptyLabel="What suits the problem"
+          />
+        )}
+      </Field>
+      <Field label="Style of the code">
+        {(control) => (
+          <Select
+            {...control}
+            value={code_style ?? ''}
+            onValueChange={(style) => change.mutate({ code_style: style || null })}
+            options={CODE_STYLES}
+            emptyLabel="What is usual for the language"
           />
         )}
       </Field>

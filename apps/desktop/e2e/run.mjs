@@ -35,7 +35,8 @@ for (const file of files) {
         return console.log(`  LEFT OUT  ${name}: ${error.message}`)
       }
       failed += 1
-      const seen = await app?.page.evaluate(() => document.body.innerText).catch(() => '')
+      const pages = app?.context.pages() ?? []
+      const seen = (await Promise.all(pages.map((page) => page.evaluate(() => document.body.innerText).catch(() => '')))).join('\n--- next window ---\n')
       console.log(`  FAIL  ${name}\n${error.stack.replace(/^/gm, '        ')}\n--- on screen ---\n${seen}\n--- log ---\n${app?.log.join('\n')}\n${app?.output()}`)
       error.reported = true
       throw error // later steps of the same file build on this one

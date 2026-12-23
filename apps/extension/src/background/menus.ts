@@ -5,9 +5,13 @@ export const MENU_OPEN = 'open'
 export const MENU_CAPTURE = 'capture'
 export const SELECTION_MENU: { id: SelectionAction; title: string }[] = [
   { id: 'ASK', title: 'Ask QuickAssist about this text' },
+  { id: 'ANSWER', title: 'Answer this question' },
   { id: 'EXPLAIN', title: 'Explain this text' },
   { id: 'SUMMARIZE', title: 'Summarize this text' },
+  { id: 'REWRITE', title: 'Rewrite this text' },
   { id: 'TRANSLATE', title: 'Translate this text' },
+  { id: 'SOLVE', title: 'Write a program for this' },
+  { id: 'DEBUG', title: 'Find the problem in this code' },
 ]
 
 export async function createMenus() {

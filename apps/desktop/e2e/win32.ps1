@@ -12,6 +12,19 @@ public static class Win {
   [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool draw);
   [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
+  [DllImport("user32", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string kind, string title);
+  [DllImport("user32")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr first, IntPtr second);
+  [DllImport("user32")] public static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
+  [DllImport("user32")] public static extern bool UnregisterHotKey(IntPtr window, int id);
+  [DllImport("user32")] public static extern int GetWindowLong(IntPtr window, int index);
+  /// Tells a program that one of its shortcuts was pressed, as Windows does. No key is pressed.
+  public static bool Shortcut(uint wanted, int number) {
+    for (IntPtr window = IntPtr.Zero; (window = FindWindowEx((IntPtr)(-3), window, "Static", "QuickAssist shortcuts")) != IntPtr.Zero;) {
+      uint process; GetWindowThreadProcessId(window, out process);
+      if (process == wanted) return PostMessage(window, 0x0312, (IntPtr)number, IntPtr.Zero);
+    }
+    return false;
+  }
   public static string Title(IntPtr window) { var text = new StringBuilder(300); GetWindowText(window, text, 300); return text.ToString(); }
   public static List<IntPtr> Of(uint wanted) {
     var found = new List<IntPtr>();
@@ -23,7 +36,7 @@ public static class Win {
 function Describe($window) {
   $rect = New-Object Win+Rect; [void][Win]::GetWindowRect($window, [ref]$rect)
   $process = 0; [void][Win]::GetWindowThreadProcessId($window, [ref]$process)
-  @{ handle = [long]$window; process = $process; title = [Win]::Title($window); visible = [Win]::IsWindowVisible($window) -and -not [Win]::IsIconic($window)
+  @{ handle = [long]$window; topmost = [bool]([Win]::GetWindowLong($window, -20) -band 8); process = $process; title = [Win]::Title($window); visible = [Win]::IsWindowVisible($window) -and -not [Win]::IsIconic($window)
      x = $rect.left; y = $rect.top; width = $rect.right - $rect.left; height = $rect.bottom - $rect.top }
 }
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -32,6 +45,9 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   $answer = switch ($ask.name) {
     'windows' { @([Win]::Of([uint32]$ask.process) | ForEach-Object { Describe $_ }) }
     'move' { [Win]::MoveWindow([IntPtr]$ask.handle, $ask.x, $ask.y, $ask.width, $ask.height, $true) }
+    'shortcut' { [Win]::Shortcut([uint32]$ask.process, $ask.number) }
+    'grab' { [Win]::RegisterHotKey([IntPtr]::Zero, 1, $ask.modifiers, $ask.key) }
+    'release' { [Win]::UnregisterHotKey([IntPtr]::Zero, 1) }
     'foreground' { Describe ([Win]::GetForegroundWindow()) }
   }
   [Console]::Out.WriteLine((ConvertTo-Json -Compress -Depth 4 @{ answer = $answer }))

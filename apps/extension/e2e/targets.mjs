@@ -27,7 +27,7 @@ function find(selector, name) {
   const layer = [...document.querySelectorAll('[role=dialog],[role=alertdialog],[role=menu],[role=listbox]')].filter(shown).at(-1) ?? document
   return [...layer.querySelectorAll(selector)].find((element) => shown(element) && matches(element))
 }
-const CONTROLS = 'button,a,input,textarea,select,[role=tab],[role=menuitem],[role=option],[role=radio],[role=combobox],[role=switch]'
+const CONTROLS = 'button,a,input,textarea,select,[role=tab],[role=menuitem],[role=menuitemradio],[role=option],[role=radio],[role=combobox],[role=switch]'
 
 export async function attach(browser, match) {
   const targets = async () => (await browser.send('Target.getTargets')).targetInfos

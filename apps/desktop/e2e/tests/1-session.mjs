@@ -42,7 +42,7 @@ export default async function ({ test, stack, gate, app: first, restart, current
     await go(page, 'Settings')
     await page.getByRole('switch', { name: /Start without a window/ }).click()
     await until(() => readSettings().startMinimized, 'the setting on disk')
-    assert.deepEqual(Object.keys(readSettings()).sort(), ['backendUrl', 'closeToTray', 'microphone', 'startMinimized', 'welcomed'])
+    assert.deepEqual(Object.keys(readSettings()).sort(), ['backendUrl', 'closeToTray', 'copySelection', 'microphone', 'panelPinned', 'shortcuts', 'shortcutsOn', 'startMinimized', 'welcomed'])
     await page.getByRole('switch', { name: /Start without a window/ }).click()
     await until(() => !readSettings().startMinimized, 'the setting on disk')
   })

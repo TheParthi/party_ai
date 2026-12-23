@@ -48,7 +48,7 @@ export function SelectionButtonSites() {
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted">
-        A small bar beside text you select, with Ask, Explain and Summarize. It sends nothing until you press one of them.
+        A small bar beside text you select, with Ask, Answer, Explain and Summarize. It sends nothing until you press one of them.
       </p>
       {everywhere ? (
         <>

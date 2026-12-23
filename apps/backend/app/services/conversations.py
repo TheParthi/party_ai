@@ -22,6 +22,14 @@ def title_from(message: str) -> str:
     return line if len(line) <= _TITLE_LENGTH else line[: _TITLE_LENGTH - 1].rstrip() + "…"
 
 
+def title_of(question: str, details: dict[str, Any] | None) -> str:
+    """An answered text names its conversation itself: "Answer this question." would name them all."""
+    details = details or {}
+    if details.get("kind") and details.get("source"):
+        return title_from(details.get("note") or details["source"]["text"])
+    return title_from(question)
+
+
 async def create(session: AsyncSession, owner_id: uuid.UUID, title: str) -> Conversation:
     conversation = Conversation(user_id=owner_id, title=title)
     session.add(conversation)
@@ -126,14 +134,17 @@ async def save_exchange(
     images: Sequence[PreparedImage] = (),
     keep_images_with: RuntimeSettings | None = None,
     replace_last: bool = False,
+    change_question: bool = False,
 ) -> uuid.UUID | None:
     """Store a question with its answer, or put the answer in place of the last one.
+
+    ``change_question`` also stores how the question is asked now, for example as another kind.
 
     Images are kept only when ``keep_images_with`` gives the settings for it. Returns ``None`` if the
     conversation was deleted meanwhile.
     """
     if is_new:
-        session.add(Conversation(id=conversation_id, user_id=owner_id, title=title_from(question)))
+        session.add(Conversation(id=conversation_id, user_id=owner_id, title=title_of(question, details)))
         await session.flush()
     # The row lock puts simultaneous exchanges in one conversation in order.
     query = select(Conversation).where(Conversation.id == conversation_id, Conversation.user_id == owner_id)
@@ -154,6 +165,18 @@ async def save_exchange(
                 .scalar_subquery()
             )
         )
+    if replace_last and change_question:
+        query_last = (
+            select(ConversationMessage)
+            .where(
+                ConversationMessage.conversation_id == conversation_id,
+                ConversationMessage.author == MessageAuthor.USER,
+            )
+            .order_by(ConversationMessage.sequence.desc())
+            .limit(1)
+        )
+        if stored := await session.scalar(query_last):
+            stored.content, stored.task_type, stored.details = question, task_type, details
     last = await session.scalar(
         select(func.max(ConversationMessage.sequence)).where(
             ConversationMessage.conversation_id == conversation_id

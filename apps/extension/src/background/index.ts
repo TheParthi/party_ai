@@ -5,8 +5,9 @@
 import { renewSession } from '~/api/tokens'
 import { MAX_SELECTION_CHARS, type IntentBody, type SelectionAction } from '@/shared/intents'
 import { logError } from '@/shared/log'
-import { sendIntent } from '~/shared/intents'
+import { sendIntent, type PanelIntent } from '~/shared/intents'
 import { readMessage, type Message, type Reply } from '~/shared/messages'
+import type { Command } from '~/shared/shortcuts'
 import { readSelection } from '~/shared/tabs'
 import { cancelCapture, finishCapture, startCapture } from './capture'
 import { createMenus, MENU_CAPTURE, MENU_OPEN } from './menus'
@@ -51,12 +52,36 @@ async function askAboutSelection(tab: Tab, action: SelectionAction, fallback = '
   await sendIntent(tab.windowId, intent)
 }
 
-chrome.commands.onCommand.addListener((command, tab) => {
+const ON_SELECTION: Partial<Record<Command, SelectionAction>> = {
+  'ask-selection': 'ASK',
+  'answer-selection': 'ANSWER',
+  'explain-selection': 'EXPLAIN',
+  'summarize-selection': 'SUMMARIZE',
+  'rewrite-selection': 'REWRITE',
+  'translate-selection': 'TRANSLATE',
+  'generate-code': 'SOLVE',
+  'debug-code': 'DEBUG',
+}
+const INTENTS: Partial<Record<Command, PanelIntent>> = {
+  'open-assistant': { kind: 'open', mode: 'ask' },
+  'open-coding': { kind: 'open', mode: 'code' },
+  'analyse-image': { kind: 'analyse' },
+  'toggle-panel': { kind: 'toggle' },
+  'stop-answer': { kind: 'stop' },
+  'clear-conversation': { kind: 'clear' },
+}
+/** These have nothing to do when the panel is closed. */
+const WITHOUT_OPENING: readonly string[] = ['stop-answer', 'clear-conversation'] satisfies Command[]
+
+chrome.commands.onCommand.addListener((name, tab) => {
   if (!tab?.id) return
-  openPanel(tab)
+  if (!WITHOUT_OPENING.includes(name)) openPanel(tab)
+  const command = name as Command
+  const action = ON_SELECTION[command]
+  const intent = INTENTS[command]
   if (command === 'capture-region') void startCapture(tab)
-  else if (command === 'ask-selection') void askAboutSelection(tab, 'ASK')
-  else void sendIntent(tab.windowId, { kind: 'open', mode: command === 'open-coding' ? 'code' : 'ask' })
+  else if (action) void askAboutSelection(tab, action)
+  else if (intent) void sendIntent(tab.windowId, intent)
 })
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {

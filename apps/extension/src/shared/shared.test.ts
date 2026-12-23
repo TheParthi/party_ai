@@ -51,6 +51,22 @@ describe('messages', () => {
   })
 })
 
+it('hides an open panel, but not the one Chrome has just opened for that key', async () => {
+  const close = vi.spyOn(window, 'close').mockImplementation(() => undefined)
+  const now = vi.spyOn(performance, 'now').mockReturnValue(1_000)
+  const handle = vi.fn()
+  const stop = receiveIntents(1, handle)
+  await sendIntent(1, { kind: 'toggle' })
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(close).not.toHaveBeenCalled()
+  now.mockReturnValue(60_000)
+  await sendIntent(1, { kind: 'toggle' })
+  await vi.waitFor(() => expect(close).toHaveBeenCalledOnce())
+  expect(handle).not.toHaveBeenCalled()
+  stop()
+  vi.restoreAllMocks()
+})
+
 it('hands each intent to the panel of its window once', async () => {
   const first = vi.fn()
   const second = vi.fn()

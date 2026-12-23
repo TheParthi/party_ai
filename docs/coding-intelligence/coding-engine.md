@@ -5,8 +5,8 @@ explained in [code-execution-security.md](code-execution-security.md).
 
 ## What a user can do
 
-Code mode has a programming language and a choice of who the answer is explained for: any level, beginners or experts. Both are
-remembered with the account. The language is not asked for while code or an error is attached, because that has one already.
+Code mode has a programming language and a choice of who the answer is explained for: any level, beginners, interviews or experts. Both are
+remembered with the account, as are the style of the code and whether code or explanation comes first (Settings, Code). The language is not asked for while code or an error is attached, because that has one already.
 
 | Action | The model is asked for |
 |---|---|
@@ -80,7 +80,7 @@ If an answer reaches the longest length, the panel says that it was cut off.
 - `source` is `{"kind": "CODE", "text": "…"}`; the kinds `SELECTION`, `PASTED` and `PAGE` work too.
 - `language` must be in the configured list. Without it, the user's preference counts, then the first of the list.
 - `error_output` is the message of a compiler, a failed run or a test. All four endpoints accept it.
-- `level` is `BEGINNER`, `ADVANCED` or null.
+- `level` is `BEGINNER`, `INTERVIEW`, `ADVANCED` or null.
 - The answer has `code_checks`, one for each code block: `language`, `status` (`SYNTAX_OK`, `SYNTAX_ERROR`, `NOT_CHECKED`), `line` and
   `is_incomplete`.
 

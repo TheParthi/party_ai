@@ -15,6 +15,7 @@ from app.schemas.asks import (
     ImageAction,
     LanguageName,
     ProgrammingLanguage,
+    QuestionKind,
     ResponseStyle,
     Source,
     TextAction,
@@ -106,9 +107,31 @@ class DebugInput(CodeQuestion):
         return self
 
 
+class AutoQuestion(Question):
+    """Something to answer without saying what it is: a question, an exercise, code, an error or a text."""
+
+    source: Source | None = None
+    """The text that was selected. ``message`` then holds what the user adds to it."""
+    kind: QuestionKind | None = None
+    """Null lets the server find out."""
+    language: ProgrammingLanguage | None = None
+    """For programming. Null uses the language the text asks for, or the user's preference."""
+
+    @model_validator(mode="after")
+    def check_there_is_something_to_do(self) -> Self:
+        if not self.message and self.source is None:
+            raise ValueError("Send a text")
+        return self
+
+
 class RegenerateInput(ApiInput):
     images: Annotated[list[ImageInput], Field(max_length=4)] = []
     """The images of the question, because the server does not keep them unless the user has chosen that."""
+    kind: QuestionKind | None = None
+    """Answer it as something else than before."""
+    language: ProgrammingLanguage | None = None
+    """Write the program in another language."""
+    response_style: ResponseStyle | None = None
 
 
 class TextQuestion(Question):
@@ -154,6 +177,10 @@ class AnswerMeta(ApiModel):
     latency_ms: int
     source_shortened: bool
     """Only the first part of the attached text fitted into the request."""
+    kind: QuestionKind | None = None
+    """For ``/answer/auto``: how the question was understood."""
+    language: str | None = None
+    """The programming language of the answer."""
     code_checks: list[CodeCheck]
     """For CODING: what a parser says about each code block. Nothing was compiled or run."""
 
@@ -171,6 +198,8 @@ class StreamStart(ApiModel):
     provider: str
     model: str
     used_fallback: bool
+    kind: QuestionKind | None = None
+    language: str | None = None
 
 
 class StreamDelta(ApiModel):

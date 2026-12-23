@@ -38,7 +38,7 @@ function Thread({ state }: { state: ChatState }) {
 
   return (
     <>
-      <div ref={box} className="h-full overflow-y-auto [overflow-anchor:none]">
+      <div ref={box} className="relative h-full overflow-y-auto [overflow-anchor:none]">
         <div ref={content} className="mx-auto flex max-w-3xl flex-col px-4 py-4">
           {activity === 'loading' && <Loading />}
           {hasOlder && (
@@ -48,7 +48,14 @@ function Thread({ state }: { state: ChatState }) {
           )}
           <ol className="space-y-4">
             {messages.map((message, index) => (
-              <Message key={message.key} message={message} last={index === messages.length - 1} idle={activity === 'idle'} again={canRegenerate(messages)} />
+              <Message
+                key={message.key}
+                message={message}
+                last={index === messages.length - 1}
+                question={index === messages.length - 1 ? messages[index - 1] : undefined}
+                idle={activity === 'idle'}
+                again={canRegenerate(messages)}
+              />
             ))}
           </ol>
           <Problem state={state} />

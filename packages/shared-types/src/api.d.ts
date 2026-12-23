@@ -572,6 +572,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/answer/auto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Auto
+         * @description Find out what a text is, then answer it in the way that suits it.
+         *
+         *     The kind is in the answer. To change it, use `kind` here or in `/conversations/{id}/regenerate`.
+         */
+        post: operations["answer_auto_api_v1_answer_auto_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/answer/code": {
         parameters: {
             query?: never;
@@ -666,6 +688,8 @@ export interface paths {
         /**
          * Regenerate
          * @description Answer the last question again. The new answer replaces the old one, which stays if this fails.
+         *
+         *     With `kind`, `language` or `response_style` it is answered in another way than before.
          */
         post: operations["regenerate_api_v1_conversations__conversation_id__regenerate_post"];
         delete?: never;
@@ -1047,6 +1071,9 @@ export interface components {
             latency_ms: number;
             /** Source Shortened */
             source_shortened: boolean;
+            kind?: components["schemas"]["QuestionKind"] | null;
+            /** Language */
+            language?: string | null;
             /** Code Checks */
             code_checks: components["schemas"]["CodeCheck"][];
             /** Answer */
@@ -1084,6 +1111,14 @@ export interface components {
              * @default false
              */
             code_only: boolean;
+            code_style?: components["schemas"]["CodeStyle"] | null;
+            code_order?: components["schemas"]["CodeOrder"] | null;
+            kind?: components["schemas"]["QuestionKind"] | null;
+            /**
+             * Kind Chosen
+             * @default false
+             */
+            kind_chosen: boolean;
         };
         /**
          * AssistantConfig
@@ -1154,6 +1189,29 @@ export interface components {
          * @enum {string}
          */
         AuditOutcome: "SUCCESS" | "FAILURE";
+        /**
+         * AutoQuestion
+         * @description Something to answer without saying what it is: a question, an exercise, code, an error or a text.
+         */
+        AutoQuestion: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            response_style?: components["schemas"]["ResponseStyle"] | null;
+            /**
+             * Stream
+             * @default false
+             */
+            stream: boolean;
+            source?: components["schemas"]["Source"] | null;
+            kind?: components["schemas"]["QuestionKind"] | null;
+            /** Language */
+            language?: string | null;
+        };
         /**
          * AvailableModel
          * @description A model the provider offers, with what the provider says about it.
@@ -1339,7 +1397,17 @@ export interface components {
          * CodeLevel
          * @enum {string}
          */
-        CodeLevel: "BEGINNER" | "ADVANCED";
+        CodeLevel: "BEGINNER" | "INTERVIEW" | "ADVANCED";
+        /**
+         * CodeOrder
+         * @enum {string}
+         */
+        CodeOrder: "CODE_FIRST" | "EXPLANATION_FIRST";
+        /**
+         * CodeStyle
+         * @enum {string}
+         */
+        CodeStyle: "CLEAN" | "COMMENTED" | "COMPACT";
         /** CodeToWorkOn */
         CodeToWorkOn: {
             /**
@@ -2022,7 +2090,14 @@ export interface components {
             target_language: string;
             /** Programming Language */
             programming_language?: string | null;
+            /**
+             * Detect Programming Language
+             * @default true
+             */
+            detect_programming_language: boolean;
             code_level?: components["schemas"]["CodeLevel"] | null;
+            code_style?: components["schemas"]["CodeStyle"] | null;
+            code_order?: components["schemas"]["CodeOrder"] | null;
             /**
              * Keep Images
              * @default false
@@ -2039,7 +2114,11 @@ export interface components {
             target_language?: string | null;
             /** Programming Language */
             programming_language?: string | null;
+            /** Detect Programming Language */
+            detect_programming_language?: boolean | null;
             code_level?: components["schemas"]["CodeLevel"] | null;
+            code_style?: components["schemas"]["CodeStyle"] | null;
+            code_order?: components["schemas"]["CodeOrder"] | null;
             /** Keep Images */
             keep_images?: boolean | null;
         };
@@ -2201,6 +2280,12 @@ export interface components {
             /** Base Url */
             base_url?: string | null;
         };
+        /**
+         * QuestionKind
+         * @description What a text is, which decides how it is answered.
+         * @enum {string}
+         */
+        QuestionKind: "FACT" | "ONE_MARK" | "TWO_MARK" | "FIVE_MARK" | "TEN_MARK" | "PROGRAMMING" | "DEBUGGING" | "SQL" | "MATH" | "LOGIC" | "GENERAL" | "SUMMARY" | "TRANSLATION" | "CODE_EXPLANATION";
         /** RegenerateInput */
         RegenerateInput: {
             /**
@@ -2208,6 +2293,10 @@ export interface components {
              * @default []
              */
             images: components["schemas"]["ImageInput"][];
+            kind?: components["schemas"]["QuestionKind"] | null;
+            /** Language */
+            language?: string | null;
+            response_style?: components["schemas"]["ResponseStyle"] | null;
         };
         /**
          * ResponseStyle
@@ -2415,6 +2504,11 @@ export interface components {
              */
             summarize_history: boolean;
             /**
+             * Classify With Ai
+             * @default true
+             */
+            classify_with_ai: boolean;
+            /**
              * Safety Margin Percent
              * @default 10
              */
@@ -2521,6 +2615,9 @@ export interface components {
             latency_ms: number;
             /** Source Shortened */
             source_shortened: boolean;
+            kind?: components["schemas"]["QuestionKind"] | null;
+            /** Language */
+            language?: string | null;
             /** Code Checks */
             code_checks: components["schemas"]["CodeCheck"][];
         };
@@ -2569,13 +2666,16 @@ export interface components {
             model: string;
             /** Used Fallback */
             used_fallback: boolean;
+            kind?: components["schemas"]["QuestionKind"] | null;
+            /** Language */
+            language?: string | null;
         };
         /** SystemStatus */
         SystemStatus: {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.9.0
+             * @default 0.10.0
              */
             version: string;
             /**
@@ -2918,7 +3018,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.9.0
+             * @default 0.10.0
              */
             version: string;
             /**
@@ -4401,6 +4501,49 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ImageQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_auto_api_v1_answer_auto_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoQuestion"];
             };
         };
         responses: {

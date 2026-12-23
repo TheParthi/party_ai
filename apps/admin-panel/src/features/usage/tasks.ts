@@ -33,6 +33,8 @@ const OWN_ACTIONS: Partial<Record<TaskType, Record<string, string>>> = {
 
 const ACTIONS: Record<string, string> = {
   ASK: 'Question',
+  ANSWER: 'Answer a question',
+  CLASSIFY: 'Find out what kind a question is',
   EXPLAIN: 'Explain',
   SUMMARIZE: 'Summarize',
   KEY_POINTS: 'Key points',

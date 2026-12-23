@@ -19,6 +19,8 @@ class Template:
     """Added to the administrator's own instruction."""
     has_own_format: bool = False
     """The instruction fixes the structure of the answer, so the response style does not apply."""
+    is_bare: bool = False
+    """The answer is read by the program: no style, no Markdown."""
 
     @property
     def name(self) -> str:

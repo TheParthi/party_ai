@@ -16,13 +16,16 @@ from app.ai.prompts.base import (
     wrap_material,
     wrap_source,
 )
-from app.ai.prompts.code import CODE_ONLY, CODE_TEMPLATES, LEVELS
+from app.ai.prompts.code import CODE_ONLY, CODE_STYLES, CODE_TEMPLATES, LEVELS, ORDERS
 from app.ai.prompts.image import IMAGE_TEMPLATES
+from app.ai.prompts.kinds import CLASSIFY, KIND_TEMPLATES
 from app.ai.prompts.text import HISTORY_SUMMARY, TEXT_TEMPLATES
 from app.models.enums import TaskType
-from app.schemas.asks import AskDetails, ImageInfo, Source
+from app.schemas.asks import AskDetails, CodeAction, ImageInfo, QuestionKind, Source
 
 __all__ = [
+    "ANSWER",
+    "CLASSIFY_CATEGORY",
     "HISTORY_CATEGORY",
     "Ask",
     "Brief",
@@ -37,8 +40,14 @@ __all__ = [
 HISTORY_CATEGORY = "HISTORY_SUMMARY"
 """Not something a user can ask for. The orchestrator uses it to shorten long conversations."""
 
+CLASSIFY_CATEGORY = "CLASSIFY"
+"""Not something a user can ask for either. It finds out what kind of question a text is."""
+
+ANSWER = "ANSWER"
+"""Answer a question in the way that its kind needs. ``AskDetails.kind`` names the template."""
+
 _TEMPLATES: dict[TaskType, dict[str, Template]] = {
-    TaskType.GENERAL_TEXT: {**TEXT_TEMPLATES, HISTORY_CATEGORY: HISTORY_SUMMARY},
+    TaskType.GENERAL_TEXT: {**TEXT_TEMPLATES, HISTORY_CATEGORY: HISTORY_SUMMARY, CLASSIFY_CATEGORY: CLASSIFY},
     TaskType.IMAGE: IMAGE_TEMPLATES,
     TaskType.CODING: CODE_TEMPLATES,
 }
@@ -97,6 +106,8 @@ class Brief:
 
 
 def _template(ask: Ask) -> Template:
+    if ask.details.action == ANSWER:
+        return KIND_TEMPLATES[ask.details.kind or QuestionKind.GENERAL]
     return _TEMPLATES[ask.task_type][ask.details.action]
 
 
@@ -112,7 +123,9 @@ def request_line(ask: Ask) -> str:
 
 def write_brief(ask: Ask) -> Brief:
     template, details = _template(ask), ask.details
-    if details.code_only:
+    if template.is_bare:
+        rules = [template.instruction]
+    elif details.code_only:
         rules = [CODE_ONLY]
     else:
         rules = [template.instruction, FORMAT_RULE]
@@ -120,6 +133,10 @@ def write_brief(ask: Ask) -> Brief:
             rules.append(STYLES[details.response_style])
         if details.level:
             rules.append(LEVELS[details.level])
+        if details.code_order and details.action == CodeAction.SOLVE:
+            rules.append(ORDERS[details.code_order])
+    if details.code_style:
+        rules.append(CODE_STYLES[details.code_style])
     if details.language:
         rules.append(f"The programming language is {details.language}.")
     text = request_line(ask)

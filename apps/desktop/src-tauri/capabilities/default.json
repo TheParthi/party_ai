@@ -29,6 +29,12 @@
     "allow-clipboard-text",
     "allow-microphones",
     "allow-microphone-test-start",
-    "allow-microphone-test-stop"
+    "allow-microphone-test-stop",
+    "allow-shortcuts-get",
+    "allow-shortcuts-turn",
+    "allow-shortcuts-check",
+    "allow-shortcuts-set",
+    "allow-shortcuts-reset",
+    "allow-shortcuts-mode"
   ]
 }

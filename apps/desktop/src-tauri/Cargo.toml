@@ -1,6 +1,6 @@
 [package]
 name = "quickassist-desktop"
-version = "0.9.0"
+version = "0.10.0"
 description = "QuickAssist AI for Windows"
 edition = "2024"
 rust-version = "1.90"
@@ -31,10 +31,17 @@ windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
+    "Win32_Security",
     "Win32_Security_Credentials",
+    "Win32_System_Com",
     "Win32_System_DataExchange",
     "Win32_System_Memory",
     "Win32_System_Ole",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
 

@@ -29,6 +29,22 @@ it('opens the panel for a shortcut before doing anything else', async () => {
   await vi.waitFor(() => expect(seen.at(-1)).toMatchObject({ kind: 'open', mode: 'code' }))
 })
 
+it('gives every command its intent, and opens the panel only for those that show something', async () => {
+  const seenAfter = async (command: string) => {
+    if (/code|selection/.test(command)) select('def f(): pass')
+    browser.sidePanel.open.mockClear()
+    const before = seen.length
+    browser.commands.onCommand.dispatch(command, TAB)
+    await vi.waitFor(() => expect(seen.length).toBe(before + 1))
+    return [seen.at(-1), browser.sidePanel.open.mock.calls.length] as const
+  }
+  expect(await seenAfter('debug-code')).toMatchObject([{ kind: 'selection', action: 'DEBUG' }, 1])
+  expect(await seenAfter('answer-selection')).toMatchObject([{ kind: 'selection', action: 'ANSWER' }, 1])
+  expect(await seenAfter('analyse-image')).toMatchObject([{ kind: 'analyse' }, 1])
+  expect(await seenAfter('stop-answer')).toMatchObject([{ kind: 'stop' }, 0])
+  expect(await seenAfter('clear-conversation')).toMatchObject([{ kind: 'clear' }, 0])
+})
+
 it('says so when nothing is selected', async () => {
   select('')
   browser.commands.onCommand.dispatch('ask-selection', TAB)

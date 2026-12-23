@@ -6,7 +6,8 @@ import { useSyncExternalStore } from 'react'
 import type { Schema } from '@quickassist/shared-types'
 import { api, ApiError } from '@/api/client'
 import { getSession } from '@/api/session'
-import { streamAnswer, type AnswerDone } from '@/api/stream'
+import { streamAnswer, type AnswerDone, type AnswerStart } from '@/api/stream'
+import { asKind } from './compose'
 
 export type ChatMessage = {
   /** Stays the same while the message is on screen, or all of it would be drawn again. */
@@ -30,6 +31,8 @@ export type ChatMessage = {
 /** `src` while the picture is still in this panel, `id` while the server keeps it. Without both it is gone. */
 export type ShownImage = { name: string; width: number; height: number; src?: string; id?: string }
 type Details = Schema<'AskDetails'>
+/** Answer the last question in another way than before. */
+export type AnswerChange = { kind?: Schema<'QuestionKind'>; language?: string; response_style?: Schema<'ResponseStyle'> }
 
 /** Everything needed to send a question, or to send it again. */
 export type Outgoing = {
@@ -193,14 +196,14 @@ export class Chat {
   }
 
   /** Replace the last answer. */
-  regenerate = async () => {
+  regenerate = async (change: AnswerChange = {}) => {
     const { conversationId, messages } = this.state
     const last = messages.at(-1)
     if (this.busy || !conversationId || last?.author !== 'ASSISTANT' || !canRegenerate(messages)) return
     const images = (messages.at(-2)?.images ?? []).map(({ src, id, name }) => (src ? { data: src, name } : { id, name }))
-    const body = images.length ? { images } : {}
+    const body = { ...(images.length && { images }), ...change }
     this.set({ messages: messages.slice(0, -1) })
-    const done = await this.run({ path: `/conversations/${conversationId}/regenerate`, body, content: '', details: null }, null)
+    const done = await this.run({ path: `/conversations/${conversationId}/regenerate`, body, content: '', details: null }, null, change)
     // The server still has the earlier answer when the new one failed.
     if (!done && this.state.messages.at(-1)?.author !== 'ASSISTANT') this.set({ messages: [...this.state.messages, last] })
   }
@@ -208,7 +211,20 @@ export class Chat {
   /** Stop writing. What has arrived stays in the conversation. */
   stop = () => this.running?.abort()
 
-  private async run(outgoing: Outgoing, questionKey: string | null): Promise<AnswerDone | null> {
+  /** The server says what it took the question for. The message then reads as it will after a reload. */
+  private understood({ kind, language }: AnswerStart, { response_style }: AnswerChange) {
+    if (!kind && !language && !response_style) return
+    const at = this.state.messages.findLastIndex((message) => message.author === 'USER')
+    const messages = this.state.messages.map((message, index) => {
+      if (index !== at || !message.details) return message
+      const { language: before, response_style: length } = message.details
+      const details = { ...message.details, language: language ?? before, response_style: response_style ?? length }
+      return kind ? { ...message, ...asKind(kind, message.content, details) } : { ...message, details }
+    })
+    this.set({ messages })
+  }
+
+  private async run(outgoing: Outgoing, questionKey: string | null, change: AnswerChange = {}): Promise<AnswerDone | null> {
     const running = (this.running = new AbortController())
     this.failed = null
     const answerKey = crypto.randomUUID()
@@ -233,6 +249,7 @@ export class Chat {
         onStart: (start) => {
           this.set({ activity: 'streaming', upload: null, conversationId: start.conversation_id })
           update({ status: 'STREAMING', modelName: start.model })
+          this.understood(start, change)
         },
         onText: (piece) => {
           text += piece

@@ -263,6 +263,8 @@ class Orchestrator:
                     if len(stored) < 2:
                         raise InvalidInputError("This conversation has no answer to replace.")
                     ask = await self._with_images(session, request, _stored_ask(stored[-2]))
+                    if request.change:
+                        ask = request.change(ask, run.settings)
                     stored = stored[:-2]
                 run.history = [_history_message(message) for message in stored]
             assert ask is not None  # noqa: S101  (only a conversation can be asked to answer again)
@@ -583,6 +585,7 @@ class Orchestrator:
                 images=ask.images,
                 keep_images_with=run.settings if run.request.keep_images else None,
                 replace_last=run.request.ask is None,
+                change_question=run.request.change is not None,
             )
         run.saved = run.message_id is not None
 
@@ -597,6 +600,8 @@ class Orchestrator:
             provider=run.target.provider_name,
             model=run.target.model_name,
             used_fallback=run.target.is_fallback,
+            kind=run.ask.details.kind if run.ask else None,
+            language=run.draft.language,
         )
 
     @staticmethod
@@ -622,4 +627,6 @@ class Orchestrator:
             latency_ms=run.elapsed_ms,
             source_shortened=bool(run.prompt and run.prompt.source_shortened),
             code_checks=run.code_checks,
+            kind=run.ask.details.kind if run.ask else None,
+            language=draft.language,
         )

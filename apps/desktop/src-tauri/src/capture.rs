@@ -10,7 +10,6 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::ipc::Response;
-use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
 use windows::Win32::Graphics::Dwm::DwmFlush;
 use windows::Win32::Graphics::Gdi::{
@@ -18,7 +17,8 @@ use windows::Win32::Graphics::Gdi::{
     DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SRCCOPY, SelectObject,
 };
 
-use crate::windows::{bring_forward, builder};
+use crate::panel;
+use crate::windows::{self as own, bring_forward, builder};
 
 const LAYER: &str = "capture-";
 
@@ -120,6 +120,13 @@ fn layers(app: &AppHandle) -> Vec<WebviewWindow> {
     app.webview_windows().into_iter().filter(|(label, _)| label.starts_with(LAYER)).map(|(_, window)| window).collect()
 }
 
+fn remove_layers(app: &AppHandle) {
+    for layer in layers(app) {
+        let _ = layer.hide();
+        let _ = layer.destroy();
+    }
+}
+
 /// Takes the layers away and brings our windows back. Gives the attempt that ended.
 fn finish(app: &AppHandle, capture: &Capture, id: Option<u32>) -> Option<Attempt> {
     let mut current = capture.current.lock().unwrap();
@@ -128,17 +135,14 @@ fn finish(app: &AppHandle, capture: &Capture, id: Option<u32>) -> Option<Attempt
     }
     let attempt = current.take()?;
     drop(current);
-    for layer in layers(app) {
-        let _ = layer.hide();
-        let _ = layer.destroy();
-    }
+    remove_layers(app);
     Some(attempt)
 }
 
 fn restore(app: &AppHandle, attempt: &Attempt) {
     for label in &attempt.hidden {
         if let Some(window) = app.get_webview_window(label) {
-            let _ = window.show();
+            own::show_quietly(&window);
         }
     }
     if let Some(window) = app.get_webview_window(&attempt.window) {
@@ -147,6 +151,9 @@ fn restore(app: &AppHandle, attempt: &Attempt) {
 }
 
 fn tell(app: &AppHandle, attempt: &Attempt, intent: Value) {
+    if attempt.window == panel::PANEL {
+        return panel::tell(app, intent);
+    }
     let _ = app.emit_to(attempt.window.as_str(), "intent", intent);
 }
 
@@ -179,11 +186,10 @@ pub async fn start(app: &AppHandle, window: &str) -> Result<u32, String> {
 
 async fn cover(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
     let monitors = app.available_monitors()?;
-    let mouse = app.cursor_position().unwrap_or_default();
     let mut hidden = Vec::new();
     for (label, window) in app.webview_windows() {
         if !label.starts_with(LAYER) && window.is_visible()? && !window.is_minimized()? {
-            window.hide()?;
+            own::hide(&window);
             hidden.push(label);
         }
     }
@@ -192,8 +198,6 @@ async fn cover(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
     }
     for (number, monitor) in monitors.iter().enumerate() {
         let (position, size) = (*monitor.position(), *monitor.size());
-        let has_mouse = (position.x as f64..(position.x + size.width as i32) as f64).contains(&mouse.x)
-            && (position.y as f64..(position.y + size.height as i32) as f64).contains(&mouse.y);
         let layer = builder(app, &format!("{LAYER}{number}"))
             .title("Choose an area – QuickAssist AI")
             .decorations(false)
@@ -203,16 +207,12 @@ async fn cover(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
             .always_on_top(true)
             .skip_taskbar(true)
             .focused(false)
-            .on_page_load(move |window, load| {
-                if load.event() == PageLoadEvent::Finished {
-                    let _ = window.show();
-                    if has_mouse {
-                        let _ = window.set_focus();
-                    }
-                }
-            })
             .build()?;
         place(&layer, position, size)?;
+    }
+    if capture.current.lock().unwrap().is_none() {
+        // Cancelled on the first monitor before the last one was covered.
+        remove_layers(app);
     }
     Ok(())
 }
@@ -227,6 +227,25 @@ fn place(layer: &WebviewWindow, position: PhysicalPosition<i32>, size: PhysicalS
 #[tauri::command]
 pub async fn capture_start(app: AppHandle, window: WebviewWindow) -> Result<u32, String> {
     start(&app, window.label()).await
+}
+
+/// A layer appears only when it can react, so that Escape works from the first moment. The one under the mouse gets the keyboard.
+#[tauri::command]
+pub async fn capture_ready(window: WebviewWindow) -> Result<(), String> {
+    if !window.label().starts_with(LAYER) {
+        return Err("Only the layer over the screen can appear.".into());
+    }
+    let has_mouse = || {
+        let (mouse, at, size) = (window.cursor_position().ok()?, window.outer_position().ok()?, window.inner_size().ok()?);
+        let (x, y) = (mouse.x as i32 - at.x, mouse.y as i32 - at.y);
+        Some((0..size.width as i32).contains(&x) && (0..size.height as i32).contains(&y))
+    };
+    let focused = has_mouse().unwrap_or(true);
+    window.show().map_err(|error| error.to_string())?;
+    if focused {
+        let _ = window.set_focus();
+    }
+    Ok(())
 }
 
 #[tauri::command]

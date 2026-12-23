@@ -1,5 +1,6 @@
 //! Settings of this computer. What belongs to the account, such as the length of answers, is kept by the server.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -23,6 +24,20 @@ pub struct Settings {
     pub welcomed: bool,
     /// The id of a microphone. `None` follows the choice made in Windows.
     pub microphone: Option<String>,
+    /// Off until the user has seen which keys they are, because other programs use some of them too.
+    pub shortcuts_on: bool,
+    /// Only what differs from the defaults in `shortcuts.rs`.
+    pub shortcuts: BTreeMap<String, Shortcut>,
+    /// Copy the selection in programs that do not give it out in another way.
+    pub copy_selection: bool,
+    pub panel_pinned: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Shortcut {
+    /// For example `Ctrl+Shift+A`. `None` has no keys.
+    pub keys: Option<String>,
+    pub enabled: bool,
 }
 
 impl Default for Settings {
@@ -33,6 +48,10 @@ impl Default for Settings {
             close_to_tray: None,
             welcomed: false,
             microphone: None,
+            shortcuts_on: false,
+            shortcuts: BTreeMap::new(),
+            copy_selection: true,
+            panel_pinned: false,
         }
     }
 }

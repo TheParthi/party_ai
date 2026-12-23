@@ -48,9 +48,10 @@ body as `csrf_token`. See [the extension's sign-in](../extension/authentication.
 |---|---|---|
 | `POST /answer/text` | User | Complete answer, or events with `"stream": true`. `action` and `source` are described in [text processing](../text-intelligence/text-processing.md#api) |
 | `POST /answer/text/stream` | User | Always events |
+| `POST /answer/auto` | User | Finds out what kind of question it is and answers it in that form: [question kinds](../quick-actions/question-kinds.md#api) |
 | `POST /answer/image` | User | A question about up to 4 pictures, or no question at all: [image processing](../image-intelligence/image-processing.md#api). Up to 40 MB |
 | `POST /answer/code`, `/answer/code/debug`, `/answer/code/review`, `/answer/code/test-cases` | User | Problems and code: [coding](../coding-intelligence/coding-engine.md#api) |
-| `POST /conversations/{id}/regenerate` | User | Answers the last question again, as events. The old answer stays if this fails. A question about pictures needs them again in `images` unless they are kept |
+| `POST /conversations/{id}/regenerate` | User | Answers the last question again, as events. The old answer stays if this fails. `kind`, `language` and `response_style` change how it is answered. A question about pictures needs them again in `images` unless they are kept |
 | `GET`, `DELETE /images/{id}` | User | A picture the user has chosen to keep |
 | `DELETE /images` | User | Deletes all of one's own kept pictures |
 | `GET /assistant/config` | User | Which kinds of question work now, and the limits. Names no provider or model |

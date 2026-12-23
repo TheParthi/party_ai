@@ -6,7 +6,7 @@
  */
 import type { Reply } from '@/platform'
 import type { Rect, Viewport } from '@/shared/geometry'
-import { MAX_SELECTION_CHARS, type SelectedText, type SelectionAction } from '@/shared/intents'
+import { MAX_SELECTION_CHARS, SELECTION_ACTIONS, type SelectedText, type SelectionAction } from '@/shared/intents'
 
 export type { Reply }
 
@@ -20,7 +20,7 @@ export type Message = ContentMessage | PageMessage
 /** Sent to the area selection inside a tab. */
 export const CANCEL_REGION = 'quickassist:cancel-region'
 
-const ACTIONS: readonly string[] = ['ASK', 'EXPLAIN', 'SUMMARIZE', 'TRANSLATE'] satisfies SelectionAction[]
+const ACTIONS: readonly string[] = SELECTION_ACTIONS
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const isText = (value: unknown, max: number) => typeof value === 'string' && value.length <= max
 const areNumbers = (value: unknown, ...names: string[]) =>

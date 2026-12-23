@@ -12,6 +12,7 @@ Text mode in the side panel works on selected text, on the whole page, on pasted
 | Understand | Explain, Summarize, Key points, Notes, Explain by example (technical documentation), Explain the error, Explain the page |
 | Write | Improve, Fix grammar, Rewrite, Simplify, Expand, Translate |
 | Ask | Any question about the text, or without one |
+| Answer | The text is itself a question or exercise: [how it is understood](../quick-actions/question-kinds.md) |
 
 The panel puts a few actions first. It picks them from the look of the text (an error message, code, a letter, a page) with
 rules in `shared/text-actions.ts`. This happens in the browser; nothing is sent to find out.

@@ -50,7 +50,38 @@ class CodeAction(StrEnum):
 
 class CodeLevel(StrEnum):
     BEGINNER = "BEGINNER"
+    INTERVIEW = "INTERVIEW"
     ADVANCED = "ADVANCED"
+
+
+class CodeStyle(StrEnum):
+    CLEAN = "CLEAN"
+    COMMENTED = "COMMENTED"
+    COMPACT = "COMPACT"
+
+
+class CodeOrder(StrEnum):
+    CODE_FIRST = "CODE_FIRST"
+    EXPLANATION_FIRST = "EXPLANATION_FIRST"
+
+
+class QuestionKind(StrEnum):
+    """What a text is, which decides how it is answered."""
+
+    FACT = "FACT"
+    ONE_MARK = "ONE_MARK"
+    TWO_MARK = "TWO_MARK"
+    FIVE_MARK = "FIVE_MARK"
+    TEN_MARK = "TEN_MARK"
+    PROGRAMMING = "PROGRAMMING"
+    DEBUGGING = "DEBUGGING"
+    SQL = "SQL"
+    MATH = "MATH"
+    LOGIC = "LOGIC"
+    GENERAL = "GENERAL"
+    SUMMARY = "SUMMARY"
+    TRANSLATION = "TRANSLATION"
+    CODE_EXPLANATION = "CODE_EXPLANATION"
 
 
 class ResponseStyle(StrEnum):
@@ -121,3 +152,9 @@ class AskDetails(ApiModel):
     language: str | None = None
     level: CodeLevel | None = None
     code_only: bool = False
+    code_style: CodeStyle | None = None
+    code_order: CodeOrder | None = None
+    kind: QuestionKind | None = None
+    """For ``/answer/auto``: how the question was understood."""
+    kind_chosen: bool = False
+    """The user chose the kind."""

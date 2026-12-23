@@ -28,7 +28,9 @@ const PAGE_COLUMN = 'mx-auto max-w-2xl'
 function titleOf({ title, messages, activity }: ChatState) {
   if (activity === 'loading') return 'Opening the conversation'
   const first = messages.find((message) => message.author === 'USER')
-  return title ?? first?.content ?? 'New conversation'
+  // Named as the server names it.
+  const answered = first?.details?.kind && first.details.source ? first.details.note || first.details.source.text : null
+  return title ?? answered ?? first?.content ?? 'New conversation'
 }
 
 /** There is nothing to leave behind. */
@@ -42,6 +44,7 @@ export function ChatHeader() {
       <h1 className="min-w-0 flex-1 truncate px-2 text-sm font-medium text-muted">{titleOf(chat)}</h1>
       {!wide && (
         <>
+          {platform.HeaderActions && <platform.HeaderActions />}
           <Button variant="ghost" size="icon" aria-label="New conversation" title="New conversation" disabled={isBlank(chat)} onClick={startNew}>
             <SquarePen aria-hidden />
           </Button>
@@ -107,7 +110,7 @@ export function ViewPage({ title, children }: { title: string; children: ReactNo
           {title}
         </h1>
       </header>
-      <main id="content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto bg-sheet px-4 py-4 outline-none">
+      <main id="content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto bg-sheet px-4 py-4 outline-none">
         <div className={wide ? 'mx-auto max-w-[40rem]' : undefined}>{children}</div>
       </main>
     </>

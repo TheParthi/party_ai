@@ -11,7 +11,7 @@ export const USER: Schema<'UserOut'> = {
   role: 'USER',
   status: 'ACTIVE',
   theme: 'SYSTEM',
-  preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false, programming_language: null, code_level: null },
+  preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false, programming_language: null, detect_programming_language: true, code_level: null, code_style: null, code_order: null },
   created_at: '2026-12-01T08:00:00Z',
   last_login_at: null,
 }
@@ -42,6 +42,9 @@ export class Rust {
     closeToTray: null,
     welcomed: true,
     microphone: null,
+    shortcutsOn: false,
+    copySelection: true,
+    panelPinned: false,
     version: '0.9.0',
   }
   auth: { accessToken: string; user: typeof USER } | null = { accessToken: 'session-1', user: USER }

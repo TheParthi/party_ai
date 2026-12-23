@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react'
 import { platform } from '@platform'
 import type { ExtraView } from '@/platform'
 import { chat } from './chat'
@@ -26,10 +26,11 @@ function extra(id: ExtraView) {
 }
 
 /** The whole of a narrow window. */
-export function Shell() {
+export function Shell({ above }: { above?: ReactNode }) {
   useShell()
   return (
     <div className="flex h-dvh flex-col">
+      {above}
       <CurrentView />
     </div>
   )

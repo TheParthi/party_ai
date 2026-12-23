@@ -3,7 +3,8 @@ import type { Schema } from '@quickassist/shared-types'
 import { getSession } from '@/api/session'
 import { CODE_ACTIONS, type CodePreset } from '@/shared/code-actions'
 import { IMAGE_ACTIONS, type ImagePreset } from '@/shared/image-actions'
-import type { SelectedText } from '@/shared/intents'
+import type { SelectedText, SelectionAction } from '@/shared/intents'
+import { KINDS, type QuestionKind } from '@/shared/kinds'
 import { looksLikeCode, TEXT_ACTIONS, type TextAction } from '@/shared/text-actions'
 import type { Outgoing } from './chat'
 import type { Picture } from './images'
@@ -18,7 +19,7 @@ export type Excerpt = SelectedText & {
   total?: number
 }
 
-const NO_DETAILS = { action: 'ASK', note: '', response_style: 'BALANCED', target_language: null, source: null, images: [] as [], error_output: '', language: null, level: null, code_only: false } as const
+const NO_DETAILS = { action: 'ASK', note: '', response_style: 'BALANCED', target_language: null, source: null, images: [] as [], error_output: '', language: null, level: null, code_only: false, code_style: null, code_order: null, kind: null, kind_chosen: false } as const
 
 export const targetLanguage = () => preferences()?.target_language ?? 'English'
 
@@ -26,12 +27,47 @@ export function question(text: string): Outgoing {
   return { path: PATH, body: { message: text }, content: text, details: NO_DETAILS }
 }
 
+/** The same shape as the backend stores, so the message looks the same now and after a reload. */
+const asSource = ({ kind, text, title, url, surrounding = '' }: Excerpt) => ({ kind, text: text.slice(0, maxContext()), title, url, surrounding })
+
+/** The server finds out what the text is and answers it in the way that suits it. */
+export function toAnswer(excerpt: Excerpt | null, text = ''): Outgoing {
+  const source = asSource(excerpt ?? { kind: 'PASTED', text, title: '', url: '' })
+  const words = excerpt ? text : ''
+  return {
+    path: '/answer/auto',
+    body: { message: words, source, stream: true },
+    content: [KINDS.GENERAL.request, words].filter(Boolean).join('\n\n'),
+    details: { ...NO_DETAILS, action: 'ANSWER', note: words, source },
+  }
+}
+
+/** How a question looks once it is known what it is answered as. The backend stores the same. */
+export function asKind(kind: QuestionKind, shown: string, details: Schema<'AskDetails'>) {
+  const { action, request } = KINDS[kind]
+  const { source } = details
+  const isPlain = !source && (details.action === 'ASK' || details.action === 'ANSWER')
+  const words = isPlain ? shown : details.note
+  const line = request.replace('{language}', details.language ?? '').replace('{target}', targetLanguage())
+  const next = { ...details, action, kind }
+  if (source || action === 'SOLVE') return { content: [line, words].filter(Boolean).join('\n\n'), details: { ...next, note: words } }
+  // What was typed is either the question itself or the text to work on.
+  if (action === 'ANSWER') return { content: words, details: { ...next, note: '' } }
+  const isCode = action === 'DEBUG' || action === 'EXPLAIN'
+  return { content: line, details: { ...next, note: '', source: asSource({ kind: isCode ? 'CODE' : 'PASTED', text: words, title: '', url: '' }) } }
+}
+
+/** What a shortcut, a menu entry or a button beside a selection asks for. */
+export function aboutSelection(action: Exclude<SelectionAction, 'ASK'>, excerpt: Excerpt): Outgoing {
+  if (action === 'ANSWER') return toAnswer(excerpt)
+  if (action === 'SOLVE' || action === 'DEBUG') return aboutCode(action, { code: excerpt, errorText: '', text: '' })
+  return aboutText(action, excerpt)
+}
+
 /** An action on the excerpt, or on the typed text when there is none. `ASK` is the user's own question. */
 export function aboutText(action: TextAction, excerpt: Excerpt | null, text = ''): Outgoing {
   if (action === 'ASK' && !excerpt) return question(text)
-  const material: Excerpt = excerpt ?? { kind: 'PASTED', text, title: '', url: '' }
-  // The same shape as the backend stores, so the message looks the same now and after a reload.
-  const source = { kind: material.kind, text: material.text.slice(0, maxContext()), title: material.title, url: material.url, surrounding: material.surrounding ?? '' }
+  const source = asSource(excerpt ?? { kind: 'PASTED', text, title: '', url: '' })
   const words = excerpt ? text : ''
   const request = action === 'ASK' ? '' : TEXT_ACTIONS[action].request.replace('{language}', targetLanguage())
   return {
@@ -64,13 +100,7 @@ export function aboutCode(action: CodePreset | 'ASK', { code, errorText, text }:
   const material: Excerpt | null = typedCode ? { kind: 'CODE', text, title: '', url: '' } : code
   const words = typedCode ? '' : text
   const isCode = !solves && (kind !== 'ASK' || material?.kind === 'CODE' || looksLikeCode(material?.text ?? ''))
-  const source = material && {
-    kind: isCode ? ('CODE' as const) : material.kind,
-    text: material.text.slice(0, maxContext()),
-    title: material.title,
-    url: material.url,
-    surrounding: material.surrounding ?? '',
-  }
+  const source = material && asSource(isCode ? { ...material, kind: 'CODE' } : material)
   // Code speaks for itself. The chosen language is for what is still to be written.
   const language = solves || !source ? programmingLanguage() : null
   const { path, request } = kind === 'ASK' ? { path: '/answer/code', request: '' } : CODE_ACTIONS[kind]
@@ -92,6 +122,7 @@ export function aboutCode(action: CodePreset | 'ASK', { code, errorText, text }:
       source,
       language,
       level: preferences()?.code_level ?? null,
+      code_style: preferences()?.code_style ?? null,
       code_only: action === 'CODE_ONLY',
       error_output: errorText,
     },

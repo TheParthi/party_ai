@@ -11,6 +11,8 @@ What Chrome allows the extension to do, and why it needs it.
 | `storage` | Server address, session and preferences of the button on selected text |
 | Access to the backend's address | Requests to your QuickAssist server. It is the only site in `host_permissions` |
 
+The commands that can get [shortcuts](../quick-actions/shortcuts.md#in-the-browser-extension) need no permission of their own.
+
 Chrome shows no warning about reading your websites at installation, because the extension cannot.
 
 ## Asked for later, by your choice

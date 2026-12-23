@@ -9,6 +9,7 @@
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
+    "allow-capture-ready",
     "allow-capture-take",
     "allow-capture-cancel"
   ]

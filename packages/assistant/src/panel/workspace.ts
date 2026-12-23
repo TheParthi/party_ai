@@ -7,8 +7,8 @@ import { platform } from '@platform'
 import type { ExtraView } from '@/platform'
 import { getSession, subscribeSession } from '@/api/session'
 import type { CapturedImage, Intent, Mode } from '@/shared/intents'
-import { chat, type Outgoing } from './chat'
-import { aboutText, type Excerpt } from './compose'
+import { chat, type AnswerChange, type Outgoing } from './chat'
+import { aboutPictures, aboutSelection, type Excerpt } from './compose'
 import { ImageError, prepareImage, type Picture } from './images'
 import type { Scan } from './scan'
 import { CONVERSATIONS, imageLimits, maxContext, queryClient } from './query'
@@ -126,10 +126,10 @@ export function retry() {
   return deliver(chat.retry, now, returned && isUnchanged(returned.sent) ? returned.left : now)
 }
 
-export function regenerate() {
+export function regenerate(change?: AnswerChange) {
   // The button that was pressed goes away with the old answer.
   update({ focusQuestion: true })
-  return chat.regenerate()
+  return chat.regenerate(change)
 }
 
 /** Attaches pictures. Ones that were already asked about make room for the new ones. */
@@ -235,12 +235,26 @@ export function takeIntent(intent: Intent) {
       return update(NO_CAPTURE)
     case 'selection': {
       const excerpt: Excerpt = { ...intent.selection, kind: 'SELECTION' }
+      const isCode = intent.action === 'SOLVE' || intent.action === 'DEBUG'
+      const mode = isCode ? 'code' : 'text'
       // A text that is too long is shown first, with what will be left out.
-      if (intent.action === 'ASK' || excerpt.text.length > maxContext()) return update({ ...here, mode: 'text', excerpt })
-      update({ ...here, mode: 'text' })
+      if (intent.action === 'ASK' || excerpt.text.length > maxContext()) return update({ ...here, mode, ...(isCode ? { code: excerpt } : { excerpt }) })
+      update({ ...here, mode })
       chat.startNew()
-      void chat.send(aboutText(intent.action, excerpt))
+      return void chat.send(aboutSelection(intent.action, excerpt))
     }
+    case 'analyse': {
+      const waiting = unsent(state.pictures)
+      if (!waiting.length) return update({ ...here, mode: 'image', notice: 'There is no picture to explain. Capture or choose one first.' })
+      update({ ...here, mode: 'image' })
+      return void submit(aboutPictures('DESCRIBE', waiting), {})
+    }
+    case 'stop':
+      return chat.stop()
+    case 'clear':
+      return startNew()
+    case 'conversation':
+      return openConversation(intent.conversation)
   }
 }
 

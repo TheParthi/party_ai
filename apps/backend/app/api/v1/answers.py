@@ -1,20 +1,22 @@
 """AI answers. Any signed-in user may ask."""
 
 import uuid
+from functools import partial
 from typing import Any
 
 from fastapi import APIRouter
 from starlette.responses import Response
 
+from app.ai.classify import classify, language_to_write, offered_language, revise, shape
 from app.ai.prompts import Ask
 from app.ai.streaming import EventStreamResponse
 from app.ai.types import AiRequest
 from app.api.deps import CurrentPrincipal, DbDep, OrchestratorDep, SessionsDep
 from app.core import rate_limit
-from app.core.errors import InvalidInputError
 from app.models.enums import TaskType
 from app.schemas.answers import (
     Answer,
+    AutoQuestion,
     CodeInput,
     CodeQuestion,
     CodeToWorkOn,
@@ -161,13 +163,10 @@ async def _code(
 ) -> Answer | Response:
     settings = await _limit(principal, db, sessions)
     preferences = Preferences.model_validate(principal.user.preferences)
-    known = {name.casefold(): name for name in settings.coding_languages}
-    language = known.get(body.language.casefold()) if body.language else None
-    if body.language and language is None:
-        raise InvalidInputError(f"Choose one of these languages: {', '.join(settings.coding_languages)}.")
+    language = offered_language(body.language, settings)
     if language is None and action is CodeAction.SOLVE:
-        preferred = (preferences.programming_language or "").casefold()
-        language = known.get(preferred, settings.coding_languages[0])
+        text = f"{body.message}\n{body.source.text if body.source else ''}"
+        language = language_to_write(text, preferences, settings)
     details = AskDetails(
         action=action,
         note="" if action is CodeAction.ASK else body.message,
@@ -177,11 +176,45 @@ async def _code(
         level=body.level or preferences.code_level,
         error_output=body.error_output,
         code_only=code_only,
+        code_style=preferences.code_style,
+        code_order=preferences.code_order if action is CodeAction.SOLVE and not code_only else None,
     )
     ask = Ask(TaskType.CODING, body.message, details)
     return await _respond(
         orchestrator, AiRequest(principal.user.id, ask, body.conversation_id, streamed=body.stream)
     )
+
+
+@router.post("/answer/auto", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
+async def answer_auto(
+    body: AutoQuestion,
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+) -> Answer | Response:
+    """Find out what a text is, then answer it in the way that suits it.
+
+    The kind is in the answer. To change it, use `kind` here or in `/conversations/{id}/regenerate`.
+    """
+    settings = await _limit(principal, db, sessions)
+    preferences = Preferences.model_validate(principal.user.preferences)
+    language = offered_language(body.language, settings)
+    kind = body.kind
+    if kind is None:
+        text = body.source.text if body.source else body.message
+        kind = await classify(orchestrator, principal.user.id, text, preferences.target_language, settings)
+    ask = shape(
+        kind,
+        body.message,
+        body.source,
+        chosen=body.kind is not None,
+        language=language,
+        style=body.response_style,
+        preferences=preferences,
+        settings=settings,
+    )
+    return await _respond(orchestrator, AiRequest(principal.user.id, ask, body.conversation_id, body.stream))
 
 
 _CODE: dict[str, Any] = {"response_model": Answer, "responses": {200: {"content": {"text/event-stream": {}}}}}
@@ -253,9 +286,28 @@ async def regenerate(
     orchestrator: OrchestratorDep,
     body: RegenerateInput | None = None,
 ) -> Response:
-    """Answer the last question again. The new answer replaces the old one, which stays if this fails."""
+    """Answer the last question again. The new answer replaces the old one, which stays if this fails.
+
+    With `kind`, `language` or `response_style` it is answered in another way than before.
+    """
     settings = await _limit(principal, db, sessions)
     prepared = await images.prepare(db, principal.user.id, body.images if body else [], settings)
     await db.commit()
-    request = AiRequest(principal.user.id, None, conversation_id, streamed=True, images=prepared)
+    change = None
+    if body and (body.kind or body.language or body.response_style):
+        change = partial(
+            revise,
+            kind=body.kind,
+            language=body.language,
+            style=body.response_style,
+            preferences=Preferences.model_validate(principal.user.preferences),
+        )
+    request = AiRequest(
+        principal.user.id,
+        None,
+        conversation_id,
+        streamed=True,
+        images=prepared,
+        change=(lambda ask, now: change(ask, settings=now)) if change else None,
+    )
     return EventStreamResponse(*await orchestrator.stream(request))

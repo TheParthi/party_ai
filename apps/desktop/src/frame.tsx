@@ -149,7 +149,7 @@ function Status() {
 }
 
 /** Above whatever is open. What the user has typed or read stays where it is. */
-function Offline() {
+export function Offline() {
   if (useConnection() !== 'offline') return null
   return (
     <div role="alert" className="flex items-center gap-3 border-b bg-sunken px-4 py-2 text-sm">

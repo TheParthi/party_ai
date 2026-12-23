@@ -47,7 +47,7 @@ export default async function ({ test, stack, browser }) {
     const before = count()
     await select('#p')
     await until(async () => (await overlay.names()).length, 'the button')
-    assert.deepEqual(await overlay.names(), ['Ask QuickAssist about this text', 'Explain', 'Summarize', 'Hide until this page is reloaded'])
+    assert.deepEqual(await overlay.names(), ['Ask QuickAssist about this text', 'Answer', 'Explain', 'Summarize', 'Hide until this page is reloaded'])
     await page.locator('#b').click()
     assert.equal(await page.locator('#b').textContent(), 'pressed')
     assert.equal(count(), before)
@@ -103,6 +103,22 @@ export default async function ({ test, stack, browser }) {
     await panel.seen('From Closures in depth')
   })
 
+  await test('a selected exam question is answered at the length of its marks, which can be changed', async () => {
+    await panel.click('New conversation')
+    await page.locator('#p').evaluate((element) => (element.textContent = 'Define a closure in one sentence. (1 mark)'))
+    await select('#p')
+    await browser.useShortcut('answer-selection')
+    await until(() => panel.has('Answered as: One mark'), 'the answer')
+    await answered(panel)
+    assert.match(JSON.stringify(stack.provider.requests.at(-1).messages[0]), /worth one mark/)
+    assert.equal((await stack.lastUsage()).category, 'ANSWER')
+    await panel.click('Answered as: One mark')
+    await panel.click('Ten marks')
+    await until(() => panel.has('Answered as: Ten marks'), 'the longer answer')
+    await answered(panel)
+    assert.match(JSON.stringify(stack.provider.requests.at(-1).messages[0]), /worth ten marks/)
+  })
+
   await test('dismissing the button lasts until the page is reloaded', async () => {
     await select('#p')
     await overlay.click('Hide until this page is reloaded')
@@ -113,9 +129,9 @@ export default async function ({ test, stack, browser }) {
   })
 
   await test('no errors in the consoles', () => {
-    // Chrome opens the panel only for a real click. The two menu entries and three shortcuts above were not real.
+    // Chrome opens the panel only for a real click. The two menu entries and four shortcuts above were not real.
     const notReal = browser.workerLog.filter((line) => line.includes('may only be called in response to a user gesture'))
-    assert.equal(notReal.length, 5)
+    assert.equal(notReal.length, 6)
     assert.deepEqual([...panel.log, ...browser.workerLog.filter((line) => !notReal.includes(line))], [])
   })
 }

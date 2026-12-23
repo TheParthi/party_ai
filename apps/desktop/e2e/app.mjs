@@ -15,6 +15,9 @@ const identifier = `ai.quickassist.desktop.${PROFILE}`
 const folders = [join(process.env.APPDATA, identifier), join(process.env.LOCALAPPDATA, identifier)]
 const settingsFile = join(folders[0], 'settings.json')
 
+/** Holds the title of the window that tests mean by "the program in front". A hidden desktop has none. */
+export const sourceFile = join(folders[0], 'source.txt')
+
 export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 export async function until(check, what, timeout = 10_000) {
   const end = Date.now() + timeout
@@ -42,7 +45,7 @@ export function writeSettings(settings) {
 /** `page` is the main window. Its console errors are collected in `log`. */
 export async function openApp({ args = [] } = {}) {
   mustBeOffScreen()
-  const env = { ...process.env, QUICKASSIST_PROFILE: PROFILE, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }
+  const env = { ...process.env, QUICKASSIST_PROFILE: PROFILE, QUICKASSIST_TEST_SOURCE: sourceFile, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }
   const child = spawn(program, args, { env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => (output += data))

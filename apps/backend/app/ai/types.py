@@ -1,12 +1,14 @@
 """Values passed between the parts of the orchestration engine."""
 
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 
 from app.ai.prompts import Ask, PreparedImage
 from app.models import ProviderCredential
 from app.models.enums import Capability, Currency, TaskType
+from app.services.settings import RuntimeSettings
 
 
 @dataclass(frozen=True)
@@ -63,5 +65,7 @@ class AiRequest:
     """False leaves the conversation as it is."""
     images: tuple[PreparedImage, ...] = ()
     """Only when answering again: the question's images, if the client still has them."""
+    change: Callable[[Ask, RuntimeSettings], Ask] | None = None
+    """Only when answering again: makes another request of the stored question."""
     keep_images: bool = False
     """The user wants images to stay with the conversation for a while."""

@@ -5,6 +5,7 @@ import { cn } from '@ui/lib/utils'
 import { useChat, type ChatMessage } from '../chat'
 import { withoutMarks } from '../compose'
 import { regenerate } from '../workspace'
+import { AnswerForm } from './answer-form'
 import { CodeChecks, CodeNext } from './code-notes'
 import { CopyButton } from './copy-button'
 import { ShownImages } from './pictures'
@@ -12,7 +13,7 @@ import { ShownImages } from './pictures'
 const Markdown = lazy(() => import('./markdown'))
 
 /** Messages keep their identity while another one changes, so finished ones are not drawn again. */
-export const Message = memo(function Message(props: { message: ChatMessage; last: boolean; idle: boolean; again: boolean }) {
+export const Message = memo(function Message(props: { message: ChatMessage; last: boolean; idle: boolean; again: boolean; question?: ChatMessage }) {
   return props.message.author === 'USER' ? <Question message={props.message} /> : <Answer {...props} />
 })
 
@@ -85,7 +86,7 @@ function Waiting() {
   return upload === null ? 'Waiting for the answer' : `Sending, ${Math.floor(upload * 100)}%`
 }
 
-function Answer({ message, last, idle, again }: { message: ChatMessage; last: boolean; idle: boolean; again: boolean }) {
+function Answer({ message, last, idle, again, question }: { message: ChatMessage; last: boolean; idle: boolean; again: boolean; question?: ChatMessage }) {
   const { content, status, modelName } = message
   const live = status === 'STREAMING'
   if (status === 'WAITING' || (live && !content)) {
@@ -134,6 +135,7 @@ function Answer({ message, last, idle, again }: { message: ChatMessage; last: bo
           </div>
         </footer>
       )}
+      {last && !live && again && question && <AnswerForm question={question} idle={idle} />}
       {last && !live && message.checks.length > 0 && <CodeNext message={message} idle={idle} />}
     </li>
   )
