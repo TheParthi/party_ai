@@ -60,6 +60,13 @@ def test_forged_and_expired_tokens_are_refused(
     assert caught.value.code == code
 
 
+def test_a_clock_that_was_set_back_refuses_nobody() -> None:
+    payload = jwt.decode(create_access_token(SETTINGS, CLAIMS), options={"verify_signature": False})
+    ahead = payload | {"iat": datetime.now(UTC) + timedelta(seconds=3)}
+    key = SETTINGS.jwt_secret.get_secret_value()
+    assert read_access_token(SETTINGS, jwt.encode(ahead, key, algorithm="HS256")) == CLAIMS
+
+
 def test_csrf_token_is_bound_to_its_refresh_token() -> None:
     token = csrf_token_for(SETTINGS, "refresh-a")
     assert csrf_token_matches(SETTINGS, "refresh-a", token)

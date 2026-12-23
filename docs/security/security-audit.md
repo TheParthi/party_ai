@@ -26,6 +26,7 @@ weaknesses. It is **not** an independent penetration test, which is still needed
 ## Found and fixed in this phase
 
 - The container's proxy did not pass WebSockets on, so listening could not work behind it.
+- A new session could be refused for a second when the server's clock was set back. The time of issue is no longer checked; the end still is.
 - Addresses were protected one by one, and tested one by one. Now a test covers all of them, including future ones.
 - Conversations could not be given an end. An administrator can now set one.
 

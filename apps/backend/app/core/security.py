@@ -70,7 +70,8 @@ def read_access_token(settings: Settings, token: str) -> AccessClaims:
             algorithms=["HS256"],
             audience=_AUDIENCE,
             issuer=_ISSUER,
-            options={"require": ["exp", "iat", "sub", "sid"]},
+            # When it was issued decides nothing, and a clock that was set back would refuse a new token.
+            options={"require": ["exp", "iat", "sub", "sid"], "verify_iat": False},
         )
         return AccessClaims(uuid.UUID(payload["sub"]), uuid.UUID(payload["sid"]))
     except jwt.ExpiredSignatureError:

@@ -34,7 +34,7 @@ export async function until(check, what, timeout = 10_000) {
 }
 
 export function clearProfile() {
-  for (const folder of folders) rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  for (const folder of folders) rmSync(folder, { recursive: true, force: true, maxRetries: 30, retryDelay: 300 })
 }
 export const readSettings = () => JSON.parse(readFileSync(settingsFile, 'utf8'))
 export function writeSettings(settings) {
