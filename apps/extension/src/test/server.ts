@@ -11,7 +11,7 @@ export const USER: Schema<'UserOut'> = {
   role: 'USER',
   status: 'ACTIVE',
   theme: 'SYSTEM',
-  preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false },
+  preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false, programming_language: null, code_level: null },
   created_at: '2026-12-01T08:00:00Z',
   last_login_at: null,
 }
@@ -34,10 +34,11 @@ export function events(...pieces: string[]) {
   return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
 }
 const CONVERSATION = '7c7c7c7c-0000-4000-8000-000000000001'
-export const answerEvents = (text: string, conversation: string | null = CONVERSATION) => [
+type Done = Partial<Schema<'StreamDone'>>
+export const answerEvents = (text: string, conversation: string | null = CONVERSATION, done: Done = {}) => [
   event('start', { request_id: 'r1', conversation_id: conversation, provider: 'Local', model: 'Small model' }),
   event('delta', { text }),
-  event('done', { request_id: 'r1', conversation_id: conversation, message_id: crypto.randomUUID(), source_shortened: false }),
+  event('done', { request_id: 'r1', conversation_id: conversation, message_id: crypto.randomUUID(), source_shortened: false, code_checks: [], finish_reason: 'stop', ...done }),
 ]
 
 export class Server {

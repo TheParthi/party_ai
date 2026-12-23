@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 from app.models.enums import (
     BudgetPeriod,
     BudgetScope,
+    CodeCheckStatus,
     CostStatus,
     Currency,
     TaskType,
@@ -32,6 +33,10 @@ class UsageOut(ApiModel):
     category: str | None
     """The action within the task type, such as SUMMARIZE."""
     prompt_template: str | None
+    language: str | None
+    """Programming language, for CODING."""
+    code_check: CodeCheckStatus | None
+    """Result of the syntax check. Code in answers is never compiled or run."""
     status: UsageStatus
     error_category: str | None
     input_tokens: int | None

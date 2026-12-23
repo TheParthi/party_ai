@@ -11,9 +11,20 @@ from app.ai.streaming import EventStreamResponse
 from app.ai.types import AiRequest
 from app.api.deps import CurrentPrincipal, DbDep, OrchestratorDep, SessionsDep
 from app.core import rate_limit
+from app.core.errors import InvalidInputError
 from app.models.enums import TaskType
-from app.schemas.answers import Answer, ImageQuestion, RegenerateInput, StreamEvents, TextQuestion
-from app.schemas.asks import AskDetails, ImageAction, Source, SourceKind, TextAction
+from app.schemas.answers import (
+    Answer,
+    CodeInput,
+    CodeQuestion,
+    CodeToWorkOn,
+    DebugInput,
+    ImageQuestion,
+    RegenerateInput,
+    StreamEvents,
+    TextQuestion,
+)
+from app.schemas.asks import AskDetails, CodeAction, ImageAction, Source, SourceKind, TextAction
 from app.schemas.identity import Preferences
 from app.services import images
 from app.services.settings import RuntimeSettings
@@ -137,6 +148,95 @@ async def answer_image(
         keep_images=preferences.keep_images,
     )
     return await _respond(orchestrator, request)
+
+
+async def _code(
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+    body: CodeQuestion,
+    action: CodeAction,
+    **options: Any,
+) -> Answer | Response:
+    settings = await _limit(principal, db, sessions)
+    preferences = Preferences.model_validate(principal.user.preferences)
+    known = {name.casefold(): name for name in settings.coding_languages}
+    language = known.get(body.language.casefold()) if body.language else None
+    if body.language and language is None:
+        raise InvalidInputError(f"Choose one of these languages: {', '.join(settings.coding_languages)}.")
+    if language is None and action is CodeAction.SOLVE:
+        preferred = (preferences.programming_language or "").casefold()
+        language = known.get(preferred, settings.coding_languages[0])
+    details = AskDetails(
+        action=action,
+        note="" if action is CodeAction.ASK else body.message,
+        response_style=body.response_style or preferences.response_style,
+        source=body.source,
+        language=language,
+        level=body.level or preferences.code_level,
+        **options,
+    )
+    ask = Ask(TaskType.CODING, body.message, details)
+    return await _respond(
+        orchestrator, AiRequest(principal.user.id, ask, body.conversation_id, streamed=body.stream)
+    )
+
+
+_CODE: dict[str, Any] = {"response_model": Answer, "responses": {200: {"content": {"text/event-stream": {}}}}}
+
+
+@router.post("/answer/code", **_CODE)
+async def answer_code(
+    body: CodeInput,
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+) -> Answer | Response:
+    """Solve a problem, answer a programming question, or explain or optimize code.
+
+    Code in answers is checked for syntax errors and gaps, and is never compiled or run.
+    """
+    code_only = body.code_only and body.action in {CodeAction.SOLVE, CodeAction.OPTIMIZE}
+    return await _code(principal, db, sessions, orchestrator, body, body.action, code_only=code_only)
+
+
+@router.post("/answer/code/review", **_CODE)
+async def review_code(
+    body: CodeToWorkOn,
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+) -> Answer | Response:
+    """Review code, with defects apart from optional improvements."""
+    return await _code(principal, db, sessions, orchestrator, body, CodeAction.REVIEW)
+
+
+@router.post("/answer/code/debug", **_CODE)
+async def debug_code(
+    body: DebugInput,
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+) -> Answer | Response:
+    """Find the cause of a failure from code, messages or a description."""
+    options = {"error_output": body.error_output}
+    return await _code(principal, db, sessions, orchestrator, body, CodeAction.DEBUG, **options)
+
+
+@router.post("/answer/code/test-cases", **_CODE)
+async def write_test_cases(
+    body: CodeToWorkOn,
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+) -> Answer | Response:
+    """Write test cases. They are not executed, and the answer says so."""
+    return await _code(principal, db, sessions, orchestrator, body, CodeAction.TEST_CASES)
 
 
 @router.post(

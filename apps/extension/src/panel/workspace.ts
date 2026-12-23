@@ -10,6 +10,7 @@ import { activeTab } from '@/shared/tabs'
 import { chat, type Outgoing } from './chat'
 import { aboutText, type Excerpt } from './compose'
 import { ImageError, prepareImage, type Picture } from './images'
+import type { Scan } from './scan'
 import { CONVERSATIONS, imageLimits, maxContext, queryClient } from './query'
 
 export type View = 'chat' | 'conversations' | 'settings'
@@ -19,12 +20,19 @@ type Workspace = {
   mode: Mode
   draft: string
   excerpt: Excerpt | null
+  /** For Code mode: a problem or code, and the error message that goes with it. */
+  code: Excerpt | null
+  errorText: string
+  /** For Code mode: a picture that is being turned into text. */
+  scan: Scan | null
   /** For Image mode. They stay after a question, so that the next one can be about them too. */
   pictures: Picture[]
   /** Files are being read and, where needed, made smaller. */
   preparing: boolean
   /** The tab in which the user is choosing an area right now. */
   choosing: number | null
+  /** The mode that asked for the capture under way. Shortcuts and menus mean Image. */
+  captureFor: 'image' | 'code'
   /** The id of the picture that the next capture replaces. */
   retaking: string | null
   /** Why something the user asked for did not happen. */
@@ -38,6 +46,10 @@ const START: Workspace = {
   mode: 'ask',
   draft: '',
   excerpt: null,
+  code: null,
+  errorText: '',
+  scan: null,
+  captureFor: 'image',
   pictures: [],
   preparing: false,
   choosing: null,
@@ -45,6 +57,8 @@ const START: Workspace = {
   notice: null,
   focusQuestion: true,
 }
+/** No area is being chosen any more. */
+const NO_CAPTURE = { choosing: null, retaking: null, captureFor: 'image' } as const
 let state = START
 const listeners = new Set<() => void>()
 
@@ -75,34 +89,41 @@ export function openConversation(id: string) {
   update({ view: 'chat', notice: null, focusQuestion: true, pictures: unsent(state.pictures) })
 }
 
-type Unsent = Pick<Workspace, 'draft' | 'excerpt'>
-const NOTHING: Unsent = { draft: '', excerpt: null }
-/** What was put back into the field after the last failure. */
-let returned: Unsent | null = null
+type Unsent = Pick<Workspace, 'draft' | 'excerpt' | 'code' | 'errorText'>
+/** What a question uses up in each mode. The rest waits for the other modes. */
+const USED: Record<Mode, Partial<Unsent>> = {
+  ask: { draft: '' },
+  text: { draft: '', excerpt: null },
+  image: { draft: '' },
+  code: { draft: '', code: null, errorText: '' },
+}
+const unsentNow = (): Unsent => ({ draft: state.draft, excerpt: state.excerpt, code: state.code, errorText: state.errorText })
+const isUnchanged = (before: Unsent) => (Object.keys(before) as (keyof Unsent)[]).every((name) => state[name] === before[name])
+/** What was put back into the field after the last failure, and what sending it leaves there. */
+let returned: { sent: Unsent; left: Unsent } | null = null
 
 /** Empties the field, and fills it again when there was no answer and nothing new was typed. */
-async function deliver(start: () => Promise<void>, sent: Unsent, left: Unsent = NOTHING) {
+async function deliver(start: () => Promise<void>, sent: Unsent, left: Unsent) {
   returned = null
   update({ ...left, notice: null, focusQuestion: true })
   await start()
   const failed = chat.get().messages.at(-1)?.status === 'FAILED'
-  if (failed && state.draft === left.draft && state.excerpt === left.excerpt) {
-    returned = sent
+  if (failed && isUnchanged(left)) {
+    returned = { sent, left }
     update(sent)
   }
 }
 
-/** `left` is what stays in the field, for an action that does not use all of it. */
-export function submit(outgoing: Outgoing, left?: Unsent) {
-  const { draft, excerpt } = state
+/** `used` is what the question takes out of the field, for an action that does not use all of it. */
+export function submit(outgoing: Outgoing, used = USED[state.mode]) {
+  const sent = unsentNow()
   if (outgoing.images) update({ pictures: state.pictures.map((picture) => ({ ...picture, isSent: true })) })
-  return deliver(() => chat.send(outgoing), { draft, excerpt }, left)
+  return deliver(() => chat.send(outgoing), sent, { ...sent, ...used })
 }
 
 export function retry() {
-  const { draft, excerpt } = state
-  const untouched = returned?.draft === draft && returned.excerpt === excerpt
-  return deliver(chat.retry, { draft, excerpt }, untouched ? NOTHING : { draft, excerpt })
+  const now = unsentNow()
+  return deliver(chat.retry, now, returned && isUnchanged(returned.sent) ? returned.left : now)
 }
 
 export function regenerate() {
@@ -148,12 +169,28 @@ export async function addFiles(files: Iterable<File>) {
   if (problem) update({ notice: problem })
 }
 
-async function addCapture(image: CapturedImage) {
+/** A picture for Code mode, which wants the text in it. */
+const startScan = (image: CapturedImage) => update({ scan: { image, status: 'waiting', text: '', problem: null } })
+
+export async function scanFile(file: File) {
+  const owner = person
+  update({ notice: null })
+  try {
+    const image = await prepareImage(file, file.name || 'Pasted picture', imageLimits().megabytes)
+    if (owner === person) startScan(image)
+  } catch (error) {
+    update({ notice: (error as Error).message })
+  }
+}
+
+async function addCapture(image: CapturedImage, wantedBy: 'image' | 'code') {
   const owner = person
   const blob = await (await fetch(image.dataUrl)).blob()
   try {
     const ready = await prepareImage(blob, image.name, imageLimits().megabytes)
-    if (owner === person) attach([ready], true)
+    if (owner !== person) return
+    if (wantedBy === 'code') startScan(ready)
+    else attach([ready], true)
   } catch (error) {
     update({ notice: (error as Error).message, retaking: null })
   }
@@ -163,20 +200,20 @@ export const removePicture = (id: string) =>
   update({ pictures: state.pictures.filter((picture) => picture.id !== id), focusQuestion: true })
 
 /** Lets the user choose an area of the page in front, for a new picture or in place of an earlier one. */
-export async function choosePart(retaking: string | null = null) {
+export async function choosePart(retaking: string | null = null, captureFor: 'image' | 'code' = 'image') {
   try {
     const tab = await activeTab()
-    update({ notice: null, retaking })
+    update({ notice: null, retaking, captureFor })
     await sendToBackground({ type: 'start-capture', tabId: tab.id! })
   } catch (error) {
-    update({ notice: (error as Error).message, retaking: null })
+    update({ notice: (error as Error).message, ...NO_CAPTURE })
   }
 }
 
 export function stopChoosing() {
   const { choosing } = state
   if (choosing === null) return
-  update({ choosing: null, retaking: null, focusQuestion: true })
+  update({ ...NO_CAPTURE, focusQuestion: true })
   void sendToBackground({ type: 'cancel-capture', tabId: choosing })
 }
 
@@ -189,14 +226,14 @@ export function takeIntent(intent: Intent) {
     case 'settings':
       return update({ view: 'settings' })
     case 'problem':
-      return update({ view: 'chat', notice: intent.message, choosing: null, retaking: null })
+      return update({ view: 'chat', notice: intent.message, ...NO_CAPTURE })
     case 'capturing':
-      return update({ ...here, mode: 'image', choosing: intent.tabId })
+      return update({ ...here, mode: state.captureFor, choosing: intent.tabId })
     case 'image':
-      update({ ...here, mode: 'image', choosing: null })
-      return void addCapture(intent.image)
+      void addCapture(intent.image, state.captureFor)
+      return update({ ...here, mode: state.captureFor, choosing: null, captureFor: 'image' })
     case 'capture-cancelled':
-      return update({ choosing: null, retaking: null })
+      return update(NO_CAPTURE)
     case 'selection': {
       const excerpt: Excerpt = { ...intent.selection, kind: 'SELECTION' }
       // A text that is too long is shown first, with what will be left out.

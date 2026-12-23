@@ -29,6 +29,7 @@ from app.ai.adapters.base import (
     TokenUsage,
 )
 from app.ai.budget import BudgetManager
+from app.ai.code_check import check_answer, overall
 from app.ai.context import HistoryMessage, Prompt, build_prompt, estimate_tokens
 from app.ai.errors import (
     RETRYABLE_CODES,
@@ -71,7 +72,7 @@ from app.schemas.answers import (
     StreamStart,
     TokenCounts,
 )
-from app.schemas.asks import AskDetails, ResponseStyle, Source, SourceKind, TextAction
+from app.schemas.asks import AskDetails, CodeCheck, ResponseStyle, Source, SourceKind, TextAction
 from app.services import conversations, images
 from app.services.flags import ai_is_enabled
 from app.services.providers import ProviderService
@@ -130,6 +131,7 @@ class Run:
     """Worst-case cost of the attempt in progress."""
     in_flight: bool = False
     """The provider has been called and has not finished."""
+    code_checks: list[CodeCheck] = field(default_factory=list)
     message_id: uuid.UUID | None = None
     saved: bool = False
     started: float = field(default_factory=time.perf_counter)
@@ -266,6 +268,7 @@ class Orchestrator:
             assert ask is not None  # noqa: S101  (only a conversation can be asked to answer again)
             run.ask, run.brief = ask, write_brief(ask)
             run.draft.task_type = ask.task_type
+            run.draft.language = ask.details.language
             run.draft.category, run.draft.template = ask.details.action, run.brief.template.name
             check_ask(ask, run.settings)
             needed = {Capability.TEXT_INPUT, Capability.TEXT_OUTPUT}
@@ -525,6 +528,9 @@ class Orchestrator:
                     self._charge_answer(run, target, prompt)
                     draft.ledger.charge = before
                 draft.ledger.add_unknown(run.reserved)
+        if run.answer.parts and draft.task_type is TaskType.CODING:
+            run.code_checks = await asyncio.to_thread(check_answer, run.answer.text, draft.language)
+            draft.code_check = overall(run.code_checks)
         latency = run.elapsed_ms
         logger.info(
             "ai_request",
@@ -571,6 +577,7 @@ class Orchestrator:
                 details=ask.details.model_dump(mode="json", exclude_defaults=True),
                 answer=run.answer.text,
                 answer_status=MessageStatus.COMPLETE if complete else MessageStatus.INCOMPLETE,
+                code_checks=[check.model_dump(mode="json") for check in run.code_checks],
                 model_name=target.model_name,
                 request_id=run.draft.request_id,
                 images=ask.images,
@@ -614,4 +621,5 @@ class Orchestrator:
             cost=Cost(amount=draft.ledger.cost, currency=Currency.INR, status=draft.ledger.status),
             latency_ms=run.elapsed_ms,
             source_shortened=bool(run.prompt and run.prompt.source_shortened),
+            code_checks=run.code_checks,
         )

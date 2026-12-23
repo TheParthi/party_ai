@@ -21,6 +21,7 @@ async def assistant_config(_: CurrentPrincipal, db: DbDep, providers: ProvidersD
         ready=await ready_tasks(db, providers.registry),
         max_message_chars=settings.max_message_chars,
         max_context_chars=settings.max_context_chars,
+        coding_languages=settings.coding_languages,
         max_image_megabytes=settings.max_image_megabytes,
         max_images_per_message=settings.max_images_per_message,
         image_retention_days=settings.image_retention_days,

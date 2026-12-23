@@ -10,7 +10,7 @@ import { RouteForm } from './route-form'
 
 const TASKS: Record<Schema<'TaskType'>, { title: string; description: string }> = {
   GENERAL_TEXT: { title: 'Text questions', description: 'Questions, and work on selected text or a page.' },
-  CODING: { title: 'Coding', description: 'Help with program code' },
+  CODING: { title: 'Coding', description: 'Programming problems, and work on code.' },
   IMAGE: { title: 'Images', description: 'Questions about pictures. Only models marked “Reads images” are offered.' },
   MEETING_STT: { title: 'Meetings', description: 'Turning speech into text' },
   RESUME: { title: 'Resumes', description: 'Help with resumes' },

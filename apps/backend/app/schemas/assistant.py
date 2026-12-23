@@ -13,6 +13,7 @@ class AssistantConfig(ApiModel):
     max_message_chars: int
     max_context_chars: int
     """Characters of selected or page text with one message."""
+    coding_languages: list[str]
     max_image_megabytes: int
     max_images_per_message: int
     image_retention_days: int

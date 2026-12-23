@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
+import { useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
 import { Crop, Ellipsis, ImagePlus, RefreshCw, X } from 'lucide-react'
 import { Button } from '@ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@ui/dropdown-menu'
@@ -6,10 +6,11 @@ import { cn } from '@ui/lib/utils'
 import { DIRECT, FURTHER, IMAGE_ACTIONS, type ImagePreset } from '@/shared/image-actions'
 import { useChat } from '../chat'
 import { aboutPictures } from '../compose'
+import { Choosing } from '../composer/choosing'
 import { Composer } from '../composer/composer'
 import { PictureButton, sizeOf } from '../conversation/pictures'
 import { ACCEPTED, type Picture } from '../images'
-import { addFiles, choosePart, removePicture, stopChoosing, submit, useWorkspace } from '../workspace'
+import { addFiles, choosePart, removePicture, submit, useWorkspace } from '../workspace'
 import type { ModeProps } from './registry'
 
 export default function ImageMode({ limit }: ModeProps) {
@@ -104,22 +105,6 @@ function Sources() {
   )
 }
 
-function Choosing() {
-  useEffect(() => {
-    const cancel = (event: KeyboardEvent) => event.key === 'Escape' && stopChoosing()
-    document.addEventListener('keydown', cancel)
-    return () => document.removeEventListener('keydown', cancel)
-  }, [])
-  return (
-    <div role="status" className="flex items-center gap-2 rounded-control bg-sunken py-1 pr-1 pl-3 text-sm">
-      <span className="min-w-0 flex-1 py-1">Choose an area on the page.</span>
-      <Button size="sm" onClick={stopChoosing}>
-        Cancel
-      </Button>
-    </div>
-  )
-}
-
 function Pictures({ pictures }: { pictures: Picture[] }) {
   const many = pictures.length > 1
   const isSent = pictures.some((picture) => picture.isSent)
@@ -174,9 +159,9 @@ function Pictures({ pictures }: { pictures: Picture[] }) {
 }
 
 function Actions({ pictures }: { pictures: Picture[] }) {
-  const { draft, excerpt } = useWorkspace()
+  const { draft } = useWorkspace()
   const idle = useChat().activity === 'idle'
-  const run = (action: ImagePreset) => void submit(aboutPictures(action, pictures), { draft, excerpt })
+  const run = (action: ImagePreset) => void submit(aboutPictures(action, pictures), { draft })
   return (
     <div role="group" aria-label="What to do with the picture" className="flex gap-1.5">
       {DIRECT.map((action) => (

@@ -63,3 +63,23 @@ test('turns the notes on long conversations off', async () => {
   await user.click(screen.getByRole('button', { name: 'Save instructions' }))
   await waitFor(() => expect(server.calls('PATCH /settings')[0]?.body).toEqual({ summarize_history: false }))
 })
+
+test('checks the list of programming languages and saves it as names', async () => {
+  const { server, user } = openApp('/system', { ...base, 'PATCH /settings': settings({ coding_languages: ['Java', 'C++'] }) })
+  const list = await screen.findByLabelText('Programming languages')
+  expect(list).toHaveValue('Java, Python')
+  const type = async (text: string) => {
+    await user.clear(list)
+    await user.type(list, text)
+    await user.click(screen.getByRole('button', { name: 'Save code settings' }))
+  }
+  await type(' , ')
+  expect(await screen.findByText('Enter at least one name.')).toBeInTheDocument()
+  await type('Java, java')
+  expect(await screen.findByText('List each name once.')).toBeInTheDocument()
+  await type('Java, <b>')
+  expect(await screen.findByText(/Each starts with a letter/)).toBeInTheDocument()
+  expect(server.calls('PATCH /settings')).toHaveLength(0)
+  await type('Java,  C++ ,')
+  await waitFor(() => expect(server.calls('PATCH /settings')[0]?.body).toEqual({ coding_languages: ['Java', 'C++'] }))
+})

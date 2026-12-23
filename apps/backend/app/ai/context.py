@@ -5,8 +5,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.ai.adapters.base import ChatMessage, GenerationRequest, MessageRole
-from app.ai.prompts import Brief, PreparedImage, Turn, wrap_material
+from app.ai.prompts import Brief, PreparedImage, Turn, material_rule, wrap_material
 from app.ai.types import Target
+from app.models.enums import TaskType
 from app.services.settings import RuntimeSettings
 
 _TOKENS_PER_MESSAGE = 4
@@ -69,7 +70,9 @@ def build_prompt(
     summary: str = "",
 ) -> Prompt | None:
     """Keep the newest history that fits. Return ``None`` when even the question alone does not fit."""
-    output = min(settings.max_output_tokens, target.max_output_tokens or settings.max_output_tokens)
+    coding = brief.task_type is TaskType.CODING
+    output = settings.coding_max_output_tokens if coding else settings.max_output_tokens
+    output = min(output, target.max_output_tokens or output)
     # Images come on top of the limit for text. A large one alone could otherwise use it up.
     image_tokens = sum(estimate_image_tokens(image) for image in brief.turn.images)
     room = settings.max_context_tokens + image_tokens
@@ -77,10 +80,14 @@ def build_prompt(
         output = min(output, max(target.context_window // 2, _MIN_OUTPUT_TOKENS))
         room = min(room, target.context_window - output)
 
-    system = "\n\n".join(part for part in (settings.system_instruction, brief.system) if part)
+    # The rules of the template come last, so that they win over what an administrator adds.
+    own = settings.coding_instruction if coding else ""
+    instructions = (settings.system_instruction, own, brief.system)
+    system = "\n\n".join(part for part in instructions if part)
     if summary:
         system += "\n\nNotes about the earlier part of this conversation:\n" + wrap_material("notes", summary)
-    used = estimate_tokens(system) + image_tokens + 2 * _TOKENS_PER_MESSAGE
+    rule = material_rule(system, brief.turn.render(), *(earlier.turn.render() for earlier in history))
+    used = estimate_tokens(system + rule) + image_tokens + 2 * _TOKENS_PER_MESSAGE
     fitted = _fit(brief.turn, room - used)
     if fitted is None:
         return None
@@ -98,6 +105,7 @@ def build_prompt(
     # Providers expect a conversation to open with the user.
     while kept and kept[-1].role is not MessageRole.USER:
         used -= estimate_tokens(kept.pop().content) + _TOKENS_PER_MESSAGE
+    system += material_rule(system, question, *(message.content for message in kept))
     ask = ChatMessage(MessageRole.USER, question, tuple(image.data for image in brief.turn.images))
     request = GenerationRequest(
         model=target.model_identifier,

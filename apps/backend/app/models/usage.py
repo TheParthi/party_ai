@@ -23,6 +23,7 @@ from app.db.base import Base, CreatedMixin, TimestampMixin, UuidMixin
 from app.models.enums import (
     BudgetPeriod,
     BudgetScope,
+    CodeCheckStatus,
     CostStatus,
     Currency,
     ReservationStatus,
@@ -60,6 +61,10 @@ class UsageRecord(UuidMixin, CreatedMixin, Base):
     """What was asked for within the task type, such as SUMMARIZE. Null in records from before version 0.6."""
     prompt_template: Mapped[str | None] = mapped_column(String(60))
     """Name and version of the prompt template."""
+    language: Mapped[str | None] = mapped_column(String(40))
+    """Programming language of a CODING request."""
+    code_check: Mapped[CodeCheckStatus | None] = enum_column(CodeCheckStatus, nullable=True)
+    """Least good result of the syntax check. Answers are never compiled or run."""
     status: Mapped[UsageStatus] = enum_column(UsageStatus)
     error_category: Mapped[str | None] = mapped_column(String(40))
     """A provider ErrorCategory, or the application's own rejection code."""

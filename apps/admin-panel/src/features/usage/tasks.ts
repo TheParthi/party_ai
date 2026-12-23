@@ -22,6 +22,13 @@ const OWN_ACTIONS: Partial<Record<TaskType, Record<string, string>>> = {
     ERROR: 'Error in a picture',
     EXTRACT_TEXT: 'Copy the text',
   },
+  CODING: {
+    SOLVE: 'Solve a problem',
+    DEBUG: 'Fix an error',
+    OPTIMIZE: 'Optimize',
+    REVIEW: 'Review',
+    TEST_CASES: 'Test cases',
+  },
 }
 
 const ACTIONS: Record<string, string> = {

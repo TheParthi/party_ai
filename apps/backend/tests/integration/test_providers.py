@@ -320,15 +320,16 @@ async def test_every_change_is_audited(admin: httpx.AsyncClient) -> None:
         await admin.post(f"{path}/disable")
         await admin.delete(f"{path}/credentials")
     items = (await admin.get(f"{API}/audit-logs")).json()["items"]
-    actions = [i["action"] for i in reversed(items) if i["resource_type"] == "provider"]
-    assert actions == [
-        "provider.created",
+    # Not compared in order: the clock of a Docker virtual machine sometimes steps back.
+    actions = [i["action"] for i in items if i["resource_type"] == "provider"]
+    assert sorted(actions) == [
         "credential.added",
-        "credential.tested",
-        "provider.enabled",
-        "credential.rotated",
-        "provider.disabled",
         "credential.revoked",
+        "credential.rotated",
+        "credential.tested",
+        "provider.created",
+        "provider.disabled",
+        "provider.enabled",
     ]
 
 

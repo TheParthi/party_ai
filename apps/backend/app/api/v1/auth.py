@@ -157,9 +157,12 @@ async def me(principal: CurrentPrincipal) -> UserOut:
 @router.patch("/me")
 async def update_me(body: ProfileUpdate, principal: CurrentPrincipal, db: DbDep) -> UserOut:
     """Change your own name, theme or preferences."""
-    changes = body.model_dump(mode="json", exclude_none=True)
-    if "preferences" in changes:
-        changes["preferences"] = principal.user.preferences | changes["preferences"]
+    changes = body.model_dump(mode="json", exclude_none=True, exclude={"preferences"})
+    if body.preferences:
+        # Null is a choice here: it puts a preference back to its default.
+        sent = body.preferences.model_dump(mode="json", exclude_unset=True)
+        merged = principal.user.preferences | sent
+        changes["preferences"] = {key: value for key, value in merged.items() if value is not None}
     for field, value in changes.items():
         setattr(principal.user, field, value)
     await db.commit()

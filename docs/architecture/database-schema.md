@@ -41,10 +41,10 @@ erDiagram
 | `provider_credentials` | Envelope-encrypted key. A partial unique index allows one active credential per provider. A check constraint requires sealed data while active and none afterwards |
 | `ai_models` | Capabilities, limits, prices with their verification state, availability |
 | `model_routes`, `model_route_targets` | One route per task type; target priority 1 is the primary model |
-| `usage_records` | One row per AI request, with tokens, cost, budget charge every provider attempt, the `category` (action) and the `prompt_template` version |
+| `usage_records` | One row per AI request, with tokens, cost, budget charge, every provider attempt, the `category` (action), the `prompt_template` version, and for code the `language` and `code_check` |
 | `budget_limits` | `GLOBAL`, `USER_DEFAULT` or `USER` scope, daily or monthly |
 | `budget_reservations` | Money held while a request runs |
-| `conversations`, `conversation_messages` | Owned by one user. Messages are numbered within the conversation. Questions keep their `task_type` and `details` (action, options, attached text). `summary` holds notes about messages up to `summary_through`. Deleting a conversation deletes its messages and keeps the usage records |
+| `conversations`, `conversation_messages` | Owned by one user. Messages are numbered within the conversation. Questions keep their `task_type` and `details` (action, options, attached text), answers their `code_checks`. `summary` holds notes about messages up to `summary_through`. Deleting a conversation deletes its messages and keeps the usage records |
 | `message_images` | Pictures of users who chose to keep them, with `expires_at`. Deleted with their message |
 | `feature_flags` | `ai_requests` is the kill switch |
 | `system_settings` | Changed settings only; defaults live in code |
@@ -69,12 +69,13 @@ erDiagram
 | `0002` | Conversations and messages; `usage_records.conversation_id` |
 | `0003` | Preferences, message details, notes on long conversations, category and template of usage records |
 | `0004` | Kept pictures |
+| `0005` | `language` and `code_check` of usage records, `code_checks` of messages |
 
 ## Working with migrations
 
 ```sh
 npm run db:migrate
-node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0004 -m "short name"
+node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0006 -m "short name"
 ```
 
 Review generated migrations before committing them: autogenerate does not see triggers or seed data.

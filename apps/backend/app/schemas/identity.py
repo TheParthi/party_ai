@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import StringConstraints
 
 from app.models.enums import RoleName, Theme, UserStatus
-from app.schemas.asks import LanguageName, ResponseStyle
+from app.schemas.asks import CodeLevel, LanguageName, ProgrammingLanguage, ResponseStyle
 from app.schemas.common import ApiInput, ApiModel, Email, Name, NewPassword
 
 
@@ -13,6 +13,9 @@ class Preferences(ApiModel):
     response_style: ResponseStyle = ResponseStyle.BALANCED
     target_language: LanguageName = "English"
     """What TRANSLATE uses when the request names no language."""
+    programming_language: ProgrammingLanguage | None = None
+    """Null means the first language that the administrator lists."""
+    code_level: CodeLevel | None = None
     keep_images: bool = False
     """Keep sent images with their conversation for the configured number of days."""
 
@@ -22,6 +25,8 @@ class PreferencesUpdate(ApiInput):
 
     response_style: ResponseStyle | None = None
     target_language: LanguageName | None = None
+    programming_language: ProgrammingLanguage | None = None
+    code_level: CodeLevel | None = None
     keep_images: bool | None = None
 
 

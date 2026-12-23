@@ -20,6 +20,10 @@ export type ChatMessage = {
   details: Details | null
   /** Only the first part of the attached text fitted into the request. */
   isShortened: boolean
+  /** The answer reached the longest length an administrator allows. */
+  isCut: boolean
+  /** What a parser said about the code of an answer. */
+  checks: Schema<'CodeCheck'>[]
   /** Pictures of a question. */
   images: ShownImage[]
 }
@@ -60,7 +64,7 @@ export const EMPTY: ChatState = {
   error: null,
 }
 const PAGE = 50
-const BLANK = { content: '', modelName: null, details: null, isShortened: false, images: [] }
+const BLANK = { content: '', modelName: null, details: null, isShortened: false, isCut: false, checks: [], images: [] }
 
 const toMessage = (message: Schema<'MessageOut'>): ChatMessage => ({
   key: message.id,
@@ -70,6 +74,8 @@ const toMessage = (message: Schema<'MessageOut'>): ChatMessage => ({
   modelName: message.model_name,
   details: message.details,
   isShortened: false,
+  isCut: false,
+  checks: message.code_checks,
   images: keptImages(message.details),
 })
 const keptImages = (details: Details | null): ShownImage[] =>
@@ -235,7 +241,7 @@ export class Chat {
       })
       cancelAnimationFrame(frame)
       if (this.running !== running) return null
-      update({ content: text, status: 'COMPLETE', isShortened: done.source_shortened })
+      update({ content: text, status: 'COMPLETE', isShortened: done.source_shortened, isCut: done.finish_reason === 'length', checks: done.code_checks })
       this.set({ activity: 'idle', conversationId: done.conversation_id ?? this.state.conversationId })
       this.onSaved()
       return done

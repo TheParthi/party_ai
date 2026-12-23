@@ -23,8 +23,7 @@ export type ModeDefinition = {
   about: string
   /** Shown in place of the question field when the server is not ready for this mode. */
   missing: string
-  /** Missing until the mode is built; it then counts as not set up. */
-  Component?: ComponentType<ModeProps>
+  Component: ComponentType<ModeProps>
 }
 
 export const MODES: ModeDefinition[] = [
@@ -64,8 +63,9 @@ export const MODES: ModeDefinition[] = [
     icon: Code,
     task: 'CODING',
     opening: 'What should the code do?',
-    about: 'For programming problems: a solution, and why it works.',
+    about: 'Paste a problem for a complete solution and why it works. Paste code to have it explained, fixed, reviewed or tested.',
     missing: 'Code questions are not set up on this server yet.',
+    Component: lazy(() => import('./code')),
   },
 ]
 

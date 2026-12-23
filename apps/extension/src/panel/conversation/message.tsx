@@ -5,6 +5,7 @@ import { cn } from '@ui/lib/utils'
 import { useChat, type ChatMessage } from '../chat'
 import { withoutMarks } from '../compose'
 import { regenerate } from '../workspace'
+import { CodeChecks, CodeNext } from './code-notes'
 import { CopyButton } from './copy-button'
 import { ShownImages } from './pictures'
 
@@ -19,6 +20,7 @@ export const Message = memo(function Message(props: { message: ChatMessage; last
 function Question({ message }: { message: ChatMessage }) {
   const text = message.content
   const source = message.details?.source
+  const error = message.details?.error_output
   return (
     <li className="space-y-2 border-t pt-4 first:border-0 first:pt-0">
       <span className="sr-only">You asked:</span>
@@ -29,8 +31,8 @@ function Question({ message }: { message: ChatMessage }) {
       {source && (
         <figure className="rounded-control bg-sunken px-3 py-2 text-sm text-muted">
           <blockquote>
-            <Folded className="whitespace-pre-line" lines="line-clamp-2" long={source.text.length > 90}>
-              {withoutMarks(source.text)}
+            <Folded className={source.kind === 'CODE' ? 'font-mono text-xs whitespace-pre-wrap' : 'whitespace-pre-line'} lines="line-clamp-2" long={source.text.length > 90}>
+              {source.kind === 'CODE' ? source.text : withoutMarks(source.text)}
             </Folded>
           </blockquote>
           {source.title && (
@@ -39,6 +41,16 @@ function Question({ message }: { message: ChatMessage }) {
               <PageLink url={source.url}>{source.title}</PageLink>
             </figcaption>
           )}
+        </figure>
+      )}
+      {error && (
+        <figure className="rounded-control bg-sunken px-3 py-2 text-sm text-muted">
+          <blockquote>
+            <Folded className="font-mono text-xs whitespace-pre-wrap" lines="line-clamp-2" long={error.length > 90}>
+              {error}
+            </Folded>
+          </blockquote>
+          <figcaption className="pt-1 text-xs">Error message</figcaption>
         </figure>
       )}
     </li>
@@ -99,6 +111,8 @@ function Answer({ message, last, idle, again }: { message: ChatMessage; last: bo
                 Stopped before the end
               </p>
             )}
+            {message.isCut && <p className="text-ink">The answer reached the longest length allowed here. Ask for the rest.</p>}
+            <CodeChecks checks={message.checks} />
             {message.isShortened && <p className="text-ink">The text was too long, so only its first part was used.</p>}
             {modelName && <p className="truncate">{modelName}</p>}
           </div>
@@ -120,6 +134,7 @@ function Answer({ message, last, idle, again }: { message: ChatMessage; last: bo
           </div>
         </footer>
       )}
+      {last && !live && message.checks.length > 0 && <CodeNext message={message} idle={idle} />}
     </li>
   )
 }

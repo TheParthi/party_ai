@@ -97,6 +97,16 @@ test('shows totals, says what is not known, and explains one request', async () 
   })
 })
 
+test('a coding request shows its language and that nothing was run', async () => {
+  const coding = { task_type: 'CODING', category: 'DEBUG', language: 'C++', code_check: 'SYNTAX_OK' } as const
+  const { user } = openApp('/usage', { ...base, 'GET /usage': page([usageRecord(coding)]) })
+  expect(await screen.findByText('Coding: Fix an error')).toBeInTheDocument()
+  expect(screen.getByText('C++')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /^Details of the request/ }))
+  expect(screen.getByText('No syntax error found')).toBeInTheDocument()
+  expect(screen.getByText('Never compiled or run')).toBeInTheDocument()
+})
+
 test('the chart can be read with the keyboard and as a table', async () => {
   const { user } = openApp('/usage', base)
   const chart = await screen.findByRole('group', { name: /^Estimated cost/ })

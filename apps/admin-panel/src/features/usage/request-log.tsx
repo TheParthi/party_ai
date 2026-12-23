@@ -72,7 +72,12 @@ const COLUMNS: Column<UsageRecord>[] = [
     id: 'kind',
     header: 'Kind',
     hideBelow: 'md',
-    cell: (record) => taskLabel(record.task_type, record.category),
+    cell: (record) => (
+      <>
+        {taskLabel(record.task_type, record.category)}
+        {record.language && <span className="block text-xs text-muted">{record.language}</span>}
+      </>
+    ),
   },
   { id: 'user', header: 'User', hideBelow: 'lg', cell: (record) => <span className="wrap-anywhere">{record.user_email}</span> },
   {
@@ -182,6 +187,12 @@ export function RequestLog({ since, summary, list }: Props) {
   )
 }
 
+const CODE_CHECKS: Record<NonNullable<UsageRecord['code_check']>, string> = {
+  SYNTAX_OK: 'No syntax error found',
+  SYNTAX_ERROR: 'Has a syntax error',
+  NOT_CHECKED: 'Not checked, because there is no parser for it',
+}
+
 type Attempt = { provider: string; model: string; error: string | null; latency_ms: number }
 
 function RequestDetail({ record }: { record: UsageRecord }) {
@@ -199,6 +210,12 @@ function RequestDetail({ record }: { record: UsageRecord }) {
           value: taskLabel(record.task_type, record.category),
           note: record.prompt_template && `Instructions ${record.prompt_template}`,
         },
+        ...(record.task_type === 'CODING'
+          ? [
+              { label: 'Programming language', value: record.language ?? 'Not chosen' },
+              { label: 'Code in the answer', value: record.code_check ? CODE_CHECKS[record.code_check] : 'None', note: 'Never compiled or run' },
+            ]
+          : []),
         { label: 'Model', value: record.model_name ?? 'None', note: record.provider_name },
         { label: 'Tokens', value: tokens, note: record.token_source === 'ESTIMATED' && 'Estimated from the text' },
         { label: 'Cost', value: costText(record), note: COST_NOTES[record.cost_status] },

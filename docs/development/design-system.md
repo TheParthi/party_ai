@@ -111,6 +111,8 @@ sheet   |highlighted text          x|
 
 - **Tabs sit on the field** because a mode changes how you ask. The conversation above stays the same one.
 - **A picture is large until it has been asked about.** Then it shrinks to one line, because the answer needs the room.
+- **Attached code keeps its lines.** It is shown as code, not under the highlighter, because its shape carries meaning.
+- **A picture of code becomes text the user can correct** before anything is done with it. Recognition is never trusted silently.
 - **Considered and rejected:** tabs at the top (they suggest four separate conversations), chat bubbles (they take a
   quarter of a narrow panel), a brand header (Chrome already shows the name above the panel), suggested prompts.
 - **Width:** 320px is the design width. Wide code and tables scroll in their own box. Buttons may wrap; tabs do not.

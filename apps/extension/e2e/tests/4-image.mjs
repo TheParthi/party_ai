@@ -19,7 +19,7 @@ export default async function ({ test, stack, site, browser, restart }) {
       .messages.flatMap(({ content }) => (Array.isArray(content) ? content : []))
       .filter(({ type }) => type === 'image_url')
       .map(({ image_url }) => image_url.url)
-  const usage = async () => (await stack.admin('GET', '/usage?limit=1')).items[0]
+  const usage = stack.lastUsage
   const uploads = () => panel.requests.filter(({ url }) => url.endsWith('/answer/image')).length
   const draw = async (from = { x: 200, y: 100 }, to = { x: 500, y: 300 }) => {
     await until(async () => page.evaluate(() => document.documentElement.children.length > 2), 'the overlay')

@@ -123,6 +123,8 @@ async def test_preferences_persist_and_apply(user: httpx.AsyncClient, platform: 
     assert (await user.get(ME)).json()["preferences"] == {
         "response_style": "BALANCED",
         "target_language": "English",
+        "programming_language": None,
+        "code_level": None,
         "keep_images": False,
     }
     await user.patch(ME, json={"preferences": {"response_style": "CONCISE"}})

@@ -44,7 +44,7 @@ LIVE_GEMINI_API_KEY=… LIVE_GEMINI_MODEL=… node infrastructure/scripts/py.mjs
 
 `LIVE_OPENAI_API_KEY` with `LIVE_OPENAI_MODEL`, and `LIVE_COMPATIBLE_API_KEY` with `LIVE_COMPATIBLE_MODEL` and
 `LIVE_COMPATIBLE_URL`, work the same way. For a model that accepts images, add `LIVE_GEMINI_VISION=1` (or `OPENAI`, `COMPATIBLE`) to
-include eight picture questions; `-s` prints the answers. `LIVE_TIMEOUT_SECONDS` gives a slow local model more time. In PowerShell use `$env:LIVE_GEMINI_API_KEY = '…'` first.
+include eight picture questions; six coding questions always run; `-s` prints the answers. `LIVE_TIMEOUT_SECONDS` gives a slow local model more time. In PowerShell use `$env:LIVE_GEMINI_API_KEY = '…'` first.
 
 A free local model also works:
 

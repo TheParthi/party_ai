@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -37,6 +37,8 @@ class ConversationMessage(UuidMixin, CreatedMixin, Base):
     task_type: Mapped[TaskType | None] = enum_column(TaskType, nullable=True)
     details: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     """``AskDetails`` of a question: the action, its options and the text it was about."""
+    code_checks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    """``CodeCheck`` for each code block of an answer to a CODING question."""
     model_name: Mapped[str | None] = mapped_column(String(120))
     request_id: Mapped[uuid.UUID | None]
     """Matches ``usage_records.request_id`` for answers."""

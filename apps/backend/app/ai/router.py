@@ -11,7 +11,7 @@ from app.models import ModelRoute
 from app.models.enums import Capability, TaskType
 from app.services.settings import RuntimeSettings
 
-OPERATIONAL_TASKS = {TaskType.GENERAL_TEXT, TaskType.IMAGE}
+OPERATIONAL_TASKS = {TaskType.GENERAL_TEXT, TaskType.IMAGE, TaskType.CODING}
 """Task types whose processing exists. The others can be prepared but not switched on yet."""
 
 ALWAYS_NEEDED = {

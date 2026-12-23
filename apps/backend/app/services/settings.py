@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import SystemSetting
 from app.models.enums import Currency, UnpricedPolicy
+from app.schemas.asks import ProgrammingLanguage
 from app.services.audit import Actor, AuditAction, record
 
 
@@ -46,6 +47,18 @@ class RuntimeSettings(BaseModel):
     image_retention_days: int = Field(default=7, ge=1, le=365)
     """How long an image stays when its owner has chosen to keep images."""
 
+    # Programming
+    coding_languages: list[ProgrammingLanguage] = Field(
+        default=["Java", "Python", "C", "C++", "JavaScript", "TypeScript", "SQL", "Go"],
+        min_length=1,
+        max_length=40,
+    )
+    """What people can choose. The first is preselected."""
+    coding_max_output_tokens: int = Field(default=4_096, ge=256, le=65_536)
+    """Complete programs with an explanation need more room than other answers."""
+    coding_instruction: str = Field(default="", max_length=4_000)
+    """Added to every coding template, for example a style guide."""
+
     # Calling providers
     request_timeout_seconds: int = Field(default=60, ge=1, le=300)
     max_retries: int = Field(default=2, ge=0, le=5)
@@ -70,6 +83,13 @@ class RuntimeSettings(BaseModel):
     """INR counted against the budget for a request whose cost is unknown. A caution, not a price."""
     usd_to_inr_rate: Decimal | None = Field(default=None, gt=0, le=1_000, decimal_places=4)
     """Needed to turn USD prices into INR. Until it is set, USD prices count as unknown."""
+
+    @field_validator("coding_languages")
+    @classmethod
+    def check_languages_differ(cls, value: list[str]) -> list[str]:
+        if len({name.casefold() for name in value}) != len(value):
+            raise ValueError("List each language once")
+        return value
 
     @field_validator("timezone")
     @classmethod

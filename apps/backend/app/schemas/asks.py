@@ -6,6 +6,7 @@ from typing import Annotated
 
 from pydantic import StringConstraints
 
+from app.models.enums import CodeCheckStatus
 from app.schemas.common import ApiInput, ApiModel
 
 
@@ -37,6 +38,21 @@ class ImageAction(StrEnum):
     EXTRACT_TEXT = "EXTRACT_TEXT"
 
 
+class CodeAction(StrEnum):
+    SOLVE = "SOLVE"
+    ASK = "ASK"
+    EXPLAIN = "EXPLAIN"
+    OPTIMIZE = "OPTIMIZE"
+    DEBUG = "DEBUG"
+    REVIEW = "REVIEW"
+    TEST_CASES = "TEST_CASES"
+
+
+class CodeLevel(StrEnum):
+    BEGINNER = "BEGINNER"
+    ADVANCED = "ADVANCED"
+
+
 class ResponseStyle(StrEnum):
     CONCISE = "CONCISE"
     BALANCED = "BALANCED"
@@ -47,10 +63,16 @@ class SourceKind(StrEnum):
     SELECTION = "SELECTION"
     PAGE = "PAGE"
     PASTED = "PASTED"
+    CODE = "CODE"
 
 
 LanguageName = Annotated[str, StringConstraints(max_length=40, pattern=r"^[^\W\d_][\w '()\-]+$")]
 """A language in words. The narrow pattern keeps it from carrying instructions."""
+
+
+ProgrammingLanguage = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=40, pattern=r"^[A-Za-z][\w+#./ \-]*$")
+]
 
 
 class Source(ApiInput):
@@ -75,6 +97,17 @@ class ImageInfo(ApiModel):
     """``GET /images/{id}`` can return it."""
 
 
+class CodeCheck(ApiModel):
+    """A look at one code block of an answer. The code was not compiled or run."""
+
+    language: str
+    status: CodeCheckStatus
+    line: int | None = None
+    """Where the first problem is, counted within the block."""
+    is_incomplete: bool = False
+    """The code contains a placeholder where code should be."""
+
+
 class AskDetails(ApiModel):
     action: str
     note: str = ""
@@ -83,3 +116,8 @@ class AskDetails(ApiModel):
     target_language: str | None = None
     source: Source | None = None
     images: list[ImageInfo] = []
+    error_output: str = ""
+    """An error message, a stack trace or the output of a failed test."""
+    language: str | None = None
+    level: CodeLevel | None = None
+    code_only: bool = False

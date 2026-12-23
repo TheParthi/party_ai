@@ -9,6 +9,7 @@ code is in `apps/backend/app/ai`.
 | `validator.py` | Checks the message before anything is spent |
 | `router.py`, `model_registry.py` | Turn a task type into an ordered list of usable models |
 | `prompts/` | Versioned instructions for each action, and how attached text is marked: [prompt templates](../text-intelligence/prompt-templates.md) |
+| `code_check.py` | Parses the code in an answer without running it: [why](../coding-intelligence/code-execution-security.md) |
 | `context.py` | Chooses how much history and attached text fits and builds the prompt |
 | `budget.py`, `pricing.py` | Reserve money, estimate and calculate cost |
 | `registry.py`, `adapters/` | Provider integrations behind one contract |
@@ -50,7 +51,8 @@ fallbacks in order. A model is skipped when it or its provider is off, the provi
 lacks a capability the task needs (text in, text out, and streaming for a streamed request, plus any
 capability the route requires).
 
-`GENERAL_TEXT` and `IMAGE` can be enabled. `IMAGE` also needs a model that accepts images. The other task types exist so that later phases can add processing
+`GENERAL_TEXT`, `IMAGE` and `CODING` can be enabled. `IMAGE` also needs a model that accepts images, and `CODING` has its own
+[longest answer](../coding-intelligence/coding-engine.md#models). The other task types exist so that later phases can add processing
 without a schema change.
 
 ## Retry and fallback

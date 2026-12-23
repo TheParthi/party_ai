@@ -120,6 +120,7 @@ async def save_exchange(
     details: dict[str, Any],
     answer: str,
     answer_status: MessageStatus,
+    code_checks: list[dict[str, Any]],
     model_name: str,
     request_id: uuid.UUID,
     images: Sequence[PreparedImage] = (),
@@ -166,6 +167,7 @@ async def save_exchange(
         author=MessageAuthor.ASSISTANT,
         content=answer,
         status=answer_status,
+        code_checks=code_checks,
         model_name=model_name,
         request_id=request_id,
     )

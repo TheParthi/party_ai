@@ -7,7 +7,18 @@ from pydantic import Field, StringConstraints, model_validator
 
 from app.ai.adapters.base import FinishReason
 from app.models.enums import CostStatus, Currency, MessageAuthor, MessageStatus, TaskType, TokenSource
-from app.schemas.asks import AskDetails, ImageAction, LanguageName, ResponseStyle, Source, TextAction
+from app.schemas.asks import (
+    AskDetails,
+    CodeAction,
+    CodeCheck,
+    CodeLevel,
+    ImageAction,
+    LanguageName,
+    ProgrammingLanguage,
+    ResponseStyle,
+    Source,
+    TextAction,
+)
 from app.schemas.common import ApiInput, ApiModel
 
 
@@ -47,6 +58,52 @@ class ImageQuestion(Question):
     def check_question(self) -> Self:
         if self.action is ImageAction.ASK and not self.message:
             raise ValueError("Write a message")
+        return self
+
+
+class CodeQuestion(Question):
+    """Code, a problem statement or both. The subclasses fix the action."""
+
+    source: Source | None = None
+    """The code (kind CODE), or a problem statement taken from a page or an image."""
+    language: ProgrammingLanguage | None = None
+    """One of the languages in ``GET /assistant/config``."""
+    level: CodeLevel | None = None
+    """Null uses the user's preference."""
+
+
+class CodeInput(CodeQuestion):
+    action: Literal[CodeAction.SOLVE, CodeAction.ASK, CodeAction.EXPLAIN, CodeAction.OPTIMIZE] = (
+        CodeAction.SOLVE
+    )
+    code_only: bool = False
+    """Only the program, without explanation. For SOLVE and OPTIMIZE."""
+
+    @model_validator(mode="after")
+    def check_there_is_something_to_do(self) -> Self:
+        if self.action is CodeAction.ASK and not self.message:
+            raise ValueError("Write a message")
+        if not self.message and self.source is None:
+            raise ValueError("Send a problem or code")
+        return self
+
+
+class CodeToWorkOn(CodeQuestion):
+    @model_validator(mode="after")
+    def check_there_is_code(self) -> Self:
+        if not self.message and self.source is None:
+            raise ValueError("Send the code")
+        return self
+
+
+class DebugInput(CodeQuestion):
+    error_output: Annotated[str, StringConstraints(max_length=20_000)] = ""
+    """The compiler or runtime error, stack trace or failed test."""
+
+    @model_validator(mode="after")
+    def check_there_is_a_clue(self) -> Self:
+        if not self.message and self.source is None and not self.error_output:
+            raise ValueError("Send code, an error message or a description")
         return self
 
 
@@ -98,6 +155,8 @@ class AnswerMeta(ApiModel):
     latency_ms: int
     source_shortened: bool
     """Only the first part of the attached text fitted into the request."""
+    code_checks: list[CodeCheck]
+    """For CODING: what a parser says about each code block. Nothing was compiled or run."""
 
 
 class Answer(AnswerMeta):
@@ -168,6 +227,8 @@ class MessageOut(ApiModel):
     task_type: TaskType | None
     details: AskDetails | None
     """For questions: the action, its options and the text it was about."""
+    code_checks: list[CodeCheck]
+    """For answers to CODING questions."""
     created_at: datetime
 
 

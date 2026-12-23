@@ -1,8 +1,8 @@
 # QuickAssist AI
 
 QuickAssist AI is an assistant in the side panel of Chrome. It answers questions, and it explains, summarizes, improves
-or translates selected text and whole pages, and answers questions about pictures and parts of the screen, with AI models from
-providers you choose. Your own backend holds the conversations and the provider keys.
+or translates selected text and whole pages, answers questions about pictures and parts of the screen, and solves programming
+problems and explains, fixes and reviews code, with AI models from providers you choose. Your own backend holds the conversations and the provider keys.
 
 This repository holds the Chrome extension, the backend, and the admin panel, where administrators:
 
@@ -56,7 +56,7 @@ provider keys cannot be read.
 1. **AI Providers:** add Gemini, OpenAI or a compatible server, enter its key, test it and turn it on.
 2. **AI Models:** add a model with its current price and turn it on.
 3. **Model Routing:** choose the model that answers first, turn on "Answer text questions" and save. For pictures, do the
-   same under Images with a model that accepts them.
+   same under Images with a model that accepts them, and for code under Coding.
 4. **Extension:** `npm run build:extension`, then load `apps/extension/dist` in `chrome://extensions` as described in
    [the installation guide](docs/extension/chrome-installation.md). Click the icon, sign in and ask.
 
@@ -84,6 +84,7 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | Architecture | [System](docs/architecture/system-architecture.md), [database](docs/architecture/database-schema.md), [AI orchestration](docs/architecture/ai-orchestration.md) |
 | Text | [Text processing](docs/text-intelligence/text-processing.md), [prompt templates](docs/text-intelligence/prompt-templates.md) |
 | Images | [Image processing](docs/image-intelligence/image-processing.md), [capturing part of a page](docs/image-intelligence/region-capture.md), [privacy](docs/security/image-privacy.md) |
+| Code | [Coding](docs/coding-intelligence/coding-engine.md), [why code is not run](docs/coding-intelligence/code-execution-security.md), [what a sandbox needs](docs/security/coding-sandbox.md) |
 | Extension | [Architecture](docs/extension/extension-architecture.md), [installation](docs/extension/chrome-installation.md), [permissions](docs/extension/permissions.md), [sign-in](docs/extension/authentication.md) |
 | Security | [Design and limitations](docs/security/security-design.md), [extension](docs/security/extension-security.md), [provider keys](docs/security/provider-credential-management.md) |
 | API | [Reference](docs/api/api-reference.md) |

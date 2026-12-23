@@ -25,8 +25,23 @@ function counter() {
 
 See [the reference](https://example.com/closures).`
 
+const PROGRAMS = {
+  Java: 'class Solution {\n  static int twice(int x) {\n    return x * 2;\n  }\n}',
+  Python: 'def twice(x):\n    return x * 2',
+  C: 'int twice(int x) {\n  return x * 2;\n}',
+  'C++': '#include <vector>\nint twice(int x) {\n  return x * 2;\n}',
+  JavaScript: 'const twice = (x) => x * 2',
+  TypeScript: 'const twice = (x: number): number => x * 2',
+  SQL: 'SELECT value * 2 AS twice\nFROM numbers;',
+  Go: 'package main\n\nfunc twice(x int) int {\n\treturn x * 2\n}',
+}
+const program = (language, code = PROGRAMS[language]) => `## Code\n\n\`\`\`${language.toLowerCase()}\n${code}\n\`\`\`\n\nDoubling takes constant time.`
+
 /** The latest message decides the answer, so tests stay readable. */
 function reply(text) {
+  if (/broken program/i.test(text)) return program('Python', 'def twice(x:\n    return x *')
+  const language = text.match(/^Solve this problem in (.+)\.$/m)?.[1]
+  if (language) return program(language)
   if (/closure/i.test(text)) return LONG
   if (/fail please/i.test(text)) return null
   if (/slowly/i.test(text)) return Array.from({ length: 200 }, (_, i) => `Sentence number ${i + 1}.`).join(' ')

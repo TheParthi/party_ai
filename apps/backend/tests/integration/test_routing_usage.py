@@ -69,15 +69,23 @@ async def test_later_task_types_can_be_prepared_but_not_enabled(
     routes = {r["task_type"]: r["is_available"] for r in (await admin.get("/api/v1/routing")).json()}
     assert routes == {
         "GENERAL_TEXT": True,
-        "CODING": False,
+        "CODING": True,
         "IMAGE": True,
         "MEETING_STT": False,
         "RESUME": False,
     }
-    path, body = "/api/v1/routing/CODING", route_body(platform, PRIMARY)
+    path, body = "/api/v1/routing/RESUME", route_body(platform, PRIMARY)
     response = await admin.put(path, json=body)
     assert response.json()["error"]["code"] == "task_not_available"
     assert (await admin.put(path, json={**body, "is_enabled": False})).status_code == 200
+
+
+async def test_image_route_takes_only_models_that_see(admin: httpx.AsyncClient, platform: Platform) -> None:
+    path = "/api/v1/routing/IMAGE"
+    refused = await admin.put(path, json=route_body(platform, PRIMARY))
+    assert refused.status_code == 422
+    await platform.edit_model(PRIMARY, supports_image_input=True)
+    assert (await admin.put(path, json=route_body(platform, PRIMARY))).status_code == 200
 
 
 async def test_routing_and_usage_need_an_administrator(user: httpx.AsyncClient) -> None:

@@ -10,12 +10,13 @@ from app.ai.adapters.base import ImageData
 from app.ai.prompts.base import (
     FORMAT_RULE,
     IMAGE_RULE,
-    MATERIAL_RULE,
     STYLES,
     Template,
+    material_rule,
     wrap_material,
     wrap_source,
 )
+from app.ai.prompts.code import CODE_ONLY, CODE_TEMPLATES, LEVELS
 from app.ai.prompts.image import IMAGE_TEMPLATES
 from app.ai.prompts.text import HISTORY_SUMMARY, TEXT_TEMPLATES
 from app.models.enums import TaskType
@@ -27,6 +28,7 @@ __all__ = [
     "Brief",
     "PreparedImage",
     "Turn",
+    "material_rule",
     "request_line",
     "wrap_material",
     "write_brief",
@@ -38,6 +40,7 @@ HISTORY_CATEGORY = "HISTORY_SUMMARY"
 _TEMPLATES: dict[TaskType, dict[str, Template]] = {
     TaskType.GENERAL_TEXT: {**TEXT_TEMPLATES, HISTORY_CATEGORY: HISTORY_SUMMARY},
     TaskType.IMAGE: IMAGE_TEMPLATES,
+    TaskType.CODING: CODE_TEMPLATES,
 }
 
 
@@ -90,6 +93,7 @@ class Brief:
     template: Template
     system: str
     turn: Turn
+    task_type: TaskType = TaskType.GENERAL_TEXT
 
 
 def _template(ask: Ask) -> Template:
@@ -98,12 +102,30 @@ def _template(ask: Ask) -> Template:
 
 def request_line(ask: Ask) -> str:
     """How the question reads in the conversation and to the model."""
-    request = _template(ask).request.format(target_language=ask.details.target_language or "English")
+    details = ask.details
+    request = _template(ask).request.format(
+        target_language=details.target_language or "English",
+        language=details.language or "a suitable language",
+    )
     return "\n\n".join(part for part in (request, ask.message) if part)
 
 
 def write_brief(ask: Ask) -> Brief:
-    template = _template(ask)
-    safety = IMAGE_RULE if ask.task_type is TaskType.IMAGE else MATERIAL_RULE
-    rules = [template.instruction, STYLES[ask.details.response_style], FORMAT_RULE, safety]
-    return Brief(template, "\n\n".join(rules), Turn(request_line(ask), ask.details.source, ask.images))
+    template, details = _template(ask), ask.details
+    if details.code_only:
+        rules = [CODE_ONLY]
+    else:
+        rules = [template.instruction, FORMAT_RULE]
+        if not template.has_own_format:
+            rules.append(STYLES[details.response_style])
+        if details.level:
+            rules.append(LEVELS[details.level])
+    if details.language:
+        rules.append(f"The programming language is {details.language}.")
+    text = request_line(ask)
+    if details.error_output:
+        text += "\n\n" + wrap_material("error message or program output", details.error_output)
+    turn = Turn(text, details.source, ask.images)
+    if ask.task_type is TaskType.IMAGE:
+        rules.append(IMAGE_RULE)
+    return Brief(template, "\n\n".join(rules), turn, ask.task_type)

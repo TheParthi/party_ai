@@ -572,6 +572,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/answer/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Code
+         * @description Solve a problem, answer a programming question, or explain or optimize code.
+         *
+         *     Code in answers is checked for syntax errors and gaps, and is never compiled or run.
+         */
+        post: operations["answer_code_api_v1_answer_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer/code/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Code
+         * @description Review code, with defects apart from optional improvements.
+         */
+        post: operations["review_code_api_v1_answer_code_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer/code/debug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Debug Code
+         * @description Find the cause of a failure from code, messages or a description.
+         */
+        post: operations["debug_code_api_v1_answer_code_debug_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer/code/test-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Test Cases
+         * @description Write test cases. They are not executed, and the answer says so.
+         */
+        post: operations["write_test_cases_api_v1_answer_code_test_cases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{conversation_id}/regenerate": {
         parameters: {
             query?: never;
@@ -925,6 +1007,8 @@ export interface components {
             latency_ms: number;
             /** Source Shortened */
             source_shortened: boolean;
+            /** Code Checks */
+            code_checks: components["schemas"]["CodeCheck"][];
             /** Answer */
             answer: string;
         };
@@ -947,6 +1031,19 @@ export interface components {
              * @default []
              */
             images: components["schemas"]["ImageInfo"][];
+            /**
+             * Error Output
+             * @default
+             */
+            error_output: string;
+            /** Language */
+            language?: string | null;
+            level?: components["schemas"]["CodeLevel"] | null;
+            /**
+             * Code Only
+             * @default false
+             */
+            code_only: boolean;
         };
         /**
          * AssistantConfig
@@ -966,6 +1063,8 @@ export interface components {
             max_message_chars: number;
             /** Max Context Chars */
             max_context_chars: number;
+            /** Coding Languages */
+            coding_languages: string[];
             /** Max Image Megabytes */
             max_image_megabytes: number;
             /** Max Images Per Message */
@@ -1139,6 +1238,84 @@ export interface components {
          */
         Capability: "TEXT_INPUT" | "TEXT_OUTPUT" | "IMAGE_INPUT" | "STREAMING";
         /**
+         * CodeCheck
+         * @description A look at one code block of an answer. The code was not compiled or run.
+         */
+        CodeCheck: {
+            /** Language */
+            language: string;
+            status: components["schemas"]["CodeCheckStatus"];
+            /** Line */
+            line?: number | null;
+            /**
+             * Is Incomplete
+             * @default false
+             */
+            is_incomplete: boolean;
+        };
+        /**
+         * CodeCheckStatus
+         * @description What a parser says about code in an answer. The code is never run.
+         * @enum {string}
+         */
+        CodeCheckStatus: "SYNTAX_OK" | "SYNTAX_ERROR" | "NOT_CHECKED";
+        /** CodeInput */
+        CodeInput: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            response_style?: components["schemas"]["ResponseStyle"] | null;
+            /**
+             * Stream
+             * @default false
+             */
+            stream: boolean;
+            source?: components["schemas"]["Source"] | null;
+            /** Language */
+            language?: string | null;
+            level?: components["schemas"]["CodeLevel"] | null;
+            /**
+             * Action
+             * @default SOLVE
+             * @enum {string}
+             */
+            action: "SOLVE" | "ASK" | "EXPLAIN" | "OPTIMIZE";
+            /**
+             * Code Only
+             * @default false
+             */
+            code_only: boolean;
+        };
+        /**
+         * CodeLevel
+         * @enum {string}
+         */
+        CodeLevel: "BEGINNER" | "ADVANCED";
+        /** CodeToWorkOn */
+        CodeToWorkOn: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            response_style?: components["schemas"]["ResponseStyle"] | null;
+            /**
+             * Stream
+             * @default false
+             */
+            stream: boolean;
+            source?: components["schemas"]["Source"] | null;
+            /** Language */
+            language?: string | null;
+            level?: components["schemas"]["CodeLevel"] | null;
+        };
+        /**
          * ConfigSource
          * @enum {string}
          */
@@ -1286,6 +1463,31 @@ export interface components {
          * @enum {string}
          */
         Currency: "INR" | "USD";
+        /** DebugInput */
+        DebugInput: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            response_style?: components["schemas"]["ResponseStyle"] | null;
+            /**
+             * Stream
+             * @default false
+             */
+            stream: boolean;
+            source?: components["schemas"]["Source"] | null;
+            /** Language */
+            language?: string | null;
+            level?: components["schemas"]["CodeLevel"] | null;
+            /**
+             * Error Output
+             * @default
+             */
+            error_output: string;
+        };
         /**
          * Environment
          * @enum {string}
@@ -1443,6 +1645,8 @@ export interface components {
             model_name: string | null;
             task_type: components["schemas"]["TaskType"] | null;
             details: components["schemas"]["AskDetails"] | null;
+            /** Code Checks */
+            code_checks: components["schemas"]["CodeCheck"][];
             /**
              * Created At
              * Format: date-time
@@ -1725,6 +1929,9 @@ export interface components {
              * @default English
              */
             target_language: string;
+            /** Programming Language */
+            programming_language?: string | null;
+            code_level?: components["schemas"]["CodeLevel"] | null;
             /**
              * Keep Images
              * @default false
@@ -1739,6 +1946,9 @@ export interface components {
             response_style?: components["schemas"]["ResponseStyle"] | null;
             /** Target Language */
             target_language?: string | null;
+            /** Programming Language */
+            programming_language?: string | null;
+            code_level?: components["schemas"]["CodeLevel"] | null;
             /** Keep Images */
             keep_images?: boolean | null;
         };
@@ -2060,6 +2270,30 @@ export interface components {
              */
             image_retention_days: number;
             /**
+             * Coding Languages
+             * @default [
+             *       "Java",
+             *       "Python",
+             *       "C",
+             *       "C++",
+             *       "JavaScript",
+             *       "TypeScript",
+             *       "SQL",
+             *       "Go"
+             *     ]
+             */
+            coding_languages: string[];
+            /**
+             * Coding Max Output Tokens
+             * @default 4096
+             */
+            coding_max_output_tokens: number;
+            /**
+             * Coding Instruction
+             * @default
+             */
+            coding_instruction: string;
+            /**
              * Request Timeout Seconds
              * @default 60
              */
@@ -2160,7 +2394,7 @@ export interface components {
          * SourceKind
          * @enum {string}
          */
-        SourceKind: "SELECTION" | "PAGE" | "PASTED";
+        SourceKind: "SELECTION" | "PAGE" | "PASTED" | "CODE";
         /**
          * StreamDelta
          * @description Event `delta`: the next piece of the answer.
@@ -2196,6 +2430,8 @@ export interface components {
             latency_ms: number;
             /** Source Shortened */
             source_shortened: boolean;
+            /** Code Checks */
+            code_checks: components["schemas"]["CodeCheck"][];
         };
         /**
          * StreamError
@@ -2248,7 +2484,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.7.0
+             * @default 0.8.0
              */
             version: string;
             /**
@@ -2397,6 +2633,9 @@ export interface components {
             category: string | null;
             /** Prompt Template */
             prompt_template: string | null;
+            /** Language */
+            language: string | null;
+            code_check: components["schemas"]["CodeCheckStatus"] | null;
             status: components["schemas"]["UsageStatus"];
             /** Error Category */
             error_category: string | null;
@@ -2575,7 +2814,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.7.0
+             * @default 0.8.0
              */
             version: string;
             /**
@@ -4058,6 +4297,178 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ImageQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_code_api_v1_answer_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_code_api_v1_answer_code_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeToWorkOn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    debug_code_api_v1_answer_code_debug_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebugInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    write_test_cases_api_v1_answer_code_test_cases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeToWorkOn"];
             };
         };
         responses: {

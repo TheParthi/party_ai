@@ -14,6 +14,7 @@ from app.ai.types import Target
 from app.db.session import SessionFactory
 from app.models import Provider, UsageRecord
 from app.models.enums import (
+    CodeCheckStatus,
     ConnectionStatus,
     CostStatus,
     ErrorCategory,
@@ -72,6 +73,8 @@ class UsageDraft:
     streamed: bool
     category: str | None = None
     template: str | None = None
+    language: str | None = None
+    code_check: CodeCheckStatus | None = None
     status: UsageStatus = UsageStatus.FAILED
     target: Target | None = None
     tokens: TokenUsage | None = None
@@ -99,6 +102,8 @@ class UsageTracker:
                     task_type=draft.task_type,
                     category=draft.category,
                     prompt_template=draft.template,
+                    language=draft.language,
+                    code_check=draft.code_check,
                     status=draft.status,
                     error_category=draft.error,
                     input_tokens=tokens.input_tokens if tokens else None,

@@ -68,7 +68,7 @@ export default function TextMode({ limit }: ModeProps) {
       above={
         <>
           {excerpt && (
-            <Excerpt excerpt={excerpt} onRemove={() => update({ excerpt: null, focusQuestion: true })} />
+            <Excerpt excerpt={excerpt} name="Text your question is about" onRemove={() => update({ excerpt: null, focusQuestion: true })} />
           )}
           <Actions />
         </>

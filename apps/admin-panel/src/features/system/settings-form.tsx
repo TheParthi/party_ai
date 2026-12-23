@@ -30,6 +30,8 @@ export type SettingField =
       placeholder?: string
     })
   | (Common & { kind: 'text'; max: number })
+  /** Names with commas between them. */
+  | (Common & { kind: 'list'; max: number })
   | (Common & { kind: 'choice'; options: SelectOption[] })
   | (Common & { kind: 'flag' })
 
@@ -40,7 +42,22 @@ const ON_OFF: SelectOption[] = [
   { value: 'false', label: 'Off' },
 ]
 
+const NAME = /^[A-Za-z][\w+#./ -]{0,39}$/
+const toNames = (text: string) =>
+  text
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean)
+
 function rule(field: SettingField) {
+  if (field.kind === 'list') {
+    return z
+      .string()
+      .refine((text) => toNames(text).length > 0, 'Enter at least one name.')
+      .refine((text) => toNames(text).length <= field.max, `Use at most ${field.max} names.`)
+      .refine((text) => toNames(text).every((name) => NAME.test(name)), 'Separate the names with commas. Each starts with a letter.')
+      .refine((text) => new Set(toNames(text).map((name) => name.toLowerCase())).size === toNames(text).length, 'List each name once.')
+  }
   if (field.kind === 'text') return z.string().trim().max(field.max, `Use at most ${formatNumber(field.max)} characters.`)
   if (field.kind === 'choice' || field.kind === 'flag') return z.string().min(1)
   const { min, max, decimals = 0, optional } = field
@@ -58,11 +75,13 @@ function rule(field: SettingField) {
 function toText(settings: RuntimeSettings, field: SettingField) {
   const value = settings[field.name]
   if (value === null || value === undefined) return ''
+  if (Array.isArray(value)) return value.join(', ')
   return field.kind === 'number' ? String(Number(value)) : String(value)
 }
 
 function toValue(field: SettingField, text: string) {
   if (field.kind === 'flag') return text === 'true'
+  if (field.kind === 'list') return toNames(text)
   if (field.kind !== 'number') return text
   if (text === '') return null
   return field.decimals ? text : Number(text)
@@ -98,8 +117,8 @@ export function SettingsForm({ settings, fields, saveLabel }: Props) {
       {fields.map((field) => (
         <Field key={field.name} label={field.label} hint={field.hint} error={errors[field.name]?.message}>
           {(control) =>
-            field.kind === 'text' ? (
-              <Textarea {...control} {...form.register(field.name)} rows={4} />
+            field.kind === 'text' || field.kind === 'list' ? (
+              <Textarea {...control} {...form.register(field.name)} rows={field.kind === 'text' ? 4 : 2} />
             ) : field.kind === 'choice' || field.kind === 'flag' ? (
               <Controller
                 control={form.control}

@@ -140,7 +140,7 @@ async def set_up(admin: httpx.AsyncClient, provider_type: str, live: dict[str, s
     )
     await call("PATCH", f"/models/{created['id']}", {"is_enabled": True})
     for route in await call("GET", "/routing"):
-        if route["is_available"]:
+        if route["is_available"] and (route["task_type"] != "IMAGE" or model.get("supports_image_input")):
             await call(
                 "PUT", f"/routing/{route['task_type']}", {"is_enabled": True, "model_ids": [created["id"]]}
             )
@@ -172,6 +172,63 @@ async def test_pictures(app: FastAPI, super_admin: httpx.AsyncClient, provider_t
         assert response.status_code == 200, response.text
         answer = response.json()
         print(f"\n=== {name} ({answer['latency_ms']} ms)\n{answer['answer']}")  # noqa: T201
+        assert answer["tokens"]["source"] == "PROVIDER"
+        if missing := [word for word in expected if word not in answer["answer"].lower()]:
+            wrong.append((name, missing))
+    assert not wrong
+
+
+SUM = """def average(numbers):
+    total = 0
+    for number in numbers:
+        total += number
+    return total / len(numbers)
+
+print(average([]))"""
+TWO_SUM = (
+    "Given an array of integers nums and an integer target, return the indices of the two numbers that add "
+    "up to target. Exactly one solution exists."
+)
+CODING: dict[str, tuple[str, dict[str, Any], list[str]]] = {
+    "solve": (
+        "",
+        {"action": "SOLVE", "message": TWO_SUM, "language": "Python"},
+        ["def ", "return", "complexity"],
+    ),
+    "code only": (
+        "",
+        {"action": "SOLVE", "message": TWO_SUM, "language": "Java", "code_only": True},
+        ["```java", "return"],
+    ),
+    "explain": ("", {"action": "EXPLAIN", "source": SUM, "level": "BEGINNER"}, ["average", "total"]),
+    "debug": (
+        "/debug",
+        {"source": SUM, "error_output": "ZeroDivisionError: division by zero"},
+        ["empty", "zero", "```"],
+    ),
+    "review": ("/review", {"source": SUM}, ["empty"]),
+    "test cases": ("/test-cases", {"source": SUM, "language": "Python"}, ["average", "```"]),
+}
+
+
+@pytest.mark.parametrize("provider_type", PROVIDERS)
+async def test_coding(app: FastAPI, super_admin: httpx.AsyncClient, provider_type: str) -> None:
+    """Judges only what is certain. The answers are printed, so that a person can read them."""
+    live = configured(provider_type)
+    await set_up(super_admin, provider_type, live)
+    changed = await super_admin.patch("/api/v1/settings", json={"coding_max_output_tokens": 1500})
+    assert changed.status_code == 200, changed.text
+    wrong = []
+    for name, (path, given, expected) in CODING.items():
+        body = {**given}
+        if "source" in body:
+            body["source"] = {"kind": "CODE", "text": body["source"]}
+        response = await super_admin.post(f"/api/v1/answer/code{path}", json=body, timeout=TIMEOUT + 30)
+        assert response.status_code == 200, f"{name}: {response.text}"
+        answer = response.json()
+        checks = answer.get("code_checks")
+        summary = f"{name} ({answer['latency_ms']} ms, {answer['finish_reason']}, {checks})"
+        print(f"\n=== {summary}\n{answer['answer']}")  # noqa: T201
         assert answer["tokens"]["source"] == "PROVIDER"
         if missing := [word for word in expected if word not in answer["answer"].lower()]:
             wrong.append((name, missing))

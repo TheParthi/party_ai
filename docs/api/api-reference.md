@@ -49,6 +49,7 @@ body as `csrf_token`. See [the extension's sign-in](../extension/authentication.
 | `POST /answer/text` | User | Complete answer, or events with `"stream": true`. `action` and `source` are described in [text processing](../text-intelligence/text-processing.md#api) |
 | `POST /answer/text/stream` | User | Always events |
 | `POST /answer/image` | User | A question about up to 4 pictures, or no question at all: [image processing](../image-intelligence/image-processing.md#api). Up to 40 MB |
+| `POST /answer/code`, `/answer/code/debug`, `/answer/code/review`, `/answer/code/test-cases` | User | Problems and code: [coding](../coding-intelligence/coding-engine.md#api) |
 | `POST /conversations/{id}/regenerate` | User | Answers the last question again, as events. The old answer stays if this fails. A question about pictures needs them again in `images` unless they are kept |
 | `GET`, `DELETE /images/{id}` | User | A picture the user has chosen to keep |
 | `DELETE /images` | User | Deletes all of one's own kept pictures |
@@ -71,12 +72,12 @@ curl http://localhost:8200/api/v1/answer/text \
   "provider": "Google Gemini", "model": "…", "used_fallback": false, "finish_reason": "stop",
   "tokens": {"input": 41, "output": 212, "total": 253, "source": "PROVIDER"},
   "cost": {"amount": "0.012300", "currency": "INR", "status": "CALCULATED"},
-  "latency_ms": 1830, "source_shortened": false,
+  "latency_ms": 1830, "source_shortened": false, "code_checks": [],
   "answer": "…"
 }
 ```
 
-Send `conversation_id` with the next message to continue. `cost.amount` is `null` when it cannot be worked out.
+`code_checks` is filled for coding answers. Send `conversation_id` with the next message to continue. `cost.amount` is `null` when it cannot be worked out.
 
 Events of a streamed answer:
 
@@ -129,7 +130,7 @@ No response ever contains a key. `masked_hint` has its last four characters.
 | `GET /usage` | Admin | *Paged*. Filters: `since`, `until`, `user_id`, `provider_id`, `model_id`, `status`, `task_type`, `category` |
 | `GET /usage/summary` | Admin | Totals by kind of request, provider, model, user and day; same filters |
 | `GET`, `PUT /budgets` | Admin | `PUT` replaces the whole set |
-| `GET`, `PATCH /settings` | Admin | Limits, timeouts, retries, context, safety margin, exchange rate |
+| `GET`, `PATCH /settings` | Admin | Limits, timeouts, retries, context, pictures, code, safety margin, exchange rate |
 | `POST /system/ai/disable`, `/enable` | Admin | The kill switch |
 | `GET /system/status` | Admin | Database, encryption and AI state |
 | `GET /audit-logs` | Admin | *Paged* |

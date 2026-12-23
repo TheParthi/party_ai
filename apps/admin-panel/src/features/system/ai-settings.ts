@@ -78,6 +78,36 @@ export const AI_SETTINGS: Group[] = [
     ],
   },
   {
+    title: 'Code',
+    description: 'For coding questions. Code in answers is checked for syntax errors, and never compiled or run.',
+    saveLabel: 'Save code settings',
+    fields: [
+      {
+        kind: 'list',
+        name: 'coding_languages',
+        label: 'Programming languages',
+        hint: 'What people can choose, with commas between the names. The first is chosen at the start.',
+        max: 40,
+      },
+      {
+        kind: 'number',
+        name: 'coding_max_output_tokens',
+        label: 'Longest answer',
+        hint: 'A complete program with its explanation needs more room than other answers.',
+        min: 256,
+        max: 65_536,
+        suffix: 'tokens',
+      },
+      {
+        kind: 'text',
+        name: 'coding_instruction',
+        label: 'Your own rules for code',
+        hint: 'Added to the instructions of every coding request, for example a style guide.',
+        max: 4_000,
+      },
+    ],
+  },
+  {
     title: 'Provider calls',
     description: 'Each route can have its own values under Model Routing.',
     saveLabel: 'Save provider calls',

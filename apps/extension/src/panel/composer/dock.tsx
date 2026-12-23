@@ -82,14 +82,14 @@ function CurrentMode() {
   const config = useConfig()
   const { task, missing, Component } = modeOf(mode)
   const { data } = config
-  const ready = Boolean(Component) && (data ? data.ai_enabled && data.ready.includes(task) : config.isPending)
+  const ready = data ? data.ai_enabled && data.ready.includes(task) : config.isPending
 
   // There is no use in choosing an area for a mode that cannot answer.
   useEffect(() => {
     if (!ready && data && choosing !== null) stopChoosing()
   }, [ready, data, choosing])
 
-  if (ready && Component) {
+  if (ready) {
     return (
       <Suspense fallback={<div className="h-28" />}>
         <Component limit={data?.max_message_chars ?? Infinity} />

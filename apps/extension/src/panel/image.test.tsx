@@ -130,9 +130,9 @@ const stored = (images: object[]) =>
   json({
     id: 'c1', title: 'Chart', created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-01T08:00:00Z', total_messages: 2,
     messages: [
-      { id: 'm1', sequence: 1, author: 'USER', content: 'What is this?', status: 'COMPLETE', model_name: null, task_type: 'IMAGE', created_at: '2026-12-01T08:00:00Z',
+      { id: 'm1', sequence: 1, author: 'USER', content: 'What is this?', status: 'COMPLETE', model_name: null, task_type: 'IMAGE', code_checks: [], created_at: '2026-12-01T08:00:00Z',
         details: { action: 'ASK', note: '', response_style: 'BALANCED', target_language: null, source: null, images } },
-      { id: 'm2', sequence: 2, author: 'ASSISTANT', content: 'A chart.', status: 'COMPLETE', model_name: 'Small', task_type: 'IMAGE', details: null, created_at: '2026-12-01T08:00:01Z' },
+      { id: 'm2', sequence: 2, author: 'ASSISTANT', content: 'A chart.', status: 'COMPLETE', model_name: 'Small', task_type: 'IMAGE', code_checks: [], details: null, created_at: '2026-12-01T08:00:01Z' },
     ],
   }) // prettier-ignore
 async function openStored(images: object[]) {
@@ -189,7 +189,7 @@ it('draws formulas of an answer', async () => {
   const user = await imagePanel()
   await choose(file())
   await screen.findByText('800 × 600 pixels')
-  server.on(IMAGE, events(event('start', { conversation_id: null, model: 'm' }), event('delta', { text: 'So $x^2 = 4$.' }), event('done', { conversation_id: null, source_shortened: false })))
+  server.on(IMAGE, events(event('start', { conversation_id: null, model: 'm' }), event('delta', { text: 'So $x^2 = 4$.' }), event('done', { conversation_id: null, source_shortened: false, code_checks: [], finish_reason: 'stop' })))
   await user.click(screen.getByRole('button', { name: 'Send' }))
   await waitFor(() => expect(document.querySelector('.answer math')).not.toBeNull())
 })

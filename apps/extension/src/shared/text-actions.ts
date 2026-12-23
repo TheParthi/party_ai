@@ -34,6 +34,10 @@ export const GROUPS: { title: string; actions: Preset[] }[] = [
 const ERROR =
   /\b[A-Za-z]*(Error|Exception)\b:|\bTraceback \(most recent call last\)|^\s*at [\w$.<>]+ ?\(|\b(fatal|error)(\[\w+\])?:|\berror [A-Z]*\d{3,}\b|\bsegmentation fault\b|\bexit(ed with)? code [1-9]/im
 const CODE = /[;{}]\s*$|=>|\b(function|const|def|class|import|return|public|void)\b.*[({:;]|<\/?\w+[^>]*>|^\s*(\$|npm|git|pip|curl) \w/m
+const QUERY = /\b(select\b[\s\S]+?\bfrom|insert\s+into|create\s+table|update\s+\w+\s+set)\b/i
+/** A traceback alone is an error. Code that merely mentions one is not. */
+export const looksLikeError = (text: string) => ERROR.test(text.slice(0, 4_000)) && !/^\s*(def|class|import|public|function|#include)\b/m.test(text)
+export const looksLikeCode = (text: string) => CODE.test(text.slice(0, 4_000)) || QUERY.test(text.slice(0, 4_000))
 const OWN_WRITING = /^\s*(hi|hello|dear|hey|good (morning|afternoon|evening))\b/i
 
 /** The few actions most likely wanted, worked out here from the look of the text. The rest is one click further. */

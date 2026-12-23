@@ -48,6 +48,14 @@ class ErrorCategory(StrEnum):
     UNKNOWN = "UNKNOWN"
 
 
+class CodeCheckStatus(StrEnum):
+    """What a parser says about code in an answer. The code is never run."""
+
+    SYNTAX_OK = "SYNTAX_OK"
+    SYNTAX_ERROR = "SYNTAX_ERROR"
+    NOT_CHECKED = "NOT_CHECKED"
+
+
 class Capability(StrEnum):
     TEXT_INPUT = "TEXT_INPUT"
     TEXT_OUTPUT = "TEXT_OUTPUT"

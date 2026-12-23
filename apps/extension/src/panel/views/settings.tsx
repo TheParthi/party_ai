@@ -13,6 +13,7 @@ import type { Theme } from '@/api/theme'
 import { Keys, useShortcuts, type Command } from '@/shared/shortcuts'
 import { chat } from '../chat'
 import { ViewPage } from '../header'
+import { usePreference, type Preferences } from '../preference'
 import { CONVERSATIONS, queryClient, useConfig } from '../query'
 import { SelectionButtonSites } from './selection-button-sites'
 import { ServerAddress } from './server-address'
@@ -73,8 +74,6 @@ function Account() {
   )
 }
 
-type Preferences = CurrentUser['preferences']
-
 const STYLES: RadioCardOption<Preferences['response_style']>[] = [
   { value: 'CONCISE', label: 'Concise', description: 'The answer, and little else' },
   { value: 'BALANCED', label: 'Balanced', description: 'Explanation and examples where they help' },
@@ -84,23 +83,6 @@ const LANGUAGES = (
   'Arabic Bengali Chinese Dutch English French German Gujarati Hindi Indonesian Italian Japanese Kannada Korean ' +
   'Malayalam Marathi Polish Portuguese Punjabi Russian Spanish Tamil Telugu Turkish Ukrainian Urdu Vietnamese'
 ).split(' ')
-
-/** Saves one preference of the account, so it is the same on every computer. */
-function usePreference() {
-  const user = useCurrentUser()
-  return useMutation({
-    mutationFn: (preferences: Partial<Preferences>) => api.patch<CurrentUser>('/auth/me', { preferences }),
-    onMutate: async (change) => {
-      await updateCurrentUser({ ...user, preferences: { ...user.preferences, ...change } })
-      return user
-    },
-    onSuccess: updateCurrentUser,
-    onError: (_error, _change, before) => {
-      if (before) void updateCurrentUser(before)
-      toast.error('This could not be saved. Try again.')
-    },
-  })
-}
 
 function Answers() {
   const { preferences } = useCurrentUser()

@@ -81,9 +81,18 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
   for (const { task_type, is_available } of await admin('GET', '/routing')) {
     if (is_available) await admin('PUT', `/routing/${task_type}`, { is_enabled: true, model_ids: [model.id] })
   }
+  // The newest record is the one seen for the first time, not the one with the latest time: the clock of Docker
+  // Desktop's virtual machine can step back by most of a second.
+  const seen = new Set()
+  const lastUsage = async () => {
+    const { items } = await admin('GET', '/usage?limit=20')
+    for (const { id } of items.toReversed()) seen.add(id)
+    return items.find(({ id }) => id === [...seen].at(-1))
+  }
   return {
     origin,
     admin,
+    lastUsage,
     user,
     password,
     provider,

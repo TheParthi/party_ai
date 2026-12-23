@@ -49,3 +49,4 @@ Every error response has a `request_id`. Search the backend log for it to find t
 |---|---|
 | Backend tests cannot connect | They need the PostgreSQL container: `npm run db:up` |
 | `types:check` fails | The API changed. Run `npm run types:generate` and review the difference |
+| Newly written rows look older than earlier ones | On some Windows computers Docker Desktop sets its clock back by up to a second. Restart Docker Desktop. A test must not take the latest time for the latest row |

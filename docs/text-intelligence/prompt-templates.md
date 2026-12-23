@@ -21,7 +21,7 @@ can be traced to it.
 
 | Part | Content |
 |---|---|
-| Instruction | The administrator's text (System Configuration), the template, the chosen length, the format rule, the rule about material |
+| Instruction | The administrator's text and, for code, the administrator's own rules for code (System Configuration), the template, the chosen length or reader, the format rule, the rule about material, when there is any |
 | Notes | A summary of the oldest messages, when there is one |
 | Earlier messages | As many as fit |
 | The user's turn | The request in words, the user's own addition, then the attached text as *material* |
@@ -49,4 +49,4 @@ the same care as the page.
 
 1. Add it to the enum in `app/schemas/asks.py` and a template to `prompts/`.
 2. `npm run types:generate`
-3. Give it a label in the extension's `shared/text-actions.ts` or `shared/image-actions.ts` and in the admin panel's `features/usage/tasks.ts`.
+3. Give it a label in the extension's `shared/text-actions.ts`, `shared/image-actions.ts` or `shared/code-actions.ts` and in the admin panel's `features/usage/tasks.ts`.

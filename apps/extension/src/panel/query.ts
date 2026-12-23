@@ -18,6 +18,8 @@ export const CONVERSATIONS = ['conversations']
 /** Characters of attached text that the server accepts. */
 export const maxContext = () => queryClient.getQueryData<AssistantConfig>(CONFIG)?.max_context_chars ?? 20_000
 
+export const codingLanguages = () => queryClient.getQueryData<AssistantConfig>(CONFIG)?.coding_languages ?? []
+
 /** Limits for pictures, with the server's defaults until it has answered. */
 export function imageLimits() {
   const config = queryClient.getQueryData<AssistantConfig>(CONFIG)

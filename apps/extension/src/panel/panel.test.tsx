@@ -219,7 +219,7 @@ describe('what the user did on the page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No text is selected')
     await user.click(await field())
     await user.paste('Pasted words')
-    expect(screen.getByText('Pasted text')).toBeInTheDocument()
+    expect(screen.getByText(/^Pasted text, 12 characters/)).toBeInTheDocument()
     expect(await field()).toHaveValue('')
     await user.click(screen.getByRole('button', { name: 'Translate' }))
     await screen.findByText('Done.')

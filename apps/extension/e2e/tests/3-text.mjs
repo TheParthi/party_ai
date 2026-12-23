@@ -12,7 +12,7 @@ export default async function ({ test, stack, browser }) {
   const last = () => stack.provider.requests.at(-1).messages
   const instructions = () => last().find(({ role }) => role === 'system').content
   const asked = () => JSON.stringify(last().at(-1).content)
-  const usage = async () => (await stack.admin('GET', '/usage?limit=1')).items[0]
+  const usage = stack.lastUsage
 
   await test('the page is read only on request, and all of it can be read before it is sent', async () => {
     const before = count()
