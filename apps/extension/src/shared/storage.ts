@@ -5,7 +5,7 @@
  * neither: background/index.ts limits both to the extension's own pages.
  * Passwords, provider keys and the refresh token are never here. The refresh token is an HttpOnly cookie.
  */
-import type { Schema } from '@quickassist/shared-types'
+import type { Auth } from '@/platform'
 
 /** Set `VITE_BACKEND_URL` when building an extension for another server. */
 export const DEFAULT_BACKEND: string = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8200'
@@ -19,7 +19,7 @@ export type LocalData = {
 }
 
 export type SessionData = {
-  auth: { accessToken: string; user: Schema<'UserOut'> } | null
+  auth: Auth | null
 }
 
 const LOCAL: LocalData = { backendUrl: DEFAULT_BACKEND, csrfToken: null, hiddenSites: [] }

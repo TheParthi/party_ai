@@ -1,8 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { chromeMock } from '@/test/chrome'
-import { ASK, config, intent, renderPanel } from '@/test/render-panel'
-import { answerEvents, event, events, problem, Server, signedInServer, tokens, USER } from '@/test/server'
-import { chat } from './chat'
+import { chromeMock } from '~/test/chrome'
+import { ASK, config, intent, renderPanel } from '~/test/render-panel'
+import { answerEvents, event, events, problem, Server, signedInServer, tokens, USER } from '~/test/server'
+import { chat } from '@/panel/chat'
 
 const selection = { text: 'Text from the page', title: 'A page', url: 'https://example.com' }
 const field = () => screen.findByRole('textbox')
@@ -276,7 +276,7 @@ describe('what the user did on the page', () => {
 
   it('ends a capture that the server cannot use', async () => {
     await renderPanel(server)
-    await intent({ kind: 'capturing', tabId: 7 })
+    await intent({ kind: 'capturing', capture: 7 })
     expect(await screen.findByText(/Image questions are not set up/)).toBeInTheDocument()
     await waitFor(() => expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith({ type: 'cancel-capture', tabId: 7 }))
   })
@@ -310,7 +310,7 @@ describe('around the conversation', () => {
     const user = await renderPanel(server)
     await field()
     await user.click(screen.getByRole('button', { name: 'Menu' }))
-    expect(screen.getByRole('menuitem', { name: 'Meetings' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Conversations', 'Models', 'Usage', 'Settings', 'Sign out'])
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     await user.type(await field(), 'Draft{Escape}')

@@ -3,9 +3,9 @@
  * asking about, and sends nothing until one of its buttons is pressed.
  */
 import type { SelectionAction } from '@/shared/intents'
-import type { ContentMessage } from '@/shared/messages'
-import { selectionInPage } from '@/shared/page'
-import { button, CLOSE_ICON, createLayer, MARK_ICON } from './layer'
+import type { ContentMessage } from '~/shared/messages'
+import { selectionInPage } from '~/shared/page'
+import { button, CLOSE_ICON, createLayer, MARK_ICON } from '@/shared/layer'
 
 const MIN_CHARS = 3
 const MAX_CHARS = 50_000

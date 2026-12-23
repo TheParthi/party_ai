@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { mustBeOffScreen } from '../../../infrastructure/scripts/off-screen.mjs'
 import { attach, until } from './targets.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -33,6 +34,7 @@ const branded = process.env.QA_BROWSER === 'chrome'
 
 /** `scale` is the display scaling of the computer, such as 1.5 for 150%. */
 export async function openBrowser(extension, profile, { scale, ...options } = {}) {
+  mustBeOffScreen()
   const context = await chromium.launchPersistentContext(profile, {
     channel: branded ? 'chrome' : 'chromium',
     ...(branded && { ignoreDefaultArgs: ['--disable-extensions'] }),

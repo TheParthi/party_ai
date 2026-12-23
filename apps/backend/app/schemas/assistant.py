@@ -1,7 +1,11 @@
+from datetime import datetime
+
 from pydantic import Field
 
-from app.models.enums import TaskType
+from app.models.enums import BudgetScope, Currency, TaskType
+from app.schemas.admin import BudgetStatus
 from app.schemas.common import ApiModel
+from app.schemas.usage import UsageGroup, UsageTotals
 
 
 class AssistantConfig(ApiModel):
@@ -17,3 +21,28 @@ class AssistantConfig(ApiModel):
     max_image_megabytes: int
     max_images_per_message: int
     image_retention_days: int
+
+
+class TaskModel(ApiModel):
+    """Which model answers a kind of question. Answers name the same model."""
+
+    task_type: TaskType
+    provider: str
+    model: str
+    is_fallback: bool
+
+
+class OwnBudget(BudgetStatus):
+    scope: BudgetScope
+    """GLOBAL covers everyone and is shown to administrators only."""
+
+
+class OwnUsage(ApiModel):
+    """What the signed-in user has used since the start of the month."""
+
+    since: datetime
+    currency: Currency
+    totals: UsageTotals
+    by_model: list[UsageGroup]
+    by_provider: list[UsageGroup]
+    budgets: list[OwnBudget]

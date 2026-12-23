@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { chromeMock, TAB } from '@/test/chrome'
-import { intent, page, renderPanel } from '@/test/render-panel'
-import { json, problem, signedInServer, USER, type Server } from '@/test/server'
-import { chat } from '../chat'
-import { targetLanguage } from '../compose'
+import { chromeMock, TAB } from '~/test/chrome'
+import { intent, page, renderPanel } from '~/test/render-panel'
+import { json, problem, signedInServer, USER, type Server } from '~/test/server'
+import { chat } from '@/panel/chat'
+import { targetLanguage } from '@/panel/compose'
 
 const item = (id: string, title: string) => ({ id, title, created_at: '2026-12-20T08:00:00Z', updated_at: '2026-12-20T08:00:00Z' })
 let server: Server

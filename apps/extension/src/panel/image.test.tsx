@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { typeOf } from '@/panel/images'
-import { chromeMock, TAB } from '@/test/chrome'
-import { config, intent, page, renderPanel } from '@/test/render-panel'
-import { answerEvents, event, events, json, problem, signedInServer, USER, type Server } from '@/test/server'
+import { chromeMock, TAB } from '~/test/chrome'
+import { config, intent, page, renderPanel } from '~/test/render-panel'
+import { answerEvents, event, events, json, problem, signedInServer, USER, type Server } from '~/test/server'
 
 const IMAGE = 'POST /answer/image'
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
@@ -87,20 +87,20 @@ it('captures, captures again in the same place, and cancels with Escape', async 
   const user = await imagePanel()
   await user.click(screen.getByRole('button', { name: 'Capture' }))
   expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith({ type: 'start-capture', tabId: TAB.id })
-  await intent({ kind: 'capturing', tabId: 7 })
+  await intent({ kind: 'capturing', capture: 7 })
   expect(await screen.findByText('Choose an area on the page.')).toBeVisible()
   await intent({ kind: 'image', image: captured })
   await screen.findByRole('button', { name: 'View Part of the page' })
   expect(screen.queryByText('Choose an area on the page.')).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Capture again' }))
-  await intent({ kind: 'capturing', tabId: 7 })
+  await intent({ kind: 'capturing', capture: 7 })
   await intent({ kind: 'image', image: { ...captured, name: 'Second' } })
   await screen.findByRole('button', { name: 'View Second' })
   expect(screen.queryByRole('button', { name: 'View Part of the page' })).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Capture again' }))
-  await intent({ kind: 'capturing', tabId: 7 })
+  await intent({ kind: 'capturing', capture: 7 })
   await screen.findByText('Choose an area on the page.')
   await user.keyboard('{Escape}')
   expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith({ type: 'cancel-capture', tabId: 7 })

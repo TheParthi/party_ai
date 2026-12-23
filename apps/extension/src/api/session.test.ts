@@ -1,7 +1,7 @@
-import { api } from './client'
-import { BackendUrlError, changeBackend, getAccessToken, getSession, restoreSession, signIn, signOut } from './session'
-import { chromeMock } from '@/test/chrome'
-import { json, problem, Server, signedInServer, tokens, USER } from '@/test/server'
+import { api } from '@/api/client'
+import { BackendUrlError, changeBackend, getAccessToken, getSession, restoreSession, signIn, signOut } from '@/api/session'
+import { chromeMock } from '~/test/chrome'
+import { json, problem, Server, signedInServer, tokens, USER } from '~/test/server'
 
 it('asks for sign-in without contacting the backend when there is no session', async () => {
   const server = new Server()

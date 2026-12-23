@@ -13,6 +13,7 @@ from app.core.periods import period_end, period_start
 from app.models import AiModel, BudgetLimit, BudgetReservation, UsageRecord, User
 from app.models.enums import BudgetPeriod, BudgetScope, Currency, ReservationStatus
 from app.schemas.admin import BudgetState, BudgetStatus
+from app.schemas.assistant import OwnBudget
 from app.schemas.usage import BudgetLimitInput, BudgetLimitOut, BudgetsOut
 from app.services.audit import Actor, AuditAction, record
 from app.services.settings import RuntimeSettings
@@ -65,6 +66,32 @@ async def limit_status(
         state=state,
         resets_at=period_end(limit.period, timezone),
     )
+
+
+async def limits_for(session: AsyncSession, user_id: uuid.UUID) -> Sequence[BudgetLimit]:
+    query = select(BudgetLimit).where(or_(BudgetLimit.user_id.is_(None), BudgetLimit.user_id == user_id))
+    return (await session.scalars(query)).all()
+
+
+def applicable_limits(limits: Sequence[BudgetLimit]) -> list[BudgetLimit]:
+    """Global limits, plus one per period for the user: their own, or else the default for users."""
+    own = {limit.period for limit in limits if limit.scope is BudgetScope.USER}
+    return [
+        limit
+        for limit in limits
+        if limit.is_enabled and not (limit.scope is BudgetScope.USER_DEFAULT and limit.period in own)
+    ]
+
+
+async def own_budgets(session: AsyncSession, user: User, timezone: str) -> list[OwnBudget]:
+    """The budgets that limit this user. What everyone together has spent is for administrators."""
+    found = []
+    for limit in applicable_limits(await limits_for(session, user.id)):
+        personal = limit.scope is not BudgetScope.GLOBAL
+        if personal or user.is_admin:
+            status = await limit_status(session, limit, timezone, user.id if personal else None)
+            found.append(OwnBudget(**status.model_dump(), scope=limit.scope))
+    return found
 
 
 async def global_limits(session: AsyncSession) -> Sequence[BudgetLimit]:

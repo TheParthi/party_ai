@@ -2,11 +2,12 @@
  * The service worker. It turns clicks, shortcuts and messages into intents for the side panel, and holds no
  * state of its own because Chrome stops it whenever it is idle.
  */
-import { renewSession } from '@/api/renew'
-import { sendIntent, type Intent, type IntentBody, type SelectionAction } from '@/shared/intents'
+import { renewSession } from '~/api/tokens'
+import { MAX_SELECTION_CHARS, type IntentBody, type SelectionAction } from '@/shared/intents'
 import { logError } from '@/shared/log'
-import { MAX_SELECTION_CHARS, readMessage, type Message, type Reply } from '@/shared/messages'
-import { readSelection } from '@/shared/tabs'
+import { sendIntent } from '~/shared/intents'
+import { readMessage, type Message, type Reply } from '~/shared/messages'
+import { readSelection } from '~/shared/tabs'
 import { cancelCapture, finishCapture, startCapture } from './capture'
 import { createMenus, MENU_CAPTURE, MENU_OPEN } from './menus'
 import { syncSelectionButton } from './selection-button'
@@ -100,5 +101,3 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Re
 
 // A capture that was under way ends with its tab.
 chrome.tabs.onRemoved.addListener((tabId) => void chrome.storage.session.remove(`capture:${tabId}`))
-
-export type { Intent }

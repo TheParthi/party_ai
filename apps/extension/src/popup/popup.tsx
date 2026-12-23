@@ -6,12 +6,14 @@ import { cn } from '@ui/lib/utils'
 import { api } from '@/api/client'
 import { useSession, type SessionState } from '@/api/session'
 import { Highlight } from '@/shared/highlight'
-import { sendIntent, type IntentBody, type SelectedText } from '@/shared/intents'
+import type { IntentBody, SelectedText } from '@/shared/intents'
+import { Keys } from '@/shared/keys'
 import { logError } from '@/shared/log'
-import { sendToBackground } from '@/shared/messages'
+import { sendToBackground } from '~/shared/messages'
 import { lastReady, rememberReady, type AssistantConfig } from '@/shared/ready'
-import { Keys, useShortcuts } from '@/shared/shortcuts'
-import { activeTab, readSelection } from '@/shared/tabs'
+import { sendIntent } from '~/shared/intents'
+import { useShortcuts } from '~/shared/shortcuts'
+import { activeTab, readSelection } from '~/shared/tabs'
 
 type Page = { tab: chrome.tabs.Tab; selection: SelectedText | null; problem: string | null }
 

@@ -1,6 +1,6 @@
 /** Answers `fetch` like the backend does. */
 import type { Schema } from '@quickassist/shared-types'
-import { setLocal } from '@/shared/storage'
+import { setLocal } from '~/shared/storage'
 
 type Reply = Response | ((request: Request) => Response | Promise<Response>)
 

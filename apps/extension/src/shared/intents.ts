@@ -1,30 +1,8 @@
 /**
- * How the rest of the extension tells the side panel what the user asked for.
- *
- * The panel may not be open yet, so an intent waits in session storage, one per window, until the panel
- * of that window takes it. An intent is only ever created by a user's click or key press.
+ * The way of an intent to the side panel. The panel may not be open yet, so an intent waits in session storage, one per
+ * window, until the panel of that window takes it.
  */
-export type Mode = 'ask' | 'text' | 'image' | 'code'
-
-/** Chosen in the right-click menu, by shortcut or on the button beside a selection. */
-export type SelectionAction = 'ASK' | 'EXPLAIN' | 'SUMMARIZE' | 'TRANSLATE'
-
-export type SelectedText = { text: string; title: string; url: string; surrounding?: string }
-
-export type CapturedImage = { dataUrl: string; width: number; height: number; name: string }
-
-export type IntentBody =
-  | { kind: 'open'; mode: Mode }
-  | { kind: 'settings' }
-  /** `ASK` attaches the text and waits for a question. The other actions are sent at once. */
-  | { kind: 'selection'; action: SelectionAction; selection: SelectedText }
-  /** The user is choosing an area in this tab. */
-  | { kind: 'capturing'; tabId: number }
-  | { kind: 'image'; image: CapturedImage }
-  | { kind: 'capture-cancelled' }
-  | { kind: 'problem'; message: string }
-
-export type Intent = IntentBody & { id: string }
+import type { Intent, IntentBody } from '@/shared/intents'
 
 const key = (windowId: number) => `intent:${windowId}`
 

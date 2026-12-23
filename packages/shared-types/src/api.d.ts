@@ -691,6 +691,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Assistant Models
+         * @description The models that would answer now, in the order they are tried.
+         */
+        get: operations["assistant_models_api_v1_assistant_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own Usage
+         * @description Your own requests, tokens and cost this month, and the budgets that apply to you.
+         */
+        get: operations["own_usage_api_v1_assistant_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations": {
         parameters: {
             query?: never;
@@ -1879,6 +1919,47 @@ export interface components {
             /** Recent Activity */
             recent_activity: components["schemas"]["AuditEntry"][];
         };
+        /** OwnBudget */
+        OwnBudget: {
+            period: components["schemas"]["BudgetPeriod"];
+            /** Amount */
+            amount: number | string;
+            /** Used */
+            used: number | string;
+            /** Reserved */
+            reserved: number | string;
+            /** Remaining */
+            remaining: number | string;
+            currency: components["schemas"]["Currency"];
+            /** Warning Threshold Percent */
+            warning_threshold_percent: number;
+            state: components["schemas"]["BudgetState"];
+            /**
+             * Resets At
+             * Format: date-time
+             */
+            resets_at: string;
+            scope: components["schemas"]["BudgetScope"];
+        };
+        /**
+         * OwnUsage
+         * @description What the signed-in user has used since the start of the month.
+         */
+        OwnUsage: {
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            currency: components["schemas"]["Currency"];
+            totals: components["schemas"]["UsageTotals"];
+            /** By Model */
+            by_model: components["schemas"]["UsageGroup"][];
+            /** By Provider */
+            by_provider: components["schemas"]["UsageGroup"][];
+            /** Budgets */
+            budgets: components["schemas"]["OwnBudget"][];
+        };
         /** Page[AuditEntry] */
         Page_AuditEntry_: {
             /** Items */
@@ -2494,7 +2575,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.8.0
+             * @default 0.9.0
              */
             version: string;
             /**
@@ -2512,6 +2593,19 @@ export interface components {
             credential_encryption: "configured" | "missing";
             /** Ai Enabled */
             ai_enabled: boolean;
+        };
+        /**
+         * TaskModel
+         * @description Which model answers a kind of question. Answers name the same model.
+         */
+        TaskModel: {
+            task_type: components["schemas"]["TaskType"];
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Is Fallback */
+            is_fallback: boolean;
         };
         /**
          * TaskType
@@ -2824,7 +2918,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.8.0
+             * @default 0.9.0
              */
             version: string;
             /**
@@ -2884,8 +2978,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description `extension` for the browser extension */
-                "X-QA-Client"?: "web" | "extension";
+                /** @description `extension` or `desktop` for those applications */
+                "X-QA-Client"?: "web" | "extension" | "desktop";
             };
             path?: never;
             cookie?: never;
@@ -2931,8 +3025,8 @@ export interface operations {
             header?: {
                 /** @description The value of the qa_csrf cookie */
                 "X-CSRF-Token"?: string | null;
-                /** @description `extension` for the browser extension */
-                "X-QA-Client"?: "web" | "extension";
+                /** @description `extension` or `desktop` for those applications */
+                "X-QA-Client"?: "web" | "extension" | "desktop";
             };
             path?: never;
             cookie?: never;
@@ -2974,8 +3068,8 @@ export interface operations {
             header?: {
                 /** @description The value of the qa_csrf cookie */
                 "X-CSRF-Token"?: string | null;
-                /** @description `extension` for the browser extension */
-                "X-QA-Client"?: "web" | "extension";
+                /** @description `extension` or `desktop` for those applications */
+                "X-QA-Client"?: "web" | "extension" | "desktop";
             };
             path?: never;
             cookie?: never;
@@ -4582,6 +4676,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantConfig"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assistant_models_api_v1_assistant_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskModel"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    own_usage_api_v1_assistant_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnUsage"];
                 };
             };
             /** @description Client Error */

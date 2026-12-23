@@ -1,8 +1,8 @@
 # System architecture
 
 QuickAssist AI is a modular monolith: one FastAPI backend, one PostgreSQL database and browser
-clients that only talk to the backend. The clients are the admin panel and the
-[Chrome extension](../extension/extension-architecture.md). The local companion service is a reserved folder with no code.
+clients that only talk to the backend. The clients are the admin panel, the
+[Chrome extension](../extension/extension-architecture.md) and the [Windows application](../desktop/architecture.md). The local companion service is a reserved folder with no code.
 
 ## Applications and boundaries
 
@@ -11,6 +11,7 @@ flowchart LR
   subgraph Clients
     admin[Admin panel<br/>React, Vite]
     ext[Chrome extension<br/>side panel]
+    desk[Windows application<br/>Tauri]
     companion[Local companion<br/>reserved]
   end
   subgraph Backend[Backend, FastAPI]
@@ -22,6 +23,7 @@ flowchart LR
   providers[Provider APIs<br/>Gemini, OpenAI, compatible servers]
   admin -->|/api/v1| api
   ext -->|/api/v1| api
+  desk -->|/api/v1| api
   companion -.-> api
   api --> services
   api --> ai

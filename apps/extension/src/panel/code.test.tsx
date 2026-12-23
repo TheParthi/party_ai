@@ -1,9 +1,9 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { mainCode, suggestForCode, withoutFence } from '@/shared/code-actions'
-import { chromeMock } from '@/test/chrome'
-import { config, intent, renderPanel } from '@/test/render-panel'
-import { answerEvents, events, json, problem, signedInServer, USER, type Server } from '@/test/server'
-import { getWorkspace } from './workspace'
+import { chromeMock } from '~/test/chrome'
+import { config, intent, renderPanel } from '~/test/render-panel'
+import { answerEvents, events, json, problem, signedInServer, USER, type Server } from '~/test/server'
+import { getWorkspace } from '@/panel/workspace'
 
 const CODE = 'POST /answer/code'
 const PYTHON = 'def twice(x):\n    return x + x'
@@ -112,7 +112,7 @@ it('reads a captured problem, lets the user correct it, and solves it', async ()
   const user = await codePanel()
   await user.click(screen.getByRole('button', { name: 'Capture' }))
   await waitFor(() => expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith({ type: 'start-capture', tabId: 7 }))
-  await intent({ kind: 'capturing', tabId: 7 })
+  await intent({ kind: 'capturing', capture: 7 })
   await screen.findByText('Choose an area on the page.')
   await intent({ kind: 'image', image })
   await screen.findByRole('button', { name: 'Read the text' })

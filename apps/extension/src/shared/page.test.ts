@@ -1,5 +1,5 @@
 import { pageTextInPage, selectionInPage } from './page'
-import { suggest } from './text-actions'
+import { suggest } from '@/shared/text-actions'
 
 const page = (html: string) => (document.body.innerHTML = html)
 const read = (limit = 10_000) => pageTextInPage(limit)

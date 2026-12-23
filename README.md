@@ -1,10 +1,10 @@
 # QuickAssist AI
 
-QuickAssist AI is an assistant in the side panel of Chrome. It answers questions, and it explains, summarizes, improves
+QuickAssist AI is an assistant in the side panel of Chrome and in a Windows application. It answers questions, and it explains, summarizes, improves
 or translates selected text and whole pages, answers questions about pictures and parts of the screen, and solves programming
 problems and explains, fixes and reviews code, with AI models from providers you choose. Your own backend holds the conversations and the provider keys.
 
-This repository holds the Chrome extension, the backend, and the admin panel, where administrators:
+This repository holds the Chrome extension, the Windows application, the backend, and the admin panel, where administrators:
 
 - add AI providers and their keys, which are encrypted and never shown again
 - choose which model answers and which ones take over when it fails
@@ -20,13 +20,15 @@ The local companion is a reserved folder without code.
 | `apps/backend` | FastAPI, SQLAlchemy, PostgreSQL. Sign-in, administration, AI orchestration |
 | `apps/admin-panel` | React, TypeScript, Vite, Tailwind |
 | `apps/extension` | The Chrome extension: side panel, popup, page scripts |
+| `apps/desktop` | The Windows application: Tauri 2, with a native part in Rust |
+| `packages/assistant` | The assistant itself, shared by the extension and the Windows application |
 | `packages/ui` | Components and theme shared by the panel and the extension |
 | `packages/shared-types` | TypeScript types generated from the backend's API |
 | `packages/shared-config` | Shared TypeScript configuration |
 | `infrastructure` | Dockerfiles and the scripts behind the `npm run` commands |
 | `docs` | See below |
 
-Browsers talk only to the backend, and only the backend talks to AI providers.
+The extension and the Windows application share the account, conversations, settings and budget. Clients talk only to the backend, and only the backend talks to AI providers.
 
 ## Install and start
 
@@ -60,6 +62,9 @@ provider keys cannot be read.
 4. **Extension:** `npm run build:extension`, then load `apps/extension/dist` in `chrome://extensions` as described in
    [the installation guide](docs/extension/chrome-installation.md). Click the icon, sign in and ask.
 
+5. **Windows application:** `npm run build:desktop` makes an installer. See [installing](docs/desktop/installation.md) and
+   [the tools it needs](docs/desktop/packaging.md).
+
 Everything the extension does is also available through the [API](docs/api/api-reference.md).
 
 The limit starts at ₹500 a month for everybody. Change it under Usage & Billing, and set a limit at the
@@ -69,8 +74,9 @@ provider as well.
 
 ```sh
 npm run check           # everything: tests, lint, types, build, secret scan
-npm run check backend   # or: admin, extension
+npm run check backend   # or: admin, extension, desktop
 npm run test:browser    # the extension in a real Chromium, with the real backend
+npm run test:app        # the Windows application, with the real backend
 npm run test            # also: lint, typecheck, build
 ```
 
@@ -86,6 +92,7 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | Images | [Image processing](docs/image-intelligence/image-processing.md), [capturing part of a page](docs/image-intelligence/region-capture.md), [privacy](docs/security/image-privacy.md) |
 | Code | [Coding](docs/coding-intelligence/coding-engine.md), [why code is not run](docs/coding-intelligence/code-execution-security.md), [what a sandbox needs](docs/security/coding-sandbox.md) |
 | Extension | [Architecture](docs/extension/extension-architecture.md), [installation](docs/extension/chrome-installation.md), [permissions](docs/extension/permissions.md), [sign-in](docs/extension/authentication.md) |
+| Windows application | [Installation](docs/desktop/installation.md), [architecture](docs/desktop/architecture.md), [packaging and signing](docs/desktop/packaging.md), [security](docs/desktop/security.md) |
 | Security | [Design and limitations](docs/security/security-design.md), [extension](docs/security/extension-security.md), [provider keys](docs/security/provider-credential-management.md) |
 | API | [Reference](docs/api/api-reference.md) |
 | Development | [Local development](docs/development/local-development.md), [troubleshooting](docs/development/troubleshooting.md), [design system](docs/development/design-system.md) |

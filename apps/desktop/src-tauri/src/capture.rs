@@ -1,0 +1,313 @@
+//! Lets the user choose an area of the screen, and takes a picture of exactly that area.
+//!
+//! Nothing is read from the screen before the user has confirmed the area. While they choose, every monitor is
+//! covered by a visible dimmed layer that says what is going on.
+
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use tauri::ipc::Response;
+use tauri::webview::PageLoadEvent;
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
+use windows::Win32::Graphics::Dwm::DwmFlush;
+use windows::Win32::Graphics::Gdi::{
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleBitmap, CreateCompatibleDC, DIB_RGB_COLORS,
+    DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SRCCOPY, SelectObject,
+};
+
+use crate::windows::{bring_forward, builder};
+
+const LAYER: &str = "capture-";
+
+/// In pixels of the whole desktop. The left and top can be negative: that is a monitor left of the main one.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Area {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Shares of the layer it was drawn on, from 0 to 1. So the scaling of the monitor does not matter.
+#[derive(Clone, Copy, Deserialize)]
+pub struct Drawn {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+struct Attempt {
+    id: u32,
+    /// The window that asked, and gets the picture.
+    window: String,
+    /// Windows of ours that were in the way.
+    hidden: Vec<String>,
+}
+
+#[derive(Default)]
+pub struct Capture {
+    next: AtomicU32,
+    current: Mutex<Option<Attempt>>,
+    /// Waits for the window to fetch it.
+    picture: Mutex<Option<(u32, Vec<u8>)>>,
+}
+
+fn area_on(monitor: Area, drawn: Drawn) -> Option<Area> {
+    let share = |value: f64| if value.is_finite() { value.clamp(0.0, 1.0) } else { 0.0 };
+    let along = |start: f64, length: f64, pixels: u32| {
+        let from = (share(start) * f64::from(pixels)).round() as u32;
+        let to = (share(start + length) * f64::from(pixels)).round() as u32;
+        (from, to.saturating_sub(from))
+    };
+    let (left, width) = along(drawn.x, drawn.width, monitor.width);
+    let (top, height) = along(drawn.y, drawn.height, monitor.height);
+    // Smaller pictures show nothing, and the server refuses them.
+    (width >= 8 && height >= 8).then_some(Area { x: monitor.x + left as i32, y: monitor.y + top as i32, width, height })
+}
+
+/// Reads the screen. Gives rows of red, green and blue.
+pub fn read_screen(area: Area) -> Result<Vec<u8>, String> {
+    let (width, height) = (area.width as i32, area.height as i32);
+    let mut pixels = vec![0u8; area.width as usize * area.height as usize * 4];
+    // SAFETY: every handle is released below, whatever happens in between, and `pixels` holds 4 bytes for each pixel.
+    let complete = unsafe {
+        let screen = GetDC(None);
+        let memory = CreateCompatibleDC(Some(screen));
+        let bitmap = CreateCompatibleBitmap(screen, width, height);
+        let before = SelectObject(memory, bitmap.into());
+        let copied = BitBlt(memory, 0, 0, width, height, Some(screen), area.x, area.y, SRCCOPY | CAPTUREBLT);
+        SelectObject(memory, before);
+        let mut info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: width,
+                biHeight: -height, // rows from top to bottom
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let rows = GetDIBits(memory, bitmap, 0, area.height, Some(pixels.as_mut_ptr().cast()), &mut info, DIB_RGB_COLORS);
+        let _ = DeleteObject(bitmap.into());
+        let _ = DeleteDC(memory);
+        ReleaseDC(None, screen);
+        copied.is_ok() && rows == height
+    };
+    if !complete {
+        return Err("Windows did not allow a picture of the screen. This happens while it is locked.".into());
+    }
+    Ok(pixels.as_chunks::<4>().0.iter().flat_map(|[blue, green, red, _]| [*red, *green, *blue]).collect())
+}
+
+pub fn to_png(area: Area, rgb: &[u8]) -> Result<Vec<u8>, String> {
+    let mut file = Vec::new();
+    let mut encoder = png::Encoder::new(&mut file, area.width, area.height);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    let written = encoder.write_header().and_then(|mut writer| writer.write_image_data(rgb));
+    written.map_err(|error| error.to_string())?;
+    Ok(file)
+}
+
+fn layers(app: &AppHandle) -> Vec<WebviewWindow> {
+    app.webview_windows().into_iter().filter(|(label, _)| label.starts_with(LAYER)).map(|(_, window)| window).collect()
+}
+
+/// Takes the layers away and brings our windows back. Gives the attempt that ended.
+fn finish(app: &AppHandle, capture: &Capture, id: Option<u32>) -> Option<Attempt> {
+    let mut current = capture.current.lock().unwrap();
+    if id.is_some_and(|id| current.as_ref().is_none_or(|attempt| attempt.id != id)) {
+        return None;
+    }
+    let attempt = current.take()?;
+    drop(current);
+    for layer in layers(app) {
+        let _ = layer.hide();
+        let _ = layer.destroy();
+    }
+    Some(attempt)
+}
+
+fn restore(app: &AppHandle, attempt: &Attempt) {
+    for label in &attempt.hidden {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.show();
+        }
+    }
+    if let Some(window) = app.get_webview_window(&attempt.window) {
+        bring_forward(&window);
+    }
+}
+
+fn tell(app: &AppHandle, attempt: &Attempt, intent: Value) {
+    let _ = app.emit_to(attempt.window.as_str(), "intent", intent);
+}
+
+pub fn cancel(app: &AppHandle, id: Option<u32>) {
+    if let Some(attempt) = finish(app, &app.state::<Capture>(), id) {
+        restore(app, &attempt);
+        tell(app, &attempt, json!({ "kind": "capture-cancelled" }));
+    }
+}
+
+/// Covers every monitor. The result reaches `window` as an intent.
+pub async fn start(app: &AppHandle, window: &str) -> Result<u32, String> {
+    let capture = app.state::<Capture>();
+    let id = capture.next.fetch_add(1, Ordering::Relaxed) + 1;
+    {
+        let mut current = capture.current.lock().unwrap();
+        if current.is_some() {
+            return Err("An area is being chosen already.".into());
+        }
+        *current = Some(Attempt { id, window: window.into(), hidden: Vec::new() });
+    }
+    let covered = cover(app, &capture).await;
+    if let Err(error) = covered {
+        cancel(app, Some(id));
+        return Err(format!("The screen could not be covered for choosing an area. {error}"));
+    }
+    tell(app, &Attempt { id, window: window.into(), hidden: Vec::new() }, json!({ "kind": "capturing", "capture": id }));
+    Ok(id)
+}
+
+async fn cover(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
+    let monitors = app.available_monitors()?;
+    let mouse = app.cursor_position().unwrap_or_default();
+    let mut hidden = Vec::new();
+    for (label, window) in app.webview_windows() {
+        if !label.starts_with(LAYER) && window.is_visible()? && !window.is_minimized()? {
+            window.hide()?;
+            hidden.push(label);
+        }
+    }
+    if let Some(attempt) = capture.current.lock().unwrap().as_mut() {
+        attempt.hidden = hidden;
+    }
+    for (number, monitor) in monitors.iter().enumerate() {
+        let (position, size) = (*monitor.position(), *monitor.size());
+        let has_mouse = (position.x as f64..(position.x + size.width as i32) as f64).contains(&mouse.x)
+            && (position.y as f64..(position.y + size.height as i32) as f64).contains(&mouse.y);
+        let layer = builder(app, &format!("{LAYER}{number}"))
+            .title("Choose an area – QuickAssist AI")
+            .decorations(false)
+            .resizable(false)
+            .transparent(true)
+            .shadow(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .focused(false)
+            .on_page_load(move |window, load| {
+                if load.event() == PageLoadEvent::Finished {
+                    let _ = window.show();
+                    if has_mouse {
+                        let _ = window.set_focus();
+                    }
+                }
+            })
+            .build()?;
+        place(&layer, position, size)?;
+    }
+    Ok(())
+}
+
+/// Moving to a monitor with other scaling changes the size, so the size comes last, and the position once more.
+fn place(layer: &WebviewWindow, position: PhysicalPosition<i32>, size: PhysicalSize<u32>) -> tauri::Result<()> {
+    layer.set_position(position)?;
+    layer.set_size(size)?;
+    layer.set_position(position)
+}
+
+#[tauri::command]
+pub async fn capture_start(app: AppHandle, window: WebviewWindow) -> Result<u32, String> {
+    start(&app, window.label()).await
+}
+
+#[tauri::command]
+pub async fn capture_cancel(app: AppHandle, id: Option<u32>) {
+    cancel(&app, id);
+}
+
+/// Called by a layer when the user has confirmed what they drew on it.
+#[tauri::command]
+pub async fn capture_take(
+    app: AppHandle,
+    window: WebviewWindow,
+    capture: State<'_, Capture>,
+    drawn: Drawn,
+) -> Result<(), String> {
+    if !window.label().starts_with(LAYER) {
+        return Err("Only the layer over the screen can take a picture.".into());
+    }
+    let position = window.outer_position().map_err(|error| error.to_string())?;
+    let size = window.inner_size().map_err(|error| error.to_string())?;
+    let monitor = Area { x: position.x, y: position.y, width: size.width, height: size.height };
+    let Some(area) = area_on(monitor, drawn) else { return Err("This area is too small.".into()) };
+    let Some(attempt) = finish(&app, &capture, None) else { return Ok(()) };
+    // The layers must be gone from the screen before it is read.
+    tokio::time::sleep(Duration::from_millis(60)).await;
+    let taken = tauri::async_runtime::spawn_blocking(move || {
+        for _ in 0..2 {
+            let _ = unsafe { DwmFlush() };
+        }
+        to_png(area, &read_screen(area)?)
+    });
+    let taken = taken.await.map_err(|error| error.to_string()).and_then(|result| result);
+    restore(&app, &attempt);
+    match taken {
+        Ok(picture) => {
+            *capture.picture.lock().unwrap() = Some((attempt.id, picture));
+            tell(
+                &app,
+                &attempt,
+                json!({ "kind": "captured", "capture": attempt.id, "width": area.width, "height": area.height }),
+            );
+        }
+        Err(message) => tell(&app, &attempt, json!({ "kind": "problem", "message": message })),
+    }
+    Ok(())
+}
+
+/// Hands the picture over once. Nothing of it stays here, and it is never written to disk.
+#[tauri::command]
+pub fn capture_picture(capture: State<'_, Capture>, id: u32) -> Result<Response, String> {
+    match capture.picture.lock().unwrap().take_if(|(owner, _)| *owner == id) {
+        Some((_, picture)) => Ok(Response::new(picture)),
+        None => Err("The picture is no longer there. Capture it again.".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MONITOR: Area = Area { x: -2560, y: 100, width: 2560, height: 1440 };
+
+    #[test]
+    fn an_area_is_measured_on_its_own_monitor() {
+        let drawn = Drawn { x: 0.25, y: 0.5, width: 0.5, height: 0.25 };
+        assert_eq!(area_on(MONITOR, drawn), Some(Area { x: -1920, y: 820, width: 1280, height: 360 }));
+        let whole = Drawn { x: -1.0, y: 0.0, width: 9.0, height: 1.0 };
+        assert_eq!(area_on(MONITOR, whole), Some(MONITOR));
+    }
+
+    #[test]
+    fn refuses_what_is_too_small_or_not_a_number() {
+        assert_eq!(area_on(MONITOR, Drawn { x: 0.5, y: 0.5, width: 0.001, height: 0.5 }), None);
+        assert_eq!(area_on(MONITOR, Drawn { x: f64::NAN, y: 0.0, width: f64::NAN, height: 1.0 }), None);
+    }
+
+    #[test]
+    fn a_picture_of_the_screen_is_a_png_of_the_right_size() {
+        let area = Area { x: 0, y: 0, width: 64, height: 32 };
+        let picture = to_png(area, &read_screen(area).unwrap()).unwrap();
+        let reader = png::Decoder::new(std::io::Cursor::new(picture)).read_info().unwrap();
+        assert_eq!((reader.info().width, reader.info().height), (64, 32));
+    }
+}

@@ -3,9 +3,9 @@
 The access token is returned in the body and is meant to stay in memory. The refresh token is only ever
 sent as an HttpOnly cookie, and the endpoints that read it also require a matching CSRF header.
 
-The browser extension names itself with ``X-QA-Client: extension``. Cookies ignore ports, so it gets a
-cookie of its own; otherwise signing in to the extension would replace the admin panel's session on the
-same host. It cannot read cookies, so its CSRF token travels in the response body.
+The browser extension and the Windows application name themselves with ``X-QA-Client``. Cookies ignore
+ports, so each gets a cookie of its own; otherwise signing in to the extension would replace the admin
+panel's session on the same host. They cannot read the CSRF cookie, so that token travels in the body.
 """
 
 from typing import Annotated, Literal
@@ -23,20 +23,19 @@ from app.services.auth import IssuedTokens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-REFRESH_COOKIE = "qa_refresh"
-EXTENSION_REFRESH_COOKIE = "qa_ext_refresh"
+REFRESH_COOKIES = {"web": "qa_refresh", "extension": "qa_ext_refresh", "desktop": "qa_desktop_refresh"}
 CSRF_COOKIE = "qa_csrf"
 REFRESH_PATH = "/api/v1/auth"
 PASSWORD_CHANGES = rate_limit.Limit("password-change", 5, 900)
 
 ClientHeader = Annotated[
-    Literal["web", "extension"],
-    Header(alias="X-QA-Client", description="`extension` for the browser extension"),
+    Literal["web", "extension", "desktop"],
+    Header(alias="X-QA-Client", description="`extension` or `desktop` for those applications"),
 ]
 
 
 def _refresh_cookie(request: Request, client: ClientHeader = "web") -> str | None:
-    return request.cookies.get(EXTENSION_REFRESH_COOKIE if client == "extension" else REFRESH_COOKIE)
+    return request.cookies.get(REFRESH_COOKIES[client])
 
 
 RefreshCookie = Annotated[str | None, Depends(_refresh_cookie)]
@@ -48,7 +47,7 @@ CsrfHeader = Annotated[
 def _set_cookies(response: Response, settings: Settings, refresh_token: str, client: str) -> None:
     max_age = settings.refresh_token_days * 86_400
     response.set_cookie(
-        EXTENSION_REFRESH_COOKIE if client == "extension" else REFRESH_COOKIE,
+        REFRESH_COOKIES[client],
         refresh_token,
         max_age=max_age,
         path=REFRESH_PATH,
@@ -56,7 +55,7 @@ def _set_cookies(response: Response, settings: Settings, refresh_token: str, cli
         secure=settings.cookie_secure,
         samesite="strict",
     )
-    if client == "extension":
+    if client != "web":
         return
     response.set_cookie(
         CSRF_COOKIE,
@@ -71,13 +70,10 @@ def _set_cookies(response: Response, settings: Settings, refresh_token: str, cli
 
 def _clear_cookies(response: Response, settings: Settings, client: str) -> None:
     secure = settings.cookie_secure
-    if client == "extension":
-        response.delete_cookie(
-            EXTENSION_REFRESH_COOKIE, path=REFRESH_PATH, httponly=True, secure=secure, samesite="strict"
-        )
-        return
-    response.delete_cookie(REFRESH_COOKIE, path=REFRESH_PATH, httponly=True, secure=secure, samesite="strict")
-    response.delete_cookie(CSRF_COOKIE, path="/", secure=secure, samesite="strict")
+    name = REFRESH_COOKIES[client]
+    response.delete_cookie(name, path=REFRESH_PATH, httponly=True, secure=secure, samesite="strict")
+    if client == "web":
+        response.delete_cookie(CSRF_COOKIE, path="/", secure=secure, samesite="strict")
 
 
 def _respond(response: Response, settings: Settings, issued: IssuedTokens, client: str) -> TokenResponse:
@@ -86,7 +82,7 @@ def _respond(response: Response, settings: Settings, issued: IssuedTokens, clien
         access_token=issued.access_token,
         expires_in=settings.access_token_minutes * 60,
         user=UserOut.model_validate(issued.user),
-        csrf_token=csrf_token_for(settings, issued.refresh_token) if client == "extension" else None,
+        csrf_token=csrf_token_for(settings, issued.refresh_token) if client != "web" else None,
     )
 
 

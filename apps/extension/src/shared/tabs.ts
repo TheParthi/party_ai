@@ -1,7 +1,7 @@
 /** Reading from the page the user is looking at. Works only with `activeTab` or a permission for the site. */
-import type { SelectedText } from './intents'
-import { MAX_SELECTION_CHARS } from './messages'
-import { pageTextInPage, selectionInPage, type PageText } from './page'
+import type { PageText } from '@/platform'
+import { MAX_SELECTION_CHARS, type SelectedText } from '@/shared/intents'
+import { pageTextInPage, selectionInPage } from './page'
 
 export const NOT_ALLOWED =
   'Chrome has not given QuickAssist access to this page yet. Click the QuickAssist icon in the toolbar while the page is open, then try again.'

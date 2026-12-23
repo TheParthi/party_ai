@@ -2,7 +2,8 @@ import { act, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { followOtherPages, restoreSession } from '@/api/session'
 import type { AssistantConfig } from '@/shared/ready'
-import { sendIntent, type IntentBody } from '@/shared/intents'
+import type { IntentBody } from '@/shared/intents'
+import { sendIntent } from '~/shared/intents'
 import { Panel } from '@/panel/panel'
 import { followSession } from '@/panel/workspace'
 import { TAB } from './chrome'
@@ -16,7 +17,7 @@ export const page = (items: unknown[], total = items.length, offset = 0) => json
 
 // Loaded on demand in the panel. The first load takes seconds on a busy computer, which is not what tests wait for.
 beforeAll(async () => {
-  await import('@/panel/conversation/markdown')
+  await Promise.all([import('@/panel/conversation/markdown'), import('@/panel/conversation/math-block')])
 }, 60_000)
 
 /** The panel as its own page starts it. Add replies to `server` before calling this. */

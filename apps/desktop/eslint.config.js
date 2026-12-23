@@ -1,0 +1,13 @@
+import js from '@eslint/js'
+import reactHooks from 'eslint-plugin-react-hooks'
+import globals from 'globals'
+import tseslint from 'typescript-eslint'
+
+export default tseslint.config(
+  { ignores: ['dist*', 'coverage', 'src-tauri'] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  reactHooks.configs.flat['recommended-latest'],
+  { files: ['src/**', 'public/**'], languageOptions: { globals: globals.browser } },
+  { files: ['scripts/**', 'e2e/**'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+)

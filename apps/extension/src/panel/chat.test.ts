@@ -1,7 +1,7 @@
 import { restoreSession } from '@/api/session'
-import { answerEvents, event, events, json, problem, signedInServer, type Server } from '@/test/server'
-import { Chat } from './chat'
-import { question } from './compose'
+import { answerEvents, event, events, json, problem, signedInServer, type Server } from '~/test/server'
+import { Chat } from '@/panel/chat'
+import { question } from '@/panel/compose'
 
 const ASK = 'POST /answer/text/stream'
 const shown = (chat: Chat) => chat.get().messages.map(({ content, status }) => [content, status])

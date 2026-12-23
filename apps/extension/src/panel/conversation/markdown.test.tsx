@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { splitBlocks } from './blocks'
-import Markdown from './markdown'
+import { splitBlocks } from '@/panel/conversation/blocks'
+import Markdown from '@/panel/conversation/markdown'
 
 const show = (text: string, live = false) => render(<Markdown text={text} live={live} />).container
 

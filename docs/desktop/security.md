@@ -1,0 +1,20 @@
+# Security of the Windows application
+
+| Risk | What is done |
+|---|---|
+| Provider keys on the computer | There are none. Only the backend has them |
+| Reading the session from disk | The refresh token is in Windows Credential Manager, encrypted for the Windows account. The access token is in memory only. Neither is given to the page as a stored value or written to a log |
+| Text from a model that contains a script | Markdown is rendered without HTML. The page may load scripts from the program only, and may connect to nothing but the native part |
+| A page misusing the native part | Commands are listed one by one in `capabilities/`. The layer for capturing gets only the two it needs. Requests reach only the chosen server and `/api/v1/` |
+| Links in answers | Open in the browser. The window itself shows the program's own pages only |
+| Secret pictures | The screen is read once, after the user has confirmed an area, while visible layers say what is going on |
+| Clipboard | Read when the user presses Paste. It is not watched |
+| Microphone | Used while the user runs the test in Speech, with a visible level. The sound is not kept |
+
+## Limits
+
+- Windows can lose a change to Credential Manager when several programs change it in the same moment. Every change is read back and repeated, which makes
+  this very unlikely but not impossible. At worst you sign in again. Signing out also ends the session on the server, so an entry left behind is useless.
+- Another program running as the same Windows user can read Credential Manager entries of that user. Windows offers no protection against it.
+- An installer without a signature cannot prove where it comes from. See [signing](packaging.md#signing).
+- Plain `http` is accepted for this computer only. Other servers need `https`.

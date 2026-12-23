@@ -1,0 +1,86 @@
+// Starts the real application with a profile of its own, and connects to its windows as a browser test would.
+// Nothing of the user's own QuickAssist is touched: a profile has its own settings, session, windows and start entry.
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright-core'
+import { mustBeOffScreen } from '../../../infrastructure/scripts/off-screen.mjs'
+
+const PROFILE = 'browser-test'
+const PORT = 9333
+const target = fileURLToPath(new URL('../src-tauri/target/', import.meta.url))
+export const program = process.env.QA_PROGRAM || [join(target, 'debug/QuickAssist.exe'), join(target, 'release/QuickAssist.exe')].find(existsSync)
+const identifier = `ai.quickassist.desktop.${PROFILE}`
+const folders = [join(process.env.APPDATA, identifier), join(process.env.LOCALAPPDATA, identifier)]
+const settingsFile = join(folders[0], 'settings.json')
+
+export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+export async function until(check, what, timeout = 10_000) {
+  const end = Date.now() + timeout
+  for (let problem; ; ) {
+    try {
+      const found = await check()
+      if (found) return found
+    } catch (error) {
+      problem = error
+    }
+    if (Date.now() > end) throw new Error(`Timed out: ${what}${problem ? ` (${problem.message})` : ''}`)
+    await pause(50)
+  }
+}
+
+export function clearProfile() {
+  for (const folder of folders) rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+}
+export const readSettings = () => JSON.parse(readFileSync(settingsFile, 'utf8'))
+export function writeSettings(settings) {
+  mkdirSync(folders[0], { recursive: true })
+  writeFileSync(settingsFile, JSON.stringify(settings))
+}
+
+/** `page` is the main window. Its console errors are collected in `log`. */
+export async function openApp({ args = [] } = {}) {
+  mustBeOffScreen()
+  const env = { ...process.env, QUICKASSIST_PROFILE: PROFILE, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }
+  const child = spawn(program, args, { env, stdio: ['ignore', 'pipe', 'pipe'] })
+  let output = ''
+  for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => (output += data))
+  const gone = new Promise((resolve) => child.on('exit', resolve))
+  const browser = await until(() => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`), 'the application to start', 20_000).catch((error) => {
+    child.kill()
+    throw new Error(`${error.message}\n${output}`)
+  })
+  const [context] = browser.contexts()
+  const log = []
+  const watch = (page) => {
+    page.on('console', (message) => ['error', 'warning'].includes(message.type()) && log.push(message.text()))
+    page.on('pageerror', (error) => log.push(String(error.stack ?? error)))
+  }
+  context.pages().forEach(watch)
+  context.on('page', watch)
+  const invoke = (page, command, input) => page.evaluate(([name, args]) => window.__TAURI_INTERNALS__.invoke(name, args), [command, input])
+  const labelOf = (page) => page.evaluate(() => window.__TAURI_INTERNALS__?.metadata.currentWindow.label)
+  const windowNamed = (label, timeout) =>
+    until(async () => {
+      for (const page of context.pages()) if ((await labelOf(page).catch(() => null)) === label) return page
+    }, `the window "${label}"`, timeout)
+  const page = await windowNamed('main', 20_000)
+  return {
+    child,
+    context,
+    page,
+    log,
+    gone,
+    invoke,
+    windowNamed,
+    output: () => output,
+    close: async () => {
+      await browser.close().catch(() => undefined)
+      child.kill()
+      await gone
+      // WebView2's own processes let go of the profile a moment later.
+      await pause(300)
+    },
+  }
+}

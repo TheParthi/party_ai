@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { restoreSession } from '@/api/session'
 import { Popup } from './popup'
-import '../index.css'
+import '@/index.css'
 
 void restoreSession()
 

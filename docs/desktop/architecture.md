@@ -1,0 +1,57 @@
+# Architecture of the Windows application
+
+A Tauri 2 program: the interface is a web page in WebView2, and a small Rust program gives it what a page cannot have. It uses the
+same backend, account, conversations, preferences and budgets as the extension, and stores none of them itself.
+
+```mermaid
+flowchart LR
+  subgraph App[QuickAssist AI]
+    page[Interface<br/>React] -->|commands| rust[Native part<br/>Rust]
+    rust -->|events, answer stream| page
+  end
+  rust --> vault[(Windows Credential Manager<br/>refresh token)]
+  rust --> file[(settings.json<br/>no secrets)]
+  rust -->|HTTPS, one address only| backend[QuickAssist backend]
+  ext[Chrome extension] --> backend
+```
+
+## Shared and separate
+
+| Place | Content |
+|---|---|
+| `packages/assistant` | The assistant itself: conversation, Text, Image and Code, history, models, usage, settings. Used by both apps |
+| `packages/assistant/src/platform.ts` | What an app must provide: requests, session, storage, capture, extra views. No component asks which app it is in |
+| `apps/extension/src/platform.ts` | The same, made with `chrome.*` |
+| `apps/desktop/src` | The Windows version of it, the wide window with its list, welcome, and settings of this computer |
+| `apps/desktop/src-tauri/src` | Session, requests, windows, tray, screen, clipboard, microphone |
+
+## Session
+
+The page never sees the refresh token. Rust signs in, keeps the token in Credential Manager, and renews the access token; two renewals at
+once would end the session, so they wait for each other. The desktop has a refresh cookie of its own name, so it and a browser on the
+same computer do not sign each other out. Changing the server ends the session.
+
+## Requests
+
+The page asks Rust to send a request. Rust accepts only paths under `/api/v1/` of the chosen server, adds the access token, and passes the
+answer on piece by piece. Stop closes the connection, and the backend then stops the provider.
+
+## Capturing the screen
+
+The user presses Capture. Our windows go out of the way and each monitor gets a dimmed layer with instructions. Only when the user
+confirms an area do the layers disappear and does Rust read exactly that area. The picture goes to the preview, never to disk, and is sent with the
+question only. Escape at any time takes nothing.
+
+## Design
+
+The desktop inherits the [design system](../development/design-system.md). At 900 pixels and wider the conversations stand in a list on the left,
+and the current one is joined to the sheet it opens. Narrower, the window has the same layout as the side panel, down to 380 pixels.
+
+## Decisions
+
+| Decision | Reason |
+|---|---|
+| Tauri, not Electron | A 3.4 MB installer, and native calls in a language that checks memory use |
+| Requests in Rust, not in the page | The page has no network access at all, so injected content could not send anything anywhere |
+| Installs for one user | No administrator rights, no service, nothing that runs for other accounts |
+| No automatic update | It needs a place to publish to, which this project does not have |

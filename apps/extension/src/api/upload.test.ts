@@ -1,4 +1,4 @@
-import { uploadWith } from './upload'
+import { uploadWith } from '@/api/upload'
 
 class FakeRequest {
   static HEADERS_RECEIVED = 2

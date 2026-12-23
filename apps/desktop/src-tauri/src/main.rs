@@ -1,0 +1,122 @@
+//! QuickAssist AI for Windows. The interface is a web page in `../src`; this program gives it what a page cannot have:
+//! a safe place for the session, the tray icon, pictures of the screen and sound.
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod audio;
+mod capture;
+mod clipboard;
+mod session;
+mod settings;
+mod vault;
+mod windows;
+
+use serde::Serialize;
+use serde_json::Value;
+use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_autostart::ManagerExt;
+
+use settings::{Settings, Store};
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Shown {
+    #[serde(flatten)]
+    settings: Settings,
+    /// Kept by Windows, where the user can change it too (Task Manager, Startup apps).
+    start_with_windows: bool,
+    version: &'static str,
+}
+
+fn shown(app: &AppHandle) -> Shown {
+    Shown {
+        settings: app.state::<Store>().get(),
+        start_with_windows: app.autolaunch().is_enabled().unwrap_or(false),
+        version: env!("CARGO_PKG_VERSION"),
+    }
+}
+
+#[tauri::command]
+fn settings_get(app: AppHandle) -> Shown {
+    shown(&app)
+}
+
+#[tauri::command]
+fn settings_change(app: AppHandle, store: State<'_, Store>, mut change: Value) -> Result<Shown, String> {
+    if change.get("backendUrl").is_some() {
+        // Changing the server also ends the session.
+        return Err("Use session_set_backend for this.".into());
+    }
+    if let Some(wanted) = change.as_object_mut().and_then(|change| change.remove("startWithWindows")) {
+        let entry = app.autolaunch();
+        let done = if wanted == Value::Bool(true) { entry.enable() } else { entry.disable() };
+        done.map_err(|_| "Windows did not allow this. Your organization may control which programs start with Windows.")?;
+    }
+    store.change(change)?;
+    let now = shown(&app);
+    let _ = app.emit("settings-changed", &now);
+    Ok(now)
+}
+
+fn main() {
+    let mut context = tauri::generate_context!();
+    let mut start_entry = "QuickAssist AI".to_string();
+    // Tests and a second account get settings, a session and a window of their own.
+    if let Ok(profile) = std::env::var("QUICKASSIST_PROFILE")
+        && !profile.is_empty()
+        && profile.chars().all(|letter| letter.is_ascii_alphanumeric() || letter == '-')
+    {
+        start_entry = format!("{start_entry} ({profile})");
+        let identifier = &mut context.config_mut().identifier;
+        *identifier = format!("{identifier}.{profile}");
+    }
+    let identifier = context.config().identifier.clone();
+
+    tauri::Builder::default()
+        // First of all: a second start only shows the window of the first.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| windows::show_main(app)))
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(windows::REMEMBERED)
+                .with_filter(|label| !label.starts_with("capture-"))
+                .build(),
+        )
+        .plugin(tauri_plugin_autostart::Builder::new().app_name(start_entry).build())
+        .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![
+            settings_get,
+            settings_change,
+            windows::close_main,
+            session::session_load,
+            session::session_auth,
+            session::session_set_user,
+            session::session_sign_in,
+            session::session_renew,
+            session::session_sign_out,
+            session::session_forget,
+            session::session_set_backend,
+            session::http_request,
+            session::http_abort,
+            capture::capture_start,
+            capture::capture_cancel,
+            capture::capture_take,
+            capture::capture_picture,
+            clipboard::clipboard_text,
+            audio::microphones,
+            audio::microphone_test_start,
+            audio::microphone_test_stop,
+        ])
+        .setup(move |app| {
+            let store = Store::open(app.path().app_config_dir()?.join("settings.json"));
+            let settings = store.get();
+            app.manage(session::Session::new(vault::Vault::new(&identifier), &settings.backend_url));
+            app.manage(store);
+            app.manage(capture::Capture::default());
+            app.manage(audio::MicrophoneTest::default());
+            windows::create_tray(app.handle())?;
+            windows::create_main(app.handle(), !settings.start_minimized)?;
+            Ok(())
+        })
+        .run(context)
+        .expect("QuickAssist AI could not start");
+}

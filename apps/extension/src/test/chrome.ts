@@ -63,7 +63,7 @@ export function installChrome() {
       onInstalled: event<[unknown]>(),
       sendMessage: vi.fn(async (message: { type: string }): Promise<unknown> => {
         // The service worker is not running in these tests, so its part happens here.
-        if (message.type === 'renew-session') return (await import('@/api/renew')).renewSession()
+        if (message.type === 'renew-session') return (await import('~/api/tokens')).renewSession()
         return { ok: true }
       }),
       openOptionsPage: vi.fn(() => Promise.resolve()),

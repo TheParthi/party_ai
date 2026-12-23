@@ -4,13 +4,7 @@
  * Both functions run inside the page through `chrome.scripting`, so they must not use anything from outside their own
  * body. They read; they never change the page.
  */
-export type PageText = {
-  text: string
-  title: string
-  url: string
-  /** Characters of the whole text. More than `text` holds when the page was too long. */
-  total: number
-}
+import type { PageText } from '@/platform'
 
 export function pageTextInPage(limit: number): PageText {
   const SKIP_TAGS = 'script,style,noscript,template,svg,canvas,iframe,object,nav,footer,aside,button,select,textarea,input,dialog,menu'

@@ -1,5 +1,5 @@
-import { chromeMock } from '@/test/chrome'
-import { CANCEL_REGION } from '@/shared/messages'
+import { chromeMock } from '~/test/chrome'
+import { CANCEL_REGION } from '~/shared/messages'
 
 /** The interface lives in a closed shadow root, so the tests keep a reference when it is made. */
 let root: ShadowRoot

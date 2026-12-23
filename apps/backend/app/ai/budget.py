@@ -6,11 +6,10 @@ different processes. The lock is never held while a provider is answering.
 """
 
 import uuid
-from collections.abc import Sequence
 from datetime import timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +18,7 @@ from app.core.periods import period_start
 from app.db.session import SessionFactory
 from app.models import BudgetLimit, BudgetReservation
 from app.models.enums import BudgetPeriod, BudgetScope, ReservationStatus
-from app.services.budgets import spent_and_reserved
+from app.services.budgets import applicable_limits, limits_for, spent_and_reserved
 from app.services.settings import RuntimeSettings
 
 _BUDGET_LOCK = 0x51414255  # "QABU"
@@ -27,16 +26,6 @@ _BUDGET_LOCK = 0x51414255  # "QABU"
 
 async def lock_budget(session: AsyncSession) -> None:
     await session.execute(select(func.pg_advisory_xact_lock(_BUDGET_LOCK)))
-
-
-def applicable_limits(limits: Sequence[BudgetLimit]) -> list[BudgetLimit]:
-    """Global limits, plus one per period for the user: their own, or else the default for users."""
-    own = {limit.period for limit in limits if limit.scope is BudgetScope.USER}
-    return [
-        limit
-        for limit in limits
-        if limit.is_enabled and not (limit.scope is BudgetScope.USER_DEFAULT and limit.period in own)
-    ]
 
 
 class BudgetManager:
@@ -66,10 +55,7 @@ class BudgetManager:
                 )
                 .values(status=ReservationStatus.EXPIRED, settled_at=func.now())
             )
-            query = select(BudgetLimit).where(
-                or_(BudgetLimit.user_id.is_(None), BudgetLimit.user_id == user_id)
-            )
-            for limit in applicable_limits((await session.scalars(query)).all()):
+            for limit in applicable_limits(await limits_for(session, user_id)):
                 await self._check(session, limit, request_id, user_id, amount, settings.timezone)
             expires_at = func.now() + lifetime
             await session.execute(

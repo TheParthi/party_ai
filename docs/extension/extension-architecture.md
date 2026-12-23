@@ -33,13 +33,13 @@ flowchart LR
 |---|---|
 | `background/` | Service worker: shortcuts, right-click menu, screenshots, registration of the button on selected text |
 | `content/` | The two scripts that run inside a page. Each is one file without dependencies |
-| `panel/` | The side panel: conversation, ways to ask (`modes/`), question field, conversations, settings |
+| `platform.ts` | What the shared assistant needs from Chrome: storage, session, page text, capture |
 | `popup/` | The small menu behind the toolbar icon |
-| `api/` | Session, requests, streamed answers |
 | `shared/` | Message and intent types with their checks, storage, page access, geometry |
 | `e2e/` | Browser tests with a real Chromium and the real backend |
 
-Components, colours and formatting come from `packages/ui`, which the admin panel uses too.
+The side panel's content (conversation, ways to ask, history, settings, session and streamed answers) is in `packages/assistant`, which the
+[Windows application](../desktop/architecture.md) uses too. Components and colours come from `packages/ui`, which the admin panel also uses.
 
 ## Two kinds of message
 
@@ -53,7 +53,7 @@ The service worker keeps nothing in memory that matters, because Chrome stops it
 
 ## A question
 
-1. A mode in `panel/modes/` turns what the user entered into a path and a body (`Outgoing`).
+1. A mode in `packages/assistant/src/panel/modes/` turns what the user entered into a path and a body (`Outgoing`).
 2. `Chat` in `panel/chat.ts` sends it and reads the events. It repaints at most once a frame.
 3. The backend stores the question and the answer. The panel keeps only a copy for the screen, so conversations are
    the same after a restart and on another computer.
@@ -62,7 +62,7 @@ Stopping closes the connection; the backend then stops the provider and stores w
 
 ## Adding a way to ask
 
-Write a component in `panel/modes/` that renders `<Composer>`, and add one entry to `modes/registry.ts`. The entry
+Write a component in `packages/assistant/src/panel/modes/` that renders `<Composer>`, and add one entry to `modes/registry.ts`. The entry
 names the task type; until an administrator has given that task a model, the panel says so instead of showing the field.
 
 ## Builds

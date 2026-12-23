@@ -1,5 +1,5 @@
-import { chromeMock, EXTENSION_ID, TAB } from '@/test/chrome'
-import { cropArea } from './geometry'
+import { chromeMock, EXTENSION_ID, TAB } from '~/test/chrome'
+import { cropArea } from '@/shared/geometry'
 import { receiveIntents, sendIntent } from './intents'
 import { readMessage } from './messages'
 import { accessProblem, NOT_ALLOWED, PROTECTED_PAGE } from './tabs'

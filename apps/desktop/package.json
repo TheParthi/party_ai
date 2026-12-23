@@ -1,0 +1,26 @@
+{
+  "name": "@quickassist/desktop",
+  "private": true,
+  "version": "0.9.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/tauri.mjs dev",
+    "build": "vite build",
+    "bundle": "node scripts/tauri.mjs build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:native": "node scripts/cargo.mjs test",
+    "lint:native": "node scripts/cargo.mjs clippy --all-targets -- -D warnings",
+    "test:app": "node ../../infrastructure/scripts/hidden.mjs e2e/run.mjs",
+    "test:install": "node ../../infrastructure/scripts/hidden.mjs e2e/install.mjs",
+    "build:test": "node scripts/tauri.mjs build --debug --no-bundle"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "playwright-core": "^1.65.2"
+  }
+}

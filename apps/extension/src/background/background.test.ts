@@ -1,6 +1,7 @@
-import { receiveIntents, type Intent } from '@/shared/intents'
-import { Server, tokens } from '@/test/server'
-import { chromeMock, EXTENSION_ID, TAB, type ChromeMock } from '@/test/chrome'
+import type { Intent } from '@/shared/intents'
+import { receiveIntents } from '~/shared/intents'
+import { Server, tokens } from '~/test/server'
+import { chromeMock, EXTENSION_ID, TAB, type ChromeMock } from '~/test/chrome'
 
 let browser: ChromeMock
 let seen: Intent[]

@@ -1,0 +1,97 @@
+/** Answers in place of the Rust part. */
+import { emit } from '@tauri-apps/api/event'
+import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
+import type { Schema } from '@quickassist/shared-types'
+import type { Settings } from '~/native'
+
+export const USER: Schema<'UserOut'> = {
+  id: '5b1b1b1b-0000-4000-8000-000000000001',
+  email: 'asha@example.com',
+  full_name: 'Asha Rao',
+  role: 'USER',
+  status: 'ACTIVE',
+  theme: 'SYSTEM',
+  preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false, programming_language: null, code_level: null },
+  created_at: '2026-12-01T08:00:00Z',
+  last_login_at: null,
+}
+const CONFIG: Schema<'AssistantConfig'> = {
+  version: '0.9.0',
+  ai_enabled: true,
+  ready: ['GENERAL_TEXT', 'IMAGE', 'CODING'],
+  max_message_chars: 1_000,
+  max_context_chars: 1_500,
+  coding_languages: ['Java', 'Python'],
+  max_image_megabytes: 5,
+  max_images_per_message: 4,
+  image_retention_days: 7,
+}
+
+type Events = { onmessage: (message: unknown) => void }
+export type HttpRequest = { id: string; method: string; url: string; token: string | null; headers: Record<string, string>; body: string | null }
+type Answer = { status?: number; headers?: Record<string, string>; body?: unknown }
+type Handler = (request: HttpRequest) => Answer | null
+
+const bytes = (text: string) => new TextEncoder().encode(text).buffer
+
+export class Rust {
+  settings: Settings = {
+    backendUrl: 'http://localhost:8200',
+    startMinimized: false,
+    startWithWindows: false,
+    closeToTray: null,
+    welcomed: true,
+    microphone: null,
+    version: '0.9.0',
+  }
+  auth: { accessToken: string; user: typeof USER } | null = { accessToken: 'session-1', user: USER }
+  calls: { command: string; args: Record<string, unknown> }[] = []
+  requests: HttpRequest[] = []
+  /** Replies of other commands. */
+  commands: Record<string, (args: Record<string, unknown>) => unknown> = {}
+  /** Null means the server cannot be reached. */
+  http: Record<string, Handler> = {
+    'GET /health': () => ({ body: { status: 'ok' } }),
+    'GET /assistant/config': () => ({ body: CONFIG }),
+    'GET /conversations': () => ({ body: { items: [], total: 0, limit: 12, offset: 0 } }),
+  }
+
+  constructor() {
+    mockWindows('main')
+    mockIPC((command, payload) => this.answer(command, (payload ?? {}) as Record<string, unknown>), { shouldMockEvents: true })
+  }
+
+  called = (command: string) => this.calls.filter((call) => call.command === command).map(({ args }) => args)
+  emit = (name: string, payload: unknown) => emit(name, payload)
+
+  private answer(command: string, args: Record<string, unknown>): unknown {
+    this.calls.push({ command, args })
+    if (this.commands[command]) return this.commands[command](args)
+    switch (command) {
+      case 'settings_get':
+        return this.settings
+      case 'settings_change':
+        return (this.settings = { ...this.settings, ...(args.change as Partial<Settings>) })
+      case 'session_load':
+        return { backendUrl: this.settings.backendUrl, canRenew: this.auth !== null }
+      case 'session_auth':
+        return this.auth
+      case 'http_request':
+        return this.send(args.request as HttpRequest, args.events as Events)
+    }
+    return null
+  }
+
+  private send(request: HttpRequest, events: Events) {
+    this.requests.push(request)
+    const path = new URL(request.url).pathname.replace('/api/v1', '')
+    const handler = this.http[`${request.method} ${path}`]
+    const answer = handler ? handler(request) : { status: 404, body: { error: { code: 'not_found', message: `No reply for ${path}` } } }
+    if (!answer) throw 'The backend could not be reached.'
+    const { status = 200, headers = { 'content-type': 'application/json' }, body } = answer
+    events.onmessage({ status, headers })
+    if (body !== undefined) events.onmessage(bytes(typeof body === 'string' ? body : JSON.stringify(body)))
+    events.onmessage(null)
+    return null
+  }
+}

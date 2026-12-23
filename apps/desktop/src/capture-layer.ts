@@ -1,0 +1,16 @@
+/** The dimmed layer over one screen while the user chooses an area. */
+import { pickArea } from '@/shared/area'
+import { native } from './native'
+
+export function startLayer() {
+  document.documentElement.style.background = 'transparent'
+  document.body.style.background = 'transparent'
+  pickArea({
+    hint: 'Drag over the part of the screen you want to ask about. Esc cancels.',
+    onCancel: () => void native.cancelCapture(null),
+    onConfirm: ({ x, y, width, height }) => {
+      const { innerWidth, innerHeight } = window
+      void native.takeCapture({ x: x / innerWidth, y: y / innerHeight, width: width / innerWidth, height: height / innerHeight })
+    },
+  })
+}

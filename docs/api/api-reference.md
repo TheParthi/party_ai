@@ -39,7 +39,7 @@ and the rules that a schema cannot express.
 | `GET`, `PATCH /auth/me` | User | Own profile; change name, theme and `preferences` |
 | `POST /auth/change-password` | User | Signs out the account's other sessions |
 
-With `X-QA-Client: extension`, login, refresh and logout use the cookie `qa_ext_refresh`, and the CSRF token comes in the
+With `X-QA-Client: extension` or `desktop`, login, refresh and logout use the cookie `qa_ext_refresh` or `qa_desktop_refresh`, and the CSRF token comes in the
 body as `csrf_token`. See [the extension's sign-in](../extension/authentication.md).
 
 ## Answers and conversations
@@ -54,6 +54,8 @@ body as `csrf_token`. See [the extension's sign-in](../extension/authentication.
 | `GET`, `DELETE /images/{id}` | User | A picture the user has chosen to keep |
 | `DELETE /images` | User | Deletes all of one's own kept pictures |
 | `GET /assistant/config` | User | Which kinds of question work now, and the limits. Names no provider or model |
+| `GET /assistant/models` | User | The models behind each kind of question, in the order they are tried, and whether they work now. No keys or addresses |
+| `GET /assistant/usage` | User | Own use and cost in this period, and the limits that apply |
 | `GET`, `POST /conversations` | User | Own conversations, *paged*, with `search` in titles and messages; start an empty one |
 | `GET /conversations/{id}` | User | With messages, *paged*, oldest first |
 | `PATCH /conversations/{id}` | User | Rename |

@@ -22,7 +22,7 @@ for (const name of ['selection', 'region']) {
     configFile: false,
     publicDir: false,
     logLevel: 'warn',
-    resolve: { alias: { '@': `${root}/src` } },
+    resolve: { alias: { '@': `${root}/../../packages/assistant/src`, '~': `${root}/src` } },
     build: {
       watch,
       emptyOutDir: false,

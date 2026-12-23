@@ -1,16 +1,17 @@
 /** Capturing a chosen part of the visible page. Nothing is captured before the user confirms an area. */
 import { toDataUrl } from '@/shared/data-url'
 import { cropArea, type Rect, type Viewport } from '@/shared/geometry'
-import { sendIntent, type CapturedImage } from '@/shared/intents'
-import { CANCEL_REGION } from '@/shared/messages'
-import { accessProblem } from '@/shared/tabs'
+import type { CapturedImage } from '@/shared/intents'
+import { sendIntent } from '~/shared/intents'
+import { CANCEL_REGION } from '~/shared/messages'
+import { accessProblem } from '~/shared/tabs'
 
 const running = (tabId: number) => `capture:${tabId}`
 /** Session storage holds 10 MB for everything. */
 const MAX_DATA_URL = 7_000_000
 
 export async function startCapture(tab: chrome.tabs.Tab) {
-  await sendIntent(tab.windowId, { kind: 'capturing', tabId: tab.id! })
+  await sendIntent(tab.windowId, { kind: 'capturing', capture: tab.id! })
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id! }, files: ['content/region.js'] })
     await chrome.storage.session.set({ [running(tab.id!)]: true })

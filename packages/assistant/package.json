@@ -1,0 +1,29 @@
+{
+  "name": "@quickassist/assistant",
+  "private": true,
+  "version": "0.9.0",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@quickassist/shared-types": "^0.9.0",
+    "@quickassist/ui": "^0.9.0",
+    "@tanstack/react-query": "^5.108.9",
+    "highlight.js": "^11.13.0",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.95.0",
+    "react-markdown": "^10.1.0",
+    "rehype-highlight": "^7.0.2",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "sonner": "^2.0.8",
+    "tailwindcss": "^4.3.5"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0"
+  }
+}

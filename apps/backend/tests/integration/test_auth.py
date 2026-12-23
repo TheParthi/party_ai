@@ -242,3 +242,18 @@ async def test_the_extension_has_a_session_of_its_own(app: FastAPI, make_user: M
         response = await browser.post("/api/v1/auth/refresh", headers=panel)
         assert response.json()["user"]["email"] == "root@example.com"
         assert response.json()["csrf_token"] is None
+
+
+async def test_desktop_sessions_do_not_disturb_the_others(app: FastAPI, make_user: MakeUser) -> None:
+    await make_user("ana@example.com")
+    desktop = {"X-QA-Client": "desktop"}
+    async with http_client(app) as http:
+        body = {"email": "ana@example.com", "password": PASSWORD}
+        assert (await http.post(LOGIN, json=body, headers=EXTENSION)).status_code == 200
+        signed_in = await http.post(LOGIN, json=body, headers=desktop)
+        assert set(http.cookies) == {"qa_ext_refresh", "qa_desktop_refresh"}
+        assert (await http.post(REFRESH, headers=desktop)).status_code == 403
+        headers = desktop | {"X-CSRF-Token": signed_in.json()["csrf_token"]}
+        assert (await http.post(REFRESH, headers=headers)).status_code == 200
+    async with http_client(app) as http:
+        assert (await http.post(LOGIN, json=body, headers={"X-QA-Client": "other"})).status_code == 422

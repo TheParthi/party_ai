@@ -1,6 +1,6 @@
 /** Keeps the button on selected text registered for exactly the sites the user has allowed. */
-import { allowedSites } from '@/shared/sites'
-import { getLocal } from '@/shared/storage'
+import { allowedSites } from '~/shared/sites'
+import { getLocal } from '~/shared/storage'
 
 const ID = 'selection-button'
 

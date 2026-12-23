@@ -4,10 +4,11 @@
  * Content scripts run inside web pages, so what they send is treated as untrusted: the type decides which
  * sender may use it, and every field is checked.
  */
-import type { Rect, Viewport } from './geometry'
-import type { SelectedText, SelectionAction } from './intents'
+import type { Reply } from '@/platform'
+import type { Rect, Viewport } from '@/shared/geometry'
+import { MAX_SELECTION_CHARS, type SelectedText, type SelectionAction } from '@/shared/intents'
 
-export const MAX_SELECTION_CHARS = 50_000
+export type { Reply }
 
 export type ContentMessage =
   | { type: 'selection'; action: SelectionAction; selection: SelectedText }
@@ -15,7 +16,6 @@ export type ContentMessage =
   | { type: 'region-cancelled' }
 export type PageMessage = { type: 'renew-session' } | { type: 'start-capture'; tabId: number } | { type: 'cancel-capture'; tabId: number }
 export type Message = ContentMessage | PageMessage
-export type Reply = { ok: true } | { ok: false; problem: string; status?: number; code?: string }
 
 /** Sent to the area selection inside a tab. */
 export const CANCEL_REGION = 'quickassist:cancel-region'

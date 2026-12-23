@@ -2,16 +2,21 @@
 // Backend test groups each get their own database, so they cannot affect one another.
 import { spawn } from 'node:child_process'
 import { existsSync, readdirSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const only = process.argv[2] // "backend" | "admin" | "extension" | undefined
+const only = process.argv[2] // "backend" | "admin" | "extension" | "desktop" | undefined
 const py = (args, env) => ({ command: process.execPath, args: [join(root, 'infrastructure/scripts/py.mjs'), '-m', ...args], env })
 const node = (script, ...args) => ({ command: process.execPath, args: [join(root, 'infrastructure/scripts', script), ...args] })
 const workspace = (name, area) => (script) => ({ command: `npm run --silent ${script} --workspace @quickassist/${name}`, args: [], shell: true, area })
 const admin = workspace('admin-panel', 'admin')
 const extension = workspace('extension', 'extension')
+const assistant = workspace('assistant', 'extension')
+const desktop = workspace('desktop', 'desktop')
+
+const cargo = join(process.env.CARGO_HOME || join(homedir(), '.cargo'), 'bin', process.platform === 'win32' ? 'cargo.exe' : 'cargo')
 
 const integration = join(root, 'apps/backend/tests/integration')
 const files = existsSync(integration) ? readdirSync(integration).filter((f) => f.startsWith('test_')) : []
@@ -42,8 +47,20 @@ const checks = [
   { name: 'extension: lint', ...extension('lint') },
   { name: 'extension: types', ...extension('typecheck') },
   { name: 'extension: build', ...extension('build') },
+  { name: 'assistant: lint', ...assistant('lint') },
+  { name: 'desktop: tests', ...desktop('test') },
+  { name: 'desktop: lint', ...desktop('lint') },
+  { name: 'desktop: types', ...desktop('typecheck') },
+  // The native part needs Rust, which is only installed where the Windows application is built.
+  ...(existsSync(cargo)
+    ? [
+        { name: 'desktop: native tests', ...desktop('test:native') },
+        { name: 'desktop: native lint', ...desktop('lint:native') },
+      ]
+    : []),
 ].filter((check) => (!only || check.area === only))
 
+if (!existsSync(cargo) && (!only || only === 'desktop')) console.log('LEFT OUT  desktop: native tests and lint (Rust is not installed, see docs/desktop/packaging.md)')
 const failed = []
 function run(check) {
   return new Promise((resolve) => {

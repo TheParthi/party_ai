@@ -1,0 +1,74 @@
+/** The Windows application's side of `@/platform`. */
+import { lazy } from 'react'
+import { AudioLines, Keyboard } from 'lucide-react'
+import { ApiError, readJson } from '@ui/lib/http'
+import type { Platform } from '@/platform'
+import { watchedTransport } from './connection'
+import { native, onIntent, onSession } from './native'
+import { About, ThisComputer } from './views/this-computer'
+import { WaysIn } from './views/ways-in'
+
+/** The label of the access token this window used last. A renewal replaces only that one. */
+let used: string | null = null
+
+export const platform: Platform = {
+  kind: 'desktop',
+  defaultBackend: 'http://localhost:8200',
+  transport: watchedTransport,
+  session: {
+    load: native.loadSession,
+    getAuth: async () => {
+      const auth = await native.auth()
+      used = auth?.accessToken ?? null
+      return auth
+    },
+    setAuth: ({ accessToken, user }) => native.setUser(accessToken, user),
+    signIn: async (credentials) => {
+      const { status, headers, body } = await native.signIn(credentials).catch((problem) => {
+        throw new ApiError(0, 'network', String(problem))
+      })
+      if (status !== 200) await readJson(new Response(body, { status, headers }))
+    },
+    renew: () => native.renew(used),
+    signOut: () => native.signOut(),
+    forget: native.forget,
+    follow: (changed) =>
+      void onSession(({ auth, expired }) => {
+        used = auth?.accessToken ?? null
+        changed(auth, expired)
+      }),
+    refuseBackend: async () => null,
+    setBackend: native.setBackend,
+  },
+  textSource: { label: 'Paste', kind: 'PASTED', read: async () => ({ text: (await native.clipboardText()).trim(), title: '', url: '' }) },
+  capture: { start: async () => void (await native.startCapture().catch((problem) => Promise.reject(new Error(String(problem))))), cancel: (id) => void native.cancelCapture(id) },
+  receiveIntents: onIntent,
+  // Escape leaves what is open inside the window. It never closes the window itself.
+  close: () => undefined,
+  WaysIn,
+  views: [
+    { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard, Component: lazy(() => import('./views/shortcuts')) },
+    { id: 'speech', label: 'Speech', icon: AudioLines, Component: lazy(() => import('./views/speech')) },
+  ],
+  settings: [
+    { title: 'This computer', Component: ThisComputer },
+    { title: 'About', Component: About },
+  ],
+  words: {
+    copyFailed: 'Windows did not allow copying. Click in the window and try again.',
+    crashed: 'Something went wrong in QuickAssist. Close it and open it again.',
+    serverHint: '',
+    noSelection: 'There is no text on the clipboard. Copy some first, then try again.',
+    openingText: 'Paste a text from any program. Then have it explained, summarized, improved or translated, or ask your own question.',
+    openingImage: 'For charts, screenshots and diagrams: choose a picture, or capture part of your screen.',
+    choosing: 'Choose an area on the screen.',
+    captureTitle: 'Capture code or a problem on the screen',
+    pictureHint: 'Capture part of the screen, choose a file, or paste a picture you have copied.',
+    privacy: [
+      'QuickAssist reads the clipboard only when you press Paste, and takes a picture only of an area that you choose and confirm. You see both here before you send them.',
+      'Your questions and the answers are stored on your server. The server passes them to its AI provider to answer.',
+      'You stay signed in through Windows Credential Manager, which keeps the session encrypted for your Windows account. Your password is never stored.',
+      "The provider's keys stay on the server. This program never receives them.",
+    ],
+  },
+}

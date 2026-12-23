@@ -43,11 +43,14 @@ export class ApiError extends Error {
 
 let origin = ''
 let credentials: RequestCredentials = 'same-origin'
+type Transport = (url: string, init: RequestInit) => Promise<Response>
+let transport: Transport | undefined
 
 /** For clients that do not live on the backend's own origin, such as the extension. */
-export function configureHttp(options: { origin: string; credentials: RequestCredentials }) {
+export function configureHttp(options: { origin: string; credentials: RequestCredentials; transport?: Transport }) {
   origin = options.origin.replace(/\/+$/, '')
   credentials = options.credentials
+  transport = options.transport
 }
 
 export type Query = Record<string, string | number | boolean | null | undefined>
@@ -63,7 +66,7 @@ export function apiUrl(path: string, query?: Query) {
 
 export async function send(url: string, init: RequestInit): Promise<Response> {
   try {
-    return await fetch(url, { credentials, ...init })
+    return await (transport ?? fetch)(url, { credentials, ...init })
   } catch (cause) {
     if (init.signal?.aborted) throw cause
     throw new ApiError(0, 'network', 'The backend could not be reached. Check that it is running and try again.')

@@ -11,8 +11,11 @@
 | Backend with reload | `npm run dev:backend` |
 | Admin panel | `npm run dev:admin` |
 | Extension, rebuilt after every change | `npm run dev:extension` |
-| All checks | `npm run check`, or `npm run check backend` / `admin` / `extension` |
+| Windows application, with reload | `npm run dev:desktop` ([tools it needs](../desktop/packaging.md)) |
+| All checks | `npm run check`, or `npm run check backend` / `admin` / `extension` / `desktop` |
 | Browser tests of the extension | `npm run test:browser` |
+| Tests of the Windows application | `npm run test:app` |
+| Windows installer | `npm run build:desktop` |
 | Regenerate shared API types | `npm run types:generate` |
 | Everything in containers | `docker compose --profile full up -d --build` |
 

@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { restoreSession } from '@/api/session'
-import { receiveIntents, type Intent } from '@/shared/intents'
-import { chromeMock, TAB } from '@/test/chrome'
-import { config } from '@/test/render-panel'
-import { Server, signedInServer, USER } from '@/test/server'
+import type { Intent } from '@/shared/intents'
+import { receiveIntents } from '~/shared/intents'
+import { chromeMock, TAB } from '~/test/chrome'
+import { config } from '~/test/render-panel'
+import { Server, signedInServer, USER } from '~/test/server'
 import { Popup } from './popup'
 
 let seen: Intent[]

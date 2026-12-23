@@ -16,7 +16,7 @@ const onlyWoff2 = {
 /** The pages and the service worker. scripts/build.mjs adds the content scripts and the manifest. */
 export default defineConfig({
   plugins: [onlyWoff2, react(), tailwindcss()],
-  resolve: { alias: { '@ui': path('../../packages/ui/src'), '@': path('./src') } },
+  resolve: { alias: { '@ui': path('../../packages/ui/src'), '@platform': path('./src/platform.ts'), '@': path('../../packages/assistant/src'), '~': path('./src') } },
   base: './',
   build: {
     outDir: 'dist',
