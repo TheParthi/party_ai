@@ -1,7 +1,7 @@
 # QuickAssist AI
 
-QuickAssist AI is an assistant in the side panel of Chrome. It answers questions, also about text selected on a page,
-with AI models from providers you choose. Your own backend holds the conversations and the provider keys.
+QuickAssist AI is an assistant in the side panel of Chrome. It answers questions, and it explains, summarizes, improves
+or translates selected text and whole pages, with AI models from providers you choose. Your own backend holds the conversations and the provider keys.
 
 This repository holds the Chrome extension, the backend, and the admin panel, where administrators:
 
@@ -80,6 +80,7 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | Topic | Documents |
 |---|---|
 | Architecture | [System](docs/architecture/system-architecture.md), [database](docs/architecture/database-schema.md), [AI orchestration](docs/architecture/ai-orchestration.md) |
+| Text | [Text processing](docs/text-intelligence/text-processing.md), [prompt templates](docs/text-intelligence/prompt-templates.md) |
 | Extension | [Architecture](docs/extension/extension-architecture.md), [installation](docs/extension/chrome-installation.md), [permissions](docs/extension/permissions.md), [sign-in](docs/extension/authentication.md) |
 | Security | [Design and limitations](docs/security/security-design.md), [extension](docs/security/extension-security.md), [provider keys](docs/security/provider-credential-management.md) |
 | API | [Reference](docs/api/api-reference.md) |

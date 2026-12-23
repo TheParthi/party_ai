@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.6.0"
 # In the container image the application sits at /srv/app, where there is no .env to find.
 _PARENTS = Path(__file__).resolve().parents
 REPOSITORY_ROOT = _PARENTS[4] if len(_PARENTS) > 4 else _PARENTS[-1]

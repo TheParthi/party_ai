@@ -10,7 +10,7 @@ import { json, type Server } from './server'
 
 export const ASK = 'POST /answer/text/stream'
 export const config = (change: Partial<AssistantConfig> = {}) =>
-  json({ version: '0.4.0', ai_enabled: true, ready: ['GENERAL_TEXT'], max_message_chars: 1_000, ...change })
+  json({ version: '0.4.0', ai_enabled: true, ready: ['GENERAL_TEXT'], max_message_chars: 1_000, max_context_chars: 1_500, ...change })
 export const page = (items: unknown[], total = items.length, offset = 0) => json({ items, total, limit: 30, offset })
 
 /** The panel as its own page starts it. Add replies to `server` before calling this. */

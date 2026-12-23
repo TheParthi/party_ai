@@ -1,21 +1,38 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from app.ai.adapters.base import FinishReason
-from app.models.enums import CostStatus, Currency, MessageAuthor, MessageStatus, TokenSource
+from app.models.enums import CostStatus, Currency, MessageAuthor, MessageStatus, TaskType, TokenSource
+from app.schemas.asks import AskDetails, LanguageName, ResponseStyle, Source, TextAction
 from app.schemas.common import ApiInput, ApiModel
 
 
-class TextQuestion(ApiInput):
-    message: Annotated[str, StringConstraints(min_length=1, max_length=50_000)]
+class Question(ApiInput):
+    message: Annotated[str, StringConstraints(max_length=50_000)] = ""
     conversation_id: uuid.UUID | None = None
     """Leave out to start a new conversation."""
+    response_style: ResponseStyle | None = None
+    """Null uses the user's preference."""
+
+
+class TextQuestion(Question):
+    action: TextAction = TextAction.ASK
+    source: Source | None = None
+    """The text the action works on. Without it the action works on ``message``."""
+    target_language: LanguageName | None = None
+    """For TRANSLATE. Null uses the user's preference."""
     stream: bool = False
     """True makes POST /answer/text behave like POST /answer/text/stream."""
+
+    @model_validator(mode="after")
+    def check_there_is_something_to_do(self) -> Self:
+        if not self.message and (self.action is TextAction.ASK or self.source is None):
+            raise ValueError("Write a message")
+        return self
 
 
 class TokenCounts(ApiModel):
@@ -45,6 +62,8 @@ class AnswerMeta(ApiModel):
     tokens: TokenCounts
     cost: Cost
     latency_ms: int
+    source_shortened: bool
+    """Only the first part of the attached text fitted into the request."""
 
 
 class Answer(AnswerMeta):
@@ -111,6 +130,9 @@ class MessageOut(ApiModel):
     content: str
     status: MessageStatus
     model_name: str | None
+    task_type: TaskType | None
+    details: AskDetails | None
+    """For questions: the action, its options and the text it was about."""
     created_at: datetime
 
 

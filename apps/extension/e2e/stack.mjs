@@ -61,6 +61,8 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
     return call
   }
   const admin = await client('admin@example.com', password)
+  // The tests ask faster than a person.
+  await admin('PATCH', '/settings', { requests_per_minute: 600 })
   const user = { email: 'asha@example.com', full_name: 'Asha Rao', password: `User-${password}` }
   await admin('POST', '/users', user)
   const { id } = await admin('POST', '/providers', { name: 'Scripted', provider_type: 'openai_compatible', base_url: `http://127.0.0.1:${providerPort}/v1` })

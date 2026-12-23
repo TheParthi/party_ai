@@ -9,7 +9,7 @@ export type Mode = 'ask' | 'text' | 'image' | 'code'
 /** Chosen in the right-click menu, by shortcut or on the button beside a selection. */
 export type SelectionAction = 'ASK' | 'EXPLAIN' | 'SUMMARIZE' | 'TRANSLATE'
 
-export type SelectedText = { text: string; title: string; url: string }
+export type SelectedText = { text: string; title: string; url: string; surrounding?: string }
 
 export type CapturedImage = { dataUrl: string; width: number; height: number; name: string }
 

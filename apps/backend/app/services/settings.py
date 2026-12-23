@@ -30,6 +30,8 @@ class RuntimeSettings(BaseModel):
     requests_per_minute: int = Field(default=20, ge=1, le=600)
     """Per user."""
     max_message_chars: int = Field(default=16_000, ge=100, le=50_000)
+    max_context_chars: int = Field(default=20_000, ge=1_000, le=60_000)
+    """Characters of selected or page text sent with one message."""
     max_output_tokens: int = Field(default=1_024, ge=16, le=65_536)
     max_request_cost: Decimal | None = Field(default=Decimal(10), gt=0, le=100_000, decimal_places=2)
     """INR. Requests that could cost more are refused. Null means no limit per request."""
@@ -46,7 +48,9 @@ class RuntimeSettings(BaseModel):
     )
     max_history_messages: int = Field(default=20, ge=0, le=200)
     max_context_tokens: int = Field(default=8_000, ge=500, le=1_000_000)
-    """Estimated tokens of instruction, history and message together."""
+    """Estimated tokens of instruction, history, message and attached text together."""
+    summarize_history: bool = True
+    """Turn the oldest messages of a long conversation into notes. This is an extra AI request."""
 
     # Cost estimation
     safety_margin_percent: int = Field(default=10, ge=0, le=100)

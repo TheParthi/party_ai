@@ -13,6 +13,7 @@ import { BudgetDialog } from './budget-dialog'
 import { BudgetList } from './budget-list'
 import { PAGE_SIZE, RequestLog } from './request-log'
 import { SpendingChart } from './spending-chart'
+import { taskKey, taskLabel } from './tasks'
 
 const DAYS = [1, 7, 30, 90, 365]
 const periodLabel = (days: number) => (days === 1 ? 'Last 24 hours' : `Last ${days} days`)
@@ -170,7 +171,16 @@ function Usage({ summary }: { summary: UsageSummary }) {
           ]}
         />
       </div>
-      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-3">
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-2">
+        <Breakdown
+          title="By kind of request"
+          groups={summary.by_task.map(({ task_type, category, totals }) => ({
+            id: taskKey(task_type, category),
+            name: taskLabel(task_type, category),
+            totals,
+          }))}
+          currency={currency}
+        />
         <Breakdown title="By provider" groups={summary.by_provider} currency={currency} />
         <Breakdown title="By model" groups={summary.by_model} currency={currency} />
         <Breakdown title="By user" groups={summary.by_user} currency={currency} />

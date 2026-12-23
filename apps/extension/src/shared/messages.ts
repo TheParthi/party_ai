@@ -28,7 +28,8 @@ const areNumbers = (value: unknown, ...names: string[]) =>
 
 function isSelection(value: unknown): value is SelectedText {
   return (
-    isObject(value) && isText(value.text, MAX_SELECTION_CHARS) && value.text !== '' && isText(value.title, 500) && isText(value.url, 4_000)
+    isObject(value) && isText(value.text, MAX_SELECTION_CHARS) && value.text !== '' && isText(value.title, 500) && isText(value.url, 2_000) &&
+    (value.surrounding === undefined || isText(value.surrounding, 4_000))
   )
 }
 

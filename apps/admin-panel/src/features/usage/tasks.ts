@@ -1,0 +1,43 @@
+import type { Schema } from '@quickassist/shared-types'
+import { humanize } from '@/lib/format'
+
+type TaskType = Schema<'TaskType'>
+
+const TASKS: Record<TaskType, string> = {
+  GENERAL_TEXT: 'Text',
+  CODING: 'Coding',
+  IMAGE: 'Images',
+  MEETING_STT: 'Meetings',
+  RESUME: 'Resumes',
+}
+
+const ACTIONS: Record<string, string> = {
+  ASK: 'Question',
+  EXPLAIN: 'Explain',
+  SUMMARIZE: 'Summarize',
+  KEY_POINTS: 'Key points',
+  NOTES: 'Notes',
+  REWRITE: 'Rewrite',
+  IMPROVE: 'Improve writing',
+  FIX_GRAMMAR: 'Fix grammar',
+  SIMPLIFY: 'Simplify',
+  EXPAND: 'Expand',
+  TRANSLATE: 'Translate',
+  EXPLAIN_TECHNICAL: 'Explain technical text',
+  EXPLAIN_ERROR: 'Explain an error',
+  EXPLAIN_PAGE: 'Explain a page',
+  HISTORY_SUMMARY: 'Notes on a long conversation',
+}
+
+/** What a request was for, in words. The category is empty for requests from before categories existed. */
+export function taskLabel(task: TaskType, category: string | null) {
+  return category ? `${TASKS[task]}: ${ACTIONS[category] ?? humanize(category)}` : `${TASKS[task]}: not recorded`
+}
+
+/** One value for both parts, so that one choice can filter by them. */
+export const taskKey = (task: TaskType, category: string | null) => (category ? `${task}.${category}` : task)
+
+export function readTaskKey(key: string) {
+  const [task_type = '', category = ''] = key.split('.')
+  return { task_type, category }
+}

@@ -4,6 +4,7 @@
  */
 import type { SelectionAction } from '@/shared/intents'
 import type { ContentMessage } from '@/shared/messages'
+import { selectionInPage } from '@/shared/page'
 import { button, CLOSE_ICON, createLayer, MARK_ICON } from './layer'
 
 const MIN_CHARS = 3
@@ -33,13 +34,13 @@ function hide() {
 }
 
 function send(action: SelectionAction) {
-  const text = window.getSelection()?.toString().trim().slice(0, MAX_CHARS)
+  const selection = selectionInPage()
   hide()
-  if (!text) return
+  if (!selection.text) return
   const message: ContentMessage = {
     type: 'selection',
     action,
-    selection: { text, title: document.title.slice(0, 500), url: location.href.slice(0, 4_000) },
+    selection: { ...selection, text: selection.text.slice(0, MAX_CHARS) },
   }
   // After an update of the extension this old script can no longer reach it.
   chrome.runtime.sendMessage(message).catch(() => (dismissed = true))

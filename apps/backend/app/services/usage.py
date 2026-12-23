@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AiModel, Provider, UsageRecord, User
 from app.models.enums import CostStatus, Currency, TaskType, UsageStatus
-from app.schemas.usage import UsageDay, UsageGroup, UsageOut, UsageSummary, UsageTotals
+from app.schemas.usage import UsageDay, UsageGroup, UsageOut, UsageSummary, UsageTask, UsageTotals
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,7 @@ class UsageFilter:
     model_id: uuid.UUID | None = None
     task_type: TaskType | None = None
     status: UsageStatus | None = None
+    category: str | None = None
 
     def conditions(self) -> list[ColumnElement[bool]]:
         found = [UsageRecord.created_at >= self.since, UsageRecord.created_at < self.until]
@@ -31,6 +32,7 @@ class UsageFilter:
             (UsageRecord.model_id, self.model_id),
             (UsageRecord.task_type, self.task_type),
             (UsageRecord.status, self.status),
+            (UsageRecord.category, self.category),
         ):
             if value is not None:
                 found.append(column == value)
@@ -122,6 +124,13 @@ async def summarize(
     totals = (await session.execute(select(*_total_columns()).where(*where.conditions()))).one()
     day = cast(func.timezone(literal(timezone, literal_execute=True), UsageRecord.created_at), Date)
     days = select(day.label("day"), *_total_columns()).where(*where.conditions()).group_by(day).order_by(day)
+    task = (UsageRecord.task_type, UsageRecord.category)
+    tasks = (
+        select(*task, *_total_columns())
+        .where(*where.conditions())
+        .group_by(*task)
+        .order_by(func.count().desc())
+    )
     return UsageSummary(
         since=where.since,
         until=where.until,
@@ -147,5 +156,9 @@ async def summarize(
         by_user=await _grouped(
             session, where, UsageRecord.user_id, User.email, User, User.id == UsageRecord.user_id
         ),
+        by_task=[
+            UsageTask(task_type=row.task_type, category=row.category, totals=_totals(row))
+            for row in (await session.execute(tasks)).all()
+        ],
         by_day=[UsageDay(day=row.day, totals=_totals(row)) for row in (await session.execute(days)).all()],
     )

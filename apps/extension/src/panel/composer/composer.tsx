@@ -29,7 +29,7 @@ export function Composer({ label, placeholder, limit, build, above, tools, onPas
   const field = useRef<HTMLTextAreaElement>(null)
   const busy = activity === 'waiting' || activity === 'streaming'
   const outgoing = build(draft.trim())
-  const left = limit - outgoing.content.length
+  const left = limit - draft.trim().length
   const canSend = activity === 'idle' && draft.trim() !== '' && left >= 0
 
   useEffect(() => {

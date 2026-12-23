@@ -31,7 +31,7 @@ erDiagram
 
 | Table | Purpose and notable rules |
 |---|---|
-| `users` | Lower-case unique email (checked), Argon2id hash, status, theme |
+| `users` | Lower-case unique email (checked), Argon2id hash, status, theme, `preferences` (JSON) |
 | `roles`, `user_roles` | `SUPER_ADMIN`, `ADMIN`, `USER`; seeded by the migration |
 | `user_sessions` | One per sign-in; revoking it ends every token issued from it |
 | `refresh_tokens` | SHA-256 digest only; `used_at` detects reuse |
@@ -39,10 +39,10 @@ erDiagram
 | `provider_credentials` | Envelope-encrypted key. A partial unique index allows one active credential per provider. A check constraint requires sealed data while active and none afterwards |
 | `ai_models` | Capabilities, limits, prices with their verification state, availability |
 | `model_routes`, `model_route_targets` | One route per task type; target priority 1 is the primary model |
-| `usage_records` | One row per AI request, with tokens, cost, budget charge and every provider attempt |
+| `usage_records` | One row per AI request, with tokens, cost, budget charge every provider attempt, the `category` (action) and the `prompt_template` version |
 | `budget_limits` | `GLOBAL`, `USER_DEFAULT` or `USER` scope, daily or monthly |
 | `budget_reservations` | Money held while a request runs |
-| `conversations`, `conversation_messages` | Owned by one user. Messages are numbered within the conversation. Deleting a conversation deletes its messages and keeps the usage records |
+| `conversations`, `conversation_messages` | Owned by one user. Messages are numbered within the conversation. Questions keep their `task_type` and `details` (action, options, attached text). `summary` holds notes about messages up to `summary_through`. Deleting a conversation deletes its messages and keeps the usage records |
 | `feature_flags` | `ai_requests` is the kill switch |
 | `system_settings` | Changed settings only; defaults live in code |
 | `audit_logs` | Append-only, enforced by a trigger |
@@ -64,12 +64,13 @@ erDiagram
 |---|---|
 | `0001` | Identity, providers, models, routing, usage, budgets, flags, settings, audit log and its trigger; seeds the roles, the kill switch, one route per task type and the ₹500 monthly budget |
 | `0002` | Conversations and messages; `usage_records.conversation_id` |
+| `0003` | Preferences, message details, notes on long conversations, category and template of usage records |
 
 ## Working with migrations
 
 ```sh
 npm run db:migrate
-node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0003 -m "short name"
+node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0004 -m "short name"
 ```
 
 Review generated migrations before committing them: autogenerate does not see triggers or seed data.

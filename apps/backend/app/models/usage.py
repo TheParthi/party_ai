@@ -56,6 +56,10 @@ class UsageRecord(UuidMixin, CreatedMixin, Base):
         ForeignKey("conversations.id", ondelete="SET NULL")
     )
     task_type: Mapped[TaskType] = enum_column(TaskType)
+    category: Mapped[str | None] = mapped_column(String(40))
+    """What was asked for within the task type, such as SUMMARIZE. Null in records from before version 0.6."""
+    prompt_template: Mapped[str | None] = mapped_column(String(60))
+    """Name and version of the prompt template."""
     status: Mapped[UsageStatus] = enum_column(UsageStatus)
     error_category: Mapped[str | None] = mapped_column(String(40))
     """A provider ErrorCategory, or the application's own rejection code."""

@@ -3,7 +3,7 @@ import { RotateCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
 import type { ChatMessage } from '../chat'
-import { readQuestion } from '../compose'
+import { withoutMarks } from '../compose'
 import { regenerate } from '../workspace'
 import { CopyButton } from './copy-button'
 
@@ -16,21 +16,39 @@ export const Message = memo(function Message(props: { message: ChatMessage; last
 
 /** A question is the heading of its answer. */
 function Question({ message }: { message: ChatMessage }) {
-  const { text, quote } = readQuestion(message.content)
+  const text = message.content
+  const source = message.details?.source
   return (
     <li className="space-y-2 border-t pt-4 first:border-0 first:pt-0">
       <span className="sr-only">You asked:</span>
       <Folded className={cn('whitespace-pre-wrap', text.length < 200 && 'font-semibold')} lines="line-clamp-[8]" long={text.length > 500}>
         {text}
       </Folded>
-      {quote && (
-        <blockquote className="rounded-control bg-sunken px-3 py-2 text-sm text-muted">
-          <Folded className="whitespace-pre-line" lines="line-clamp-2" long={quote.length > 90}>
-            {quote}
-          </Folded>
-        </blockquote>
+      {source && (
+        <figure className="rounded-control bg-sunken px-3 py-2 text-sm text-muted">
+          <blockquote>
+            <Folded className="whitespace-pre-line" lines="line-clamp-2" long={source.text.length > 90}>
+              {withoutMarks(source.text)}
+            </Folded>
+          </blockquote>
+          {source.title && (
+            <figcaption className="truncate pt-1 text-xs">
+              {source.kind === 'PAGE' ? 'Page: ' : 'From '}
+              <PageLink url={source.url}>{source.title}</PageLink>
+            </figcaption>
+          )}
+        </figure>
       )}
     </li>
+  )
+}
+
+function PageLink({ url, children }: { url: string; children: string }) {
+  if (!/^https?:/.test(url)) return children
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+      {children}
+    </a>
   )
 }
 
@@ -74,6 +92,7 @@ function Answer({ message, last, idle }: { message: ChatMessage; last: boolean; 
                 Stopped before the end
               </p>
             )}
+            {message.isShortened && <p className="text-ink">The text was too long, so only its first part was used.</p>}
             {modelName && <p className="truncate">{modelName}</p>}
           </div>
           <div className="-mr-2 flex">

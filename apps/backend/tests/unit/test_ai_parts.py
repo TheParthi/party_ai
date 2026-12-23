@@ -5,11 +5,13 @@ from typing import Any
 
 import pytest
 
-from app.ai.adapters.base import ChatMessage, MessageRole, ProviderError, TokenUsage
+from app.ai.adapters.base import MessageRole, ProviderError, TokenUsage
 from app.ai.budget import applicable_limits
-from app.ai.context import build_prompt, estimate_tokens
+from app.ai.context import HistoryMessage, build_prompt, estimate_tokens
 from app.ai.errors import UnpricedModelError
 from app.ai.pricing import CostEstimator
+from app.ai.prompts import Brief, Turn
+from app.ai.prompts.base import Template
 from app.ai.retry import RetryManager
 from app.ai.types import Prices, Target
 from app.ai.usage import CostLedger
@@ -23,6 +25,7 @@ from app.models.enums import (
     TokenSource,
     UnpricedPolicy,
 )
+from app.schemas.asks import Source, SourceKind
 from app.services.settings import RuntimeSettings
 
 INR = Prices(Decimal(100), Decimal(300), Currency.INR, verified=True)
@@ -111,9 +114,14 @@ def test_ledger_says_how_sure_it_is() -> None:
 # --- Context ---------------------------------------------------------------------------------
 
 
-def exchange(*texts: str) -> list[ChatMessage]:
+def exchange(*texts: str) -> list[HistoryMessage]:
     roles = (MessageRole.USER, MessageRole.ASSISTANT)
-    return [ChatMessage(roles[i % 2], text) for i, text in enumerate(texts)]
+    return [HistoryMessage(roles[i % 2], Turn(text)) for i, text in enumerate(texts)]
+
+
+def brief(text: str, source: str = "") -> Brief:
+    material = Source(kind=SourceKind.PAGE, text=source) if source else None
+    return Brief(Template("test", 1, ""), "", Turn(text, material))
 
 
 def test_token_estimate_is_cautious() -> None:
@@ -125,27 +133,44 @@ def test_token_estimate_is_cautious() -> None:
 def test_newest_history_is_kept_and_starts_with_the_user() -> None:
     settings = RuntimeSettings(system_instruction="", max_context_tokens=500, max_history_messages=10)
     history = exchange("q1 " * 400, "a1 " * 400, "q2", "a2")
-    prompt = build_prompt(target(), settings, history, "q3")
+    prompt = build_prompt(target(), settings, history, brief("q3"))
     assert prompt is not None
     assert [m.content for m in prompt.request.messages] == ["q2", "a2", "q3"]
     assert prompt.input_tokens <= 500
-    assert prompt.request.system_instruction is None
+    assert prompt.history_kept == 2
 
 
 def test_history_limit_never_opens_with_an_answer() -> None:
     settings = RuntimeSettings(max_history_messages=3)
-    prompt = build_prompt(target(), settings, exchange("q1", "a1", "q2", "a2"), "q3")
+    prompt = build_prompt(target(), settings, exchange("q1", "a1", "q2", "a2"), brief("q3"))
     assert prompt is not None
     assert [m.content for m in prompt.request.messages] == ["q2", "a2", "q3"]
-    none = build_prompt(target(), RuntimeSettings(max_history_messages=0), exchange("q1", "a1"), "q2")
+    none = build_prompt(target(), RuntimeSettings(max_history_messages=0), exchange("q1", "a1"), brief("q2"))
     assert none is not None and [m.content for m in none.request.messages] == ["q2"]
+
+
+def test_older_material_is_shortened_before_it_is_dropped() -> None:
+    settings = RuntimeSettings(system_instruction="", max_context_tokens=1_000)
+    page = Turn("About this", Source(kind=SourceKind.PAGE, text="word " * 5_000))
+    history = [HistoryMessage(MessageRole.USER, page), *exchange("", "a1")[1:]]
+    prompt = build_prompt(target(), settings, history, brief("q2"))
+    assert prompt is not None and prompt.history_kept == 2 and not prompt.source_shortened
+    assert 2_000 < len(prompt.request.messages[0].content) < 3_000 and prompt.input_tokens <= 1_000
+
+
+def test_notes_join_the_system_instruction_as_material() -> None:
+    prompt = build_prompt(target(), RuntimeSettings(), [], brief("q"), summary="- Meena")
+    assert prompt is not None and "=== material" in str(prompt.request.system_instruction)
 
 
 def test_model_limits_apply() -> None:
     settings = RuntimeSettings(max_output_tokens=1000, system_instruction="")
-    small = build_prompt(target(context_window=600, max_output_tokens=200), settings, [], "x" * 900)
+    small = build_prompt(target(context_window=600, max_output_tokens=200), settings, [], brief("x" * 900))
     assert small is not None and small.request.max_output_tokens == 200
-    assert build_prompt(target(context_window=600, max_output_tokens=200), settings, [], "x" * 1500) is None
+    assert (
+        build_prompt(target(context_window=600, max_output_tokens=200), settings, [], brief("x" * 1500))
+        is None
+    )
 
 
 # --- Retry -----------------------------------------------------------------------------------

@@ -1,30 +1,46 @@
 /** Turns what the user chose into a request. The panel's components never build request bodies themselves. */
-import type { SelectedText, SelectionAction } from '@/shared/intents'
+import type { Schema } from '@quickassist/shared-types'
+import { getSession } from '@/api/session'
+import type { SelectedText } from '@/shared/intents'
+import { TEXT_ACTIONS, type TextAction } from '@/shared/text-actions'
 import type { Outgoing } from './chat'
+import { maxContext } from './query'
 
 const PATH = '/answer/text/stream'
 
-/** Stands between the question and the text it is about. */
-const SELECTED = '\n\nSelected text:\n'
+/** Text from a page or the clipboard that waits for a question. */
+export type Excerpt = SelectedText & {
+  kind: Schema<'SourceKind'>
+  /** Characters of the whole page, when not all of it is here. */
+  total?: number
+}
 
-const INSTRUCTION: Record<Exclude<SelectionAction, 'ASK'>, string> = {
-  EXPLAIN: 'Explain this text.',
-  SUMMARIZE: 'Summarize this text.',
-  TRANSLATE: 'Translate this text into English. If it is English already, say so.',
+const NO_DETAILS = { action: 'ASK', note: '', response_style: 'BALANCED', target_language: null, source: null } as const
+
+export function targetLanguage() {
+  const session = getSession()
+  return session.status === 'signed-in' ? session.user.preferences.target_language : 'English'
 }
 
 export function question(text: string): Outgoing {
-  return { path: PATH, body: { message: text }, content: text }
+  return { path: PATH, body: { message: text }, content: text, details: NO_DETAILS }
 }
 
-/** `text` is the user's own question and is only used by `ASK`. */
-export function aboutSelection(action: SelectionAction, selection: SelectedText, text = ''): Outgoing {
-  const instruction = action === 'ASK' ? text : INSTRUCTION[action]
-  return question(`${instruction}${SELECTED}${selection.text}`)
+/** An action on the excerpt, or on the typed text when there is none. `ASK` is the user's own question. */
+export function aboutText(action: TextAction, excerpt: Excerpt | null, text = ''): Outgoing {
+  if (action === 'ASK' && !excerpt) return question(text)
+  const material: Excerpt = excerpt ?? { kind: 'PASTED', text, title: '', url: '' }
+  // The same shape as the backend stores, so the message looks the same now and after a reload.
+  const source = { kind: material.kind, text: material.text.slice(0, maxContext()), title: material.title, url: material.url, surrounding: material.surrounding ?? '' }
+  const words = excerpt ? text : ''
+  const request = action === 'ASK' ? '' : TEXT_ACTIONS[action].request.replace('{language}', targetLanguage())
+  return {
+    path: PATH,
+    body: { action, message: words, source },
+    content: [request, words].filter(Boolean).join('\n\n'),
+    details: { ...NO_DETAILS, action, note: words, source },
+  }
 }
 
-/** Takes a stored question apart again, so that the text from the page can be shown as a quote. */
-export function readQuestion(content: string): { text: string; quote: string | null } {
-  const at = content.indexOf(SELECTED)
-  return at < 0 ? { text: content, quote: null } : { text: content.slice(0, at), quote: content.slice(at + SELECTED.length) }
-}
+/** Headings of a page carry marks for the model that a reader does not need. */
+export const withoutMarks = (text: string) => text.replace(/^#{1,6} /gm, '')

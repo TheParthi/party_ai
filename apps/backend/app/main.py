@@ -48,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
         )
         yield
+        await app.state.orchestrator.stop_background_work()
         await wait_for_unfinished_work()
         await app.state.http.aclose()
         await app.state.engine.dispose()

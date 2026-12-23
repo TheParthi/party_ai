@@ -1,10 +1,12 @@
 import uuid
+from typing import Any
 
 from sqlalchemy import ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, CreatedMixin, TimestampMixin, UuidMixin
-from app.models.enums import MessageAuthor, MessageStatus
+from app.models.enums import MessageAuthor, MessageStatus, TaskType
 from app.models.types import enum_column
 
 
@@ -16,6 +18,10 @@ class Conversation(UuidMixin, TimestampMixin, Base):
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(String(120))
+    summary: Mapped[str | None] = mapped_column(Text)
+    """Notes that stand in for the oldest messages when a request is sent to a model."""
+    summary_through: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    """The ``sequence`` of the last message that the notes cover."""
 
 
 class ConversationMessage(UuidMixin, CreatedMixin, Base):
@@ -27,6 +33,9 @@ class ConversationMessage(UuidMixin, CreatedMixin, Base):
     author: Mapped[MessageAuthor] = enum_column(MessageAuthor)
     content: Mapped[str] = mapped_column(Text)
     status: Mapped[MessageStatus] = enum_column(MessageStatus, default=MessageStatus.COMPLETE)
+    task_type: Mapped[TaskType | None] = enum_column(TaskType, nullable=True)
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    """``AskDetails`` of a question: the action, its options and the text it was about."""
     model_name: Mapped[str | None] = mapped_column(String(120))
     request_id: Mapped[uuid.UUID | None]
     """Matches ``usage_records.request_id`` for answers."""

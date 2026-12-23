@@ -29,6 +29,9 @@ class UsageOut(ApiModel):
     model_id: uuid.UUID | None
     model_name: str | None
     task_type: TaskType
+    category: str | None
+    """The action within the task type, such as SUMMARIZE."""
+    prompt_template: str | None
     status: UsageStatus
     error_category: str | None
     input_tokens: int | None
@@ -69,6 +72,12 @@ class UsageGroup(ApiModel):
     totals: UsageTotals
 
 
+class UsageTask(ApiModel):
+    task_type: TaskType
+    category: str | None
+    totals: UsageTotals
+
+
 class UsageDay(ApiModel):
     day: date
     totals: UsageTotals
@@ -83,6 +92,7 @@ class UsageSummary(ApiModel):
     by_provider: list[UsageGroup]
     by_model: list[UsageGroup]
     by_user: list[UsageGroup]
+    by_task: list[UsageTask]
     by_day: list[UsageDay]
     """Only days with requests."""
 

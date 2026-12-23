@@ -7,8 +7,10 @@ import { Code, Image, MessageCircleQuestion, TextSelect, type LucideIcon } from 
 import type { Mode } from '@/shared/intents'
 import type { TaskType } from '@/shared/ready'
 
-/** `limit` is the longest message the server accepts. */
-export type ModeProps = { limit: number }
+export type ModeProps = {
+  /** Characters of the longest question the server accepts. */
+  limit: number
+}
 
 export type ModeDefinition = {
   id: Mode
@@ -42,7 +44,7 @@ export const MODES: ModeDefinition[] = [
     icon: TextSelect,
     task: 'GENERAL_TEXT',
     opening: 'What are you reading?',
-    about: 'Take the text you selected on the page, or paste some. Then have it explained, summarized or translated, or ask your own question.',
+    about: 'Take the text you selected, the whole page, or paste some. Then have it explained, summarized, improved or translated, or ask your own question.',
     missing: 'Questions about text are not set up on this server yet.',
     Component: lazy(() => import('./text')),
   },

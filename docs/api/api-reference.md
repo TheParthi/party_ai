@@ -36,7 +36,7 @@ and the rules that a schema cannot express.
 | `POST /auth/login` | Public | Returns an access token and sets the `qa_refresh` and `qa_csrf` cookies |
 | `POST /auth/refresh` | Cookie | Send the value of `qa_csrf` as `X-CSRF-Token`. 409 `refresh_in_progress`: another tab just did it, try again |
 | `POST /auth/logout` | Cookie or token | Ends the session |
-| `GET`, `PATCH /auth/me` | User | Own profile; change name and theme |
+| `GET`, `PATCH /auth/me` | User | Own profile; change name, theme and `preferences` |
 | `POST /auth/change-password` | User | Signs out the account's other sessions |
 
 With `X-QA-Client: extension`, login, refresh and logout use the cookie `qa_ext_refresh`, and the CSRF token comes in the
@@ -46,7 +46,7 @@ body as `csrf_token`. See [the extension's sign-in](../extension/authentication.
 
 | Endpoint | Access | Notes |
 |---|---|---|
-| `POST /answer/text` | User | Complete answer, or events with `"stream": true` |
+| `POST /answer/text` | User | Complete answer, or events with `"stream": true`. `action` and `source` are described in [text processing](../text-intelligence/text-processing.md#api) |
 | `POST /answer/text/stream` | User | Always events |
 | `POST /conversations/{id}/regenerate` | User | Answers the last question again, as events. The old answer stays if this fails |
 | `GET /assistant/config` | User | Which kinds of question work now, and the limits. Names no provider or model |
@@ -68,7 +68,7 @@ curl http://localhost:8200/api/v1/answer/text \
   "provider": "Google Gemini", "model": "…", "used_fallback": false, "finish_reason": "stop",
   "tokens": {"input": 41, "output": 212, "total": 253, "source": "PROVIDER"},
   "cost": {"amount": "0.012300", "currency": "INR", "status": "CALCULATED"},
-  "latency_ms": 1830,
+  "latency_ms": 1830, "source_shortened": false,
   "answer": "…"
 }
 ```
@@ -123,8 +123,8 @@ No response ever contains a key. `masked_hint` has its last four characters.
 | Endpoint | Access | Notes |
 |---|---|---|
 | `GET /overview` | Admin | Figures for the overview page |
-| `GET /usage` | Admin | *Paged*. Filters: `since`, `until`, `user_id`, `provider_id`, `model_id`, `status`, `task_type` |
-| `GET /usage/summary` | Admin | Totals by provider, model, user and day; same filters |
+| `GET /usage` | Admin | *Paged*. Filters: `since`, `until`, `user_id`, `provider_id`, `model_id`, `status`, `task_type`, `category` |
+| `GET /usage/summary` | Admin | Totals by kind of request, provider, model, user and day; same filters |
 | `GET`, `PUT /budgets` | Admin | `PUT` replaces the whole set |
 | `GET`, `PATCH /settings` | Admin | Limits, timeouts, retries, context, safety margin, exchange rate |
 | `POST /system/ai/disable`, `/enable` | Admin | The kill switch |

@@ -10,6 +10,7 @@ import { FAILURES } from '@/features/providers/labels'
 import { formatDateTime, formatMoney, formatNumber, humanize } from '@/lib/format'
 import type { useListParams } from '@/lib/use-list-params'
 import { useUsage, type UsageRecord, type UsageSummary } from './api'
+import { readTaskKey, taskKey, taskLabel } from './tasks'
 
 export const PAGE_SIZE = 25
 const STATUS: Record<Schema<'UsageStatus'>, { tone: StatusTone; label: string }> = {
@@ -67,6 +68,12 @@ const COLUMNS: Column<UsageRecord>[] = [
       </>
     ),
   },
+  {
+    id: 'kind',
+    header: 'Kind',
+    hideBelow: 'md',
+    cell: (record) => taskLabel(record.task_type, record.category),
+  },
   { id: 'user', header: 'User', hideBelow: 'lg', cell: (record) => <span className="wrap-anywhere">{record.user_email}</span> },
   {
     id: 'model',
@@ -93,21 +100,32 @@ export function RequestLog({ since, summary, list }: Props) {
     model_id: list.get('model_id'),
     user_id: list.get('user_id'),
   }
-  const filtered = Object.values(filters).some(Boolean)
-  const query = useUsage({ since, ...filters, limit: PAGE_SIZE, offset: list.offset })
+  const kind = list.get('kind')
+  const filtered = kind !== '' || Object.values(filters).some(Boolean)
+  const query = useUsage({ since, ...filters, ...readTaskKey(kind), limit: PAGE_SIZE, offset: list.offset })
   const options = (groups: UsageSummary['by_user']) =>
     groups.flatMap(({ id, name }) => (id ? [{ value: id, label: name }] : []))
-  const clear = () => list.setFilters({ status: '', provider_id: '', model_id: '', user_id: '' })
+  const clear = () => list.setFilters({ status: '', kind: '', provider_id: '', model_id: '', user_id: '' })
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-3 pb-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 pb-4 lg:grid-cols-5">
         <Select
           aria-label="Result"
           value={filters.status}
           onValueChange={(status) => list.setFilters({ status })}
           options={STATUSES.map((value) => ({ value, label: STATUS[value].label }))}
           emptyLabel="Any result"
+        />
+        <Select
+          aria-label="Kind of request"
+          value={kind}
+          onValueChange={(value) => list.setFilters({ kind: value })}
+          options={summary.by_task.map(({ task_type, category }) => ({
+            value: taskKey(task_type, category),
+            label: taskLabel(task_type, category),
+          }))}
+          emptyLabel="Every kind"
         />
         <Select
           aria-label="Provider"
@@ -176,6 +194,11 @@ function RequestDetail({ record }: { record: UsageRecord }) {
     <FactList
       className="max-w-2xl"
       facts={[
+        {
+          label: 'Kind',
+          value: taskLabel(record.task_type, record.category),
+          note: record.prompt_template && `Instructions ${record.prompt_template}`,
+        },
         { label: 'Model', value: record.model_name ?? 'None', note: record.provider_name },
         { label: 'Tokens', value: tokens, note: record.token_source === 'ESTIMATED' && 'Estimated from the text' },
         { label: 'Cost', value: costText(record), note: COST_NOTES[record.cost_status] },

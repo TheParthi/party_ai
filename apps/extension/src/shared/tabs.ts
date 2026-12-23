@@ -1,6 +1,7 @@
 /** Reading from the page the user is looking at. Works only with `activeTab` or a permission for the site. */
 import type { SelectedText } from './intents'
 import { MAX_SELECTION_CHARS } from './messages'
+import { pageTextInPage, selectionInPage, type PageText } from './page'
 
 export const NOT_ALLOWED =
   'Chrome has not given QuickAssist access to this page yet. Click the QuickAssist icon in the toolbar while the page is open, then try again.'
@@ -22,26 +23,19 @@ export async function activeTab(windowId?: number): Promise<chrome.tabs.Tab> {
   return tab
 }
 
-export async function runInTab<T>(tab: chrome.tabs.Tab, func: () => T): Promise<T> {
+/** `func` runs inside the page. */
+async function runInTab<Args extends unknown[], T>(tab: chrome.tabs.Tab, func: (...args: Args) => T, ...args: Args): Promise<T> {
   try {
-    const [result] = await chrome.scripting.executeScript({ target: { tabId: tab.id! }, func })
+    const [result] = await chrome.scripting.executeScript({ target: { tabId: tab.id! }, func, args })
     return result!.result as T
   } catch {
     throw accessProblem(tab.url)
   }
 }
 
-/** Runs inside the page, so it must not use anything from outside its own body. */
-export function selectionInPage(): { text: string; title: string; url: string } {
-  const active = document.activeElement
-  let text = window.getSelection()?.toString() ?? ''
-  if (!text && (active instanceof HTMLTextAreaElement || (active instanceof HTMLInputElement && active.type !== 'password'))) {
-    text = active.value.slice(active.selectionStart ?? 0, active.selectionEnd ?? 0)
-  }
-  return { text: text.trim(), title: document.title.slice(0, 500), url: location.href.slice(0, 4_000) }
-}
-
 export async function readSelection(tab: chrome.tabs.Tab): Promise<SelectedText> {
   const found = await runInTab(tab, selectionInPage)
   return { ...found, text: found.text.slice(0, MAX_SELECTION_CHARS) }
 }
+
+export const readPage = (tab: chrome.tabs.Tab, limit: number): Promise<PageText> => runInTab(tab, pageTextInPage, limit)

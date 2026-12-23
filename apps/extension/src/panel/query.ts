@@ -15,6 +15,9 @@ export const queryClient = new QueryClient({
 export const CONFIG = ['assistant-config']
 export const CONVERSATIONS = ['conversations']
 
+/** Characters of attached text that the server accepts. */
+export const maxContext = () => queryClient.getQueryData<AssistantConfig>(CONFIG)?.max_context_chars ?? 20_000
+
 /** What the server can do right now. Read again whenever the panel comes back into view. */
 export const useConfig = () =>
   useQuery({

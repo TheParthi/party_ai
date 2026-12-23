@@ -56,3 +56,10 @@ test('saves cost settings and shows a refusal from the server', async () => {
   expect(await screen.findByText('Too high.')).toBeInTheDocument()
   expect(server.calls('PATCH /settings')[0]?.body).toEqual({ usd_to_inr_rate: '90.5', unpriced_policy: 'BLOCK' })
 })
+
+test('turns the notes on long conversations off', async () => {
+  const { server, user } = openApp('/system', { ...base, 'PATCH /settings': settings({ summarize_history: false }) })
+  await chooseOption(user, await screen.findByRole('combobox', { name: 'Notes on long conversations' }), 'Off')
+  await user.click(screen.getByRole('button', { name: 'Save instructions' }))
+  await waitFor(() => expect(server.calls('PATCH /settings')[0]?.body).toEqual({ summarize_history: false }))
+})

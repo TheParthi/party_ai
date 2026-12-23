@@ -15,7 +15,12 @@ export type ChatMessage = {
   /** `FAILED` is only for the screen: the backend does not keep a question that got no answer. */
   status: Schema<'MessageStatus'> | 'WAITING' | 'STREAMING' | 'FAILED'
   modelName: string | null
+  /** For questions: the action, and the text it was about. */
+  details: Details | null
+  /** Only the first part of the attached text fitted into the request. */
+  isShortened: boolean
 }
+type Details = Schema<'AskDetails'>
 
 /** Everything needed to send a question, or to send it again. */
 export type Outgoing = {
@@ -23,6 +28,7 @@ export type Outgoing = {
   body: Record<string, unknown>
   /** What the user's message looks like in the conversation. */
   content: string
+  details: Details | null
 }
 
 export type ChatState = {
@@ -45,6 +51,7 @@ export const EMPTY: ChatState = {
   error: null,
 }
 const PAGE = 50
+const BLANK = { content: '', modelName: null, details: null, isShortened: false }
 
 const toMessage = (message: Schema<'MessageOut'>): ChatMessage => ({
   key: message.id,
@@ -52,6 +59,8 @@ const toMessage = (message: Schema<'MessageOut'>): ChatMessage => ({
   content: message.content,
   status: message.status,
   modelName: message.model_name,
+  details: message.details,
+  isShortened: false,
 })
 const asApiError = (error: unknown) =>
   error instanceof ApiError ? error : new ApiError(0, 'unknown', 'Something went wrong in the extension.')
@@ -122,7 +131,8 @@ export class Chat {
   /** Resolves when the answer is complete, stopped or failed. */
   send = async (outgoing: Outgoing) => {
     if (this.busy) return
-    const question: ChatMessage = { key: crypto.randomUUID(), author: 'USER', content: outgoing.content, status: 'COMPLETE', modelName: null }
+    const { content, details } = outgoing
+    const question: ChatMessage = { ...BLANK, key: crypto.randomUUID(), author: 'USER', content, details, status: 'COMPLETE' }
     const kept = this.state.messages.filter((message) => message.status !== 'FAILED')
     this.set({ messages: [...kept, question] })
     await this.run(outgoing, question.key)
@@ -139,7 +149,7 @@ export class Chat {
     const last = messages.at(-1)
     if (this.busy || !conversationId || last?.author !== 'ASSISTANT') return
     this.set({ messages: messages.slice(0, -1) })
-    const done = await this.run({ path: `/conversations/${conversationId}/regenerate`, body: {}, content: '' }, null)
+    const done = await this.run({ path: `/conversations/${conversationId}/regenerate`, body: {}, content: '', details: null }, null)
     // The server still has the earlier answer when the new one failed.
     if (!done && this.state.messages.at(-1)?.author !== 'ASSISTANT') this.set({ messages: [...this.state.messages, last] })
   }
@@ -151,7 +161,7 @@ export class Chat {
     const running = (this.running = new AbortController())
     this.failed = null
     const answerKey = crypto.randomUUID()
-    const answer: ChatMessage = { key: answerKey, author: 'ASSISTANT', content: '', status: 'WAITING', modelName: null }
+    const answer: ChatMessage = { ...BLANK, key: answerKey, author: 'ASSISTANT', status: 'WAITING' }
     this.set({ activity: 'waiting', error: null, messages: [...this.state.messages, answer] })
     const update = (change: Partial<ChatMessage>) =>
       this.set({ messages: this.state.messages.map((m) => (m.key === answerKey ? { ...m, ...change } : m)) })
@@ -179,7 +189,7 @@ export class Chat {
       })
       cancelAnimationFrame(frame)
       if (this.running !== running) return null
-      update({ content: text, status: 'COMPLETE' })
+      update({ content: text, status: 'COMPLETE', isShortened: done.source_shortened })
       this.set({ activity: 'idle', conversationId: done.conversation_id ?? this.state.conversationId })
       this.onSaved()
       return done

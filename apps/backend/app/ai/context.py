@@ -5,11 +5,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.ai.adapters.base import ChatMessage, GenerationRequest, MessageRole
+from app.ai.prompts import Brief, Turn, wrap_material
 from app.ai.types import Target
 from app.services.settings import RuntimeSettings
 
 _TOKENS_PER_MESSAGE = 4
 _MIN_OUTPUT_TOKENS = 16
+_MIN_SOURCE_TOKENS = 200
+"""A shorter piece of a source is not worth sending."""
+_BYTES_PER_TOKEN = 3
 
 
 def estimate_tokens(text: str) -> int:
@@ -18,7 +22,13 @@ def estimate_tokens(text: str) -> int:
     One token per three UTF-8 bytes overestimates English (about four letters per token) and treats each
     Tamil or Hindi letter as a whole token.
     """
-    return math.ceil(len(text.encode()) / 3)
+    return math.ceil(len(text.encode()) / _BYTES_PER_TOKEN)
+
+
+@dataclass(frozen=True)
+class HistoryMessage:
+    role: MessageRole
+    turn: Turn
 
 
 @dataclass(frozen=True)
@@ -26,37 +36,64 @@ class Prompt:
     request: GenerationRequest
     input_tokens: int
     """Estimated."""
+    source_shortened: bool = False
+    """Only the first part of the user's material fitted."""
+    history_kept: int = 0
+
+
+def _fit(turn: Turn, room: int) -> tuple[str, bool] | None:
+    """The turn's text, with its source shortened if that is what it takes. ``None`` when it cannot fit."""
+    whole = turn.render()
+    if estimate_tokens(whole) <= room:
+        return whole, False
+    if turn.source is None:
+        return None
+    left = room - estimate_tokens(turn.render(""))
+    if left < _MIN_SOURCE_TOKENS:
+        return None
+    start = turn.source.text.encode()[: left * _BYTES_PER_TOKEN - 3].decode(errors="ignore")
+    return turn.render(start), True
 
 
 def build_prompt(
-    target: Target, settings: RuntimeSettings, history: Sequence[ChatMessage], message: str
+    target: Target,
+    settings: RuntimeSettings,
+    history: Sequence[HistoryMessage],
+    brief: Brief,
+    summary: str = "",
 ) -> Prompt | None:
-    """Keep the newest history that fits. Return ``None`` when even the message alone does not fit."""
+    """Keep the newest history that fits. Return ``None`` when even the question alone does not fit."""
     output = min(settings.max_output_tokens, target.max_output_tokens or settings.max_output_tokens)
     room = settings.max_context_tokens
     if target.context_window is not None:
         output = min(output, max(target.context_window // 2, _MIN_OUTPUT_TOKENS))
         room = min(room, target.context_window - output)
 
-    used = estimate_tokens(settings.system_instruction) + estimate_tokens(message) + 2 * _TOKENS_PER_MESSAGE
-    if used > room:
+    system = "\n\n".join(part for part in (settings.system_instruction, brief.system) if part)
+    if summary:
+        system += "\n\nNotes about the earlier part of this conversation:\n" + wrap_material("notes", summary)
+    used = estimate_tokens(system) + 2 * _TOKENS_PER_MESSAGE
+    fitted = _fit(brief.turn, room - used)
+    if fitted is None:
         return None
+    question, shortened = fitted
+    used += estimate_tokens(question)
     kept: list[ChatMessage] = []
     for earlier in reversed(
         history[-settings.max_history_messages :] if settings.max_history_messages else []
     ):
-        cost = estimate_tokens(earlier.content) + _TOKENS_PER_MESSAGE
-        if used + cost > room:
+        piece = _fit(earlier.turn, room - used - _TOKENS_PER_MESSAGE)
+        if piece is None:
             break
-        kept.append(earlier)
-        used += cost
+        kept.append(ChatMessage(earlier.role, piece[0]))
+        used += estimate_tokens(piece[0]) + _TOKENS_PER_MESSAGE
     # Providers expect a conversation to open with the user.
     while kept and kept[-1].role is not MessageRole.USER:
         used -= estimate_tokens(kept.pop().content) + _TOKENS_PER_MESSAGE
     request = GenerationRequest(
         model=target.model_identifier,
-        messages=[*reversed(kept), ChatMessage(MessageRole.USER, message)],
+        messages=[*reversed(kept), ChatMessage(MessageRole.USER, question)],
         max_output_tokens=output,
-        system_instruction=settings.system_instruction or None,
+        system_instruction=system,
     )
-    return Prompt(request, used)
+    return Prompt(request, used, shortened, len(kept))

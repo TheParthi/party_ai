@@ -20,4 +20,5 @@ async def assistant_config(_: CurrentPrincipal, db: DbDep, providers: ProvidersD
         ai_enabled=await ai_is_enabled(db),
         ready=await ready_tasks(db, providers.registry),
         max_message_chars=settings.max_message_chars,
+        max_context_chars=settings.max_context_chars,
     )

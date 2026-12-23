@@ -13,7 +13,6 @@ import {
 } from '@ui/dropdown-menu'
 import { signOut, useCurrentUser } from '@/api/session'
 import { useChat, type ChatState } from './chat'
-import { readQuestion } from './compose'
 import { showChat, startNew, update } from './workspace'
 
 const barClasses = 'flex min-h-12 shrink-0 items-center gap-1 px-2'
@@ -21,7 +20,7 @@ const barClasses = 'flex min-h-12 shrink-0 items-center gap-1 px-2'
 function titleOf({ title, messages, activity }: ChatState) {
   if (activity === 'loading') return 'Opening the conversation'
   const first = messages.find((message) => message.author === 'USER')
-  return title ?? (first ? readQuestion(first.content).text : 'New conversation')
+  return title ?? first?.content ?? 'New conversation'
 }
 
 export function ChatHeader() {

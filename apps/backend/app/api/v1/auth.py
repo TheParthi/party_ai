@@ -156,8 +156,11 @@ async def me(principal: CurrentPrincipal) -> UserOut:
 
 @router.patch("/me")
 async def update_me(body: ProfileUpdate, principal: CurrentPrincipal, db: DbDep) -> UserOut:
-    """Change your own name or theme."""
-    for field, value in body.model_dump(exclude_none=True).items():
+    """Change your own name, theme or preferences."""
+    changes = body.model_dump(mode="json", exclude_none=True)
+    if "preferences" in changes:
+        changes["preferences"] = principal.user.preferences | changes["preferences"]
+    for field, value in changes.items():
         setattr(principal.user, field, value)
     await db.commit()
     await db.refresh(principal.user)

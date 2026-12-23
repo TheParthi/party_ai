@@ -5,7 +5,21 @@ from typing import Annotated, Literal
 from pydantic import StringConstraints
 
 from app.models.enums import RoleName, Theme, UserStatus
+from app.schemas.asks import LanguageName, ResponseStyle
 from app.schemas.common import ApiInput, ApiModel, Email, Name, NewPassword
+
+
+class Preferences(ApiModel):
+    response_style: ResponseStyle = ResponseStyle.BALANCED
+    target_language: LanguageName = "English"
+    """What TRANSLATE uses when the request names no language."""
+
+
+class PreferencesUpdate(ApiInput):
+    """Only the fields that are sent change."""
+
+    response_style: ResponseStyle | None = None
+    target_language: LanguageName | None = None
 
 
 class UserOut(ApiModel):
@@ -15,6 +29,7 @@ class UserOut(ApiModel):
     role: RoleName
     status: UserStatus
     theme: Theme
+    preferences: Preferences
     last_login_at: datetime | None
     created_at: datetime
 
@@ -64,6 +79,7 @@ class RevokedSessions(ApiModel):
 class ProfileUpdate(ApiInput):
     full_name: Name | None = None
     theme: Theme | None = None
+    preferences: PreferencesUpdate | None = None
 
 
 class PasswordChange(ApiInput):

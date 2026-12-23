@@ -31,12 +31,18 @@ export type SettingField =
     })
   | (Common & { kind: 'text'; max: number })
   | (Common & { kind: 'choice'; options: SelectOption[] })
+  | (Common & { kind: 'flag' })
 
 type Values = Record<string, string>
 
+const ON_OFF: SelectOption[] = [
+  { value: 'true', label: 'On' },
+  { value: 'false', label: 'Off' },
+]
+
 function rule(field: SettingField) {
   if (field.kind === 'text') return z.string().trim().max(field.max, `Use at most ${formatNumber(field.max)} characters.`)
-  if (field.kind === 'choice') return z.string().min(1)
+  if (field.kind === 'choice' || field.kind === 'flag') return z.string().min(1)
   const { min, max, decimals = 0, optional } = field
   const pattern = decimals ? new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`) : /^\d+$/
   const range = `${decimals ? 'Enter a number' : 'Enter a whole number'} from ${formatNumber(min)} to ${formatNumber(max)}.`
@@ -56,6 +62,7 @@ function toText(settings: RuntimeSettings, field: SettingField) {
 }
 
 function toValue(field: SettingField, text: string) {
+  if (field.kind === 'flag') return text === 'true'
   if (field.kind !== 'number') return text
   if (text === '') return null
   return field.decimals ? text : Number(text)
@@ -93,12 +100,18 @@ export function SettingsForm({ settings, fields, saveLabel }: Props) {
           {(control) =>
             field.kind === 'text' ? (
               <Textarea {...control} {...form.register(field.name)} rows={4} />
-            ) : field.kind === 'choice' ? (
+            ) : field.kind === 'choice' || field.kind === 'flag' ? (
               <Controller
                 control={form.control}
                 name={field.name}
                 render={({ field: { value, onChange, onBlur } }) => (
-                  <Select {...control} value={value ?? ''} onValueChange={onChange} onBlur={onBlur} options={field.options} />
+                  <Select
+                    {...control}
+                    value={value ?? ''}
+                    onValueChange={onChange}
+                    onBlur={onBlur}
+                    options={field.kind === 'flag' ? ON_OFF : field.options}
+                  />
                 )}
               />
             ) : (

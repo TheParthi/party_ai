@@ -11,6 +11,7 @@ export const USER: Schema<'UserOut'> = {
   role: 'USER',
   status: 'ACTIVE',
   theme: 'SYSTEM',
+  preferences: { response_style: 'BALANCED', target_language: 'English' },
   created_at: '2026-12-01T08:00:00Z',
   last_login_at: null,
 }
@@ -36,7 +37,7 @@ const CONVERSATION = '7c7c7c7c-0000-4000-8000-000000000001'
 export const answerEvents = (text: string, conversation: string | null = CONVERSATION) => [
   event('start', { request_id: 'r1', conversation_id: conversation, provider: 'Local', model: 'Small model' }),
   event('delta', { text }),
-  event('done', { request_id: 'r1', conversation_id: conversation, message_id: crypto.randomUUID() }),
+  event('done', { request_id: 'r1', conversation_id: conversation, message_id: crypto.randomUUID(), source_shortened: false }),
 ]
 
 export class Server {

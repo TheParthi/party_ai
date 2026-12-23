@@ -3,7 +3,9 @@ import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@ui/button'
 import { ConfirmDialog } from '@ui/confirm-dialog'
+import { Field } from '@ui/field'
 import { RadioCards, type RadioCardOption } from '@ui/radio-cards'
+import { Select } from '@ui/select'
 import { api } from '@/api/client'
 import { signOut, updateCurrentUser, useCurrentUser, type CurrentUser } from '@/api/session'
 import type { Theme } from '@/api/theme'
@@ -19,6 +21,9 @@ export default function SettingsView() {
     <ViewPage title="Settings">
       <Part title="Account">
         <Account />
+      </Part>
+      <Part title="Answers">
+        <Answers />
       </Part>
       <Part title="Appearance">
         <Appearance />
@@ -61,6 +66,60 @@ function Account() {
         Sign out
       </Button>
     </div>
+  )
+}
+
+type Preferences = CurrentUser['preferences']
+
+const STYLES: RadioCardOption<Preferences['response_style']>[] = [
+  { value: 'CONCISE', label: 'Concise', description: 'The answer, and little else' },
+  { value: 'BALANCED', label: 'Balanced', description: 'Explanation and examples where they help' },
+  { value: 'DETAILED', label: 'Detailed', description: 'Thorough, under headings' },
+]
+const LANGUAGES = (
+  'Arabic Bengali Chinese Dutch English French German Gujarati Hindi Indonesian Italian Japanese Kannada Korean ' +
+  'Malayalam Marathi Polish Portuguese Punjabi Russian Spanish Tamil Telugu Turkish Ukrainian Urdu Vietnamese'
+).split(' ')
+
+/** Saves one preference of the account, so it is the same on every computer. */
+function usePreference() {
+  const user = useCurrentUser()
+  return useMutation({
+    mutationFn: (preferences: Partial<Preferences>) => api.patch<CurrentUser>('/auth/me', { preferences }),
+    onMutate: async (change) => {
+      await updateCurrentUser({ ...user, preferences: { ...user.preferences, ...change } })
+      return user
+    },
+    onSuccess: updateCurrentUser,
+    onError: (_error, _change, before) => {
+      if (before) void updateCurrentUser(before)
+      toast.error('This could not be saved. Try again.')
+    },
+  })
+}
+
+function Answers() {
+  const { preferences } = useCurrentUser()
+  const change = usePreference()
+  return (
+    <>
+      <RadioCards
+        label="Length of answers"
+        value={preferences.response_style}
+        onValueChange={(response_style) => change.mutate({ response_style })}
+        options={STYLES}
+      />
+      <Field label="Translate into">
+        {(control) => (
+          <Select
+            {...control}
+            value={preferences.target_language}
+            onValueChange={(target_language) => target_language && change.mutate({ target_language })}
+            options={LANGUAGES.map((name) => ({ value: name, label: name }))}
+          />
+        )}
+      </Field>
+    </>
   )
 }
 
@@ -139,7 +198,7 @@ function Privacy() {
   return (
     <>
       <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-muted">
-        <li>Nothing leaves a page until you press a button or a shortcut that sends it.</li>
+        <li>Nothing leaves a page until you press a button or a shortcut that sends it. Before a whole page is sent, you can read what will be sent.</li>
         <li>Your questions and the answers are stored on your server. The server passes them to its AI provider to answer.</li>
         <li>Your password and the provider's keys are never stored in this extension.</li>
       </ul>

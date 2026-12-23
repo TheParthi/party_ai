@@ -22,6 +22,8 @@ export type UsageFilters = {
   provider_id: string
   model_id: string
   user_id: string
+  task_type: string
+  category: string
   limit: number
   offset: number
 }

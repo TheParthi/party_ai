@@ -4,11 +4,10 @@
  */
 import { useSyncExternalStore } from 'react'
 import { getSession, subscribeSession } from '@/api/session'
-import type { CapturedImage, Intent, Mode, SelectedText } from '@/shared/intents'
-import type { AssistantConfig } from '@/shared/ready'
+import type { CapturedImage, Intent, Mode } from '@/shared/intents'
 import { chat, type Outgoing } from './chat'
-import { aboutSelection } from './compose'
-import { CONFIG, CONVERSATIONS, queryClient } from './query'
+import { aboutText, type Excerpt } from './compose'
+import { CONVERSATIONS, maxContext, queryClient } from './query'
 
 export type View = 'chat' | 'conversations' | 'settings'
 /** For Image mode: the user is choosing an area of the page, or has chosen one. */
@@ -18,8 +17,7 @@ type Workspace = {
   view: View
   mode: Mode
   draft: string
-  /** Text from a page or the clipboard that waits for a question. An empty title means it was pasted. */
-  excerpt: SelectedText | null
+  excerpt: Excerpt | null
   capture: Capture | null
   /** Why something the user asked for did not happen. */
   notice: string | null
@@ -108,15 +106,12 @@ export function takeIntent(intent: Intent) {
     case 'capture-cancelled':
       return update({ capture: null })
     case 'selection': {
-      const { action, selection } = intent
-      if (action === 'ASK') return update({ ...here, mode: 'text', excerpt: selection })
-      const outgoing = aboutSelection(action, selection)
-      const limit = queryClient.getQueryData<AssistantConfig>(CONFIG)?.max_message_chars ?? Infinity
-      // The field says how much too long it is.
-      if (outgoing.content.length > limit) return update({ ...here, mode: 'text', excerpt: selection })
+      const excerpt: Excerpt = { ...intent.selection, kind: 'SELECTION' }
+      // A text that is too long is shown first, with what will be left out.
+      if (intent.action === 'ASK' || excerpt.text.length > maxContext()) return update({ ...here, mode: 'text', excerpt })
       update({ ...here, mode: 'text' })
       chat.startNew()
-      void chat.send(outgoing)
+      void chat.send(aboutText(intent.action, excerpt))
     }
   }
 }

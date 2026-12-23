@@ -3,6 +3,7 @@ import { chromeMock, TAB } from '@/test/chrome'
 import { intent, page, renderPanel } from '@/test/render-panel'
 import { json, problem, signedInServer, USER, type Server } from '@/test/server'
 import { chat } from '../chat'
+import { targetLanguage } from '../compose'
 
 const item = (id: string, title: string) => ({ id, title, created_at: '2026-12-20T08:00:00Z', updated_at: '2026-12-20T08:00:00Z' })
 let server: Server
@@ -123,6 +124,19 @@ describe('settings', () => {
     await waitFor(() => expect(server.requests.filter(({ method }) => method === 'PATCH')).toHaveLength(2))
     expect(server.requests.at(-1)?.body).toEqual({ theme: 'DARK' })
     expect(document.documentElement).toHaveClass('dark')
+  })
+
+  it('saves how answers should be, and uses it for the next translation', async () => {
+    const saved = { ...USER, preferences: { ...USER.preferences, target_language: 'Tamil' } }
+    server.on('PATCH /auth/me', json(saved), problem(500, 'internal'))
+    const user = await openSettings()
+    await user.click(screen.getByRole('combobox', { name: 'Translate into' }))
+    await user.click(await screen.findByRole('option', { name: 'Tamil' }))
+    expect(server.sent('/auth/me').at(-1)!.body).toEqual({ preferences: { target_language: 'Tamil' } })
+    await waitFor(() => expect(targetLanguage()).toBe('Tamil'))
+    await user.click(screen.getByRole('radio', { name: /^Concise/ }))
+    expect(await screen.findByText('This could not be saved. Try again.')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /^Balanced/ })).toBeChecked()
   })
 
   it('shows the shortcuts Chrome uses, and those without keys', async () => {

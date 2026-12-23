@@ -20,7 +20,6 @@ from datetime import timedelta
 from decimal import Decimal
 
 from app.ai.adapters.base import (
-    ChatMessage,
     FinishReason,
     MessageRole,
     ProviderError,
@@ -28,7 +27,7 @@ from app.ai.adapters.base import (
     TokenUsage,
 )
 from app.ai.budget import BudgetManager
-from app.ai.context import Prompt, build_prompt, estimate_tokens
+from app.ai.context import HistoryMessage, Prompt, build_prompt, estimate_tokens
 from app.ai.errors import (
     RETRYABLE_CODES,
     AiDisabledError,
@@ -39,16 +38,28 @@ from app.ai.errors import (
 )
 from app.ai.normalizer import AnswerBuilder
 from app.ai.pricing import CostEstimator
+from app.ai.prompts import HISTORY_CATEGORY, Ask, Brief, Turn, request_line, write_brief
 from app.ai.retry import RetryManager
 from app.ai.router import ModelRouter
 from app.ai.streaming import StreamEvent, run_to_completion
-from app.ai.types import RoutePlan, Target, TextRequest
+from app.ai.types import AiRequest, RoutePlan, Target
 from app.ai.usage import UsageDraft, UsageTracker
-from app.ai.validator import check_message
+from app.ai.validator import check_ask
 from app.core.errors import AppError, InvalidInputError
 from app.db.session import SessionFactory
-from app.models.enums import Currency, ErrorCategory, MessageAuthor, MessageStatus, TokenSource, UsageStatus
+from app.models import ConversationMessage
+from app.models.enums import (
+    Capability,
+    Currency,
+    ErrorCategory,
+    MessageAuthor,
+    MessageStatus,
+    TaskType,
+    TokenSource,
+    UsageStatus,
+)
 from app.schemas.answers import Answer, Cost, StreamDelta, StreamDone, StreamError, StreamStart, TokenCounts
+from app.schemas.asks import AskDetails, ResponseStyle, Source, SourceKind, TextAction
 from app.services import conversations
 from app.services.flags import ai_is_enabled
 from app.services.providers import ProviderService
@@ -68,17 +79,32 @@ def _unexpected_format(exc: Exception) -> ProviderError:
     return ProviderError(ErrorCategory.UNKNOWN, provider_code="unexpected_format", may_be_billed=True)
 
 
+def _stored_ask(message: ConversationMessage) -> Ask:
+    """The question as it was asked. Messages from before version 0.6 have no details."""
+    details = AskDetails.model_validate(message.details or {"action": TextAction.ASK})
+    words = message.content if details.action == TextAction.ASK else details.note
+    return Ask(message.task_type or TaskType.GENERAL_TEXT, words, details)
+
+
+def _history_message(message: ConversationMessage) -> HistoryMessage:
+    if message.author is MessageAuthor.ASSISTANT:
+        return HistoryMessage(MessageRole.ASSISTANT, Turn(message.content))
+    return HistoryMessage(MessageRole.USER, write_brief(_stored_ask(message)).turn)
+
+
 @dataclass
 class Run:
     """The state of one request."""
 
-    request: TextRequest
+    request: AiRequest
     draft: UsageDraft
     conversation_id: uuid.UUID
     settings: RuntimeSettings = field(default_factory=RuntimeSettings)
     plan: RoutePlan | None = None
-    question: str = ""
-    history: Sequence[ChatMessage] = ()
+    ask: Ask | None = None
+    brief: Brief | None = None
+    history: Sequence[HistoryMessage] = ()
+    summary: str = ""
     answer: AnswerBuilder = field(default_factory=AnswerBuilder)
     target: Target | None = None
     prompt: Prompt | None = None
@@ -110,18 +136,21 @@ class Orchestrator:
         self._router = ModelRouter(providers.registry)
         self._budget = BudgetManager(sessions)
         self._usage = UsageTracker(sessions)
+        self._background: dict[uuid.UUID, asyncio.Task[None]] = {}
+        """Conversations whose history is being shortened."""
 
     # --- Public interface --------------------------------------------------------------------
 
-    async def answer(self, request: TextRequest) -> Answer:
+    async def answer(self, request: AiRequest) -> Answer:
         """Return a complete answer or raise an ``AppError``."""
         run = self._new_run(request)
         async with contextlib.aclosing(self._execute(run)) as pieces:
             async for _ in pieces:
                 pass
+        self._shorten_history_later(run)
         return Answer(**self._meta(run).model_dump(), answer=run.answer.text)
 
-    async def stream(self, request: TextRequest) -> tuple[StreamEvent, AsyncGenerator[StreamEvent]]:
+    async def stream(self, request: AiRequest) -> tuple[StreamEvent, AsyncGenerator[StreamEvent]]:
         """Return the first event and the remaining ones.
 
         Waiting for the first event means that a refusal or a failure before any text still becomes an
@@ -153,16 +182,17 @@ class Orchestrator:
                 retryable=exc.code in RETRYABLE_CODES,
             )
             return
+        self._shorten_history_later(run)
         yield StreamDone(**self._meta(run).model_dump())
 
     # --- The lifecycle -----------------------------------------------------------------------
 
     @staticmethod
-    def _new_run(request: TextRequest) -> Run:
+    def _new_run(request: AiRequest) -> Run:
         draft = UsageDraft(
             request_id=uuid.uuid4(),
             user_id=request.user_id,
-            task_type=request.task_type,
+            task_type=request.ask.task_type if request.ask else TaskType.GENERAL_TEXT,
             streamed=request.streamed,
         )
         return Run(request, draft, conversation_id=request.conversation_id or uuid.uuid4())
@@ -199,27 +229,31 @@ class Orchestrator:
             run.settings = await RuntimeSettings.load(session)
             if not await ai_is_enabled(session):
                 raise AiDisabledError
-            run.question = request.message
+            ask = request.ask
             if request.conversation_id is not None:
-                await conversations.get(session, request.user_id, request.conversation_id)
-                extra = 2 if request.replace_last else 0
+                conversation = await conversations.get(session, request.user_id, request.conversation_id)
+                run.summary = conversation.summary or ""
                 stored, _ = await conversations.messages(
                     session,
                     request.conversation_id,
-                    limit=run.settings.max_history_messages + extra,
-                    offset=0,
+                    limit=run.settings.max_history_messages + (2 if ask is None else 0),
+                    after=conversation.summary_through,
                 )
-                if request.replace_last:
+                if ask is None:
                     if len(stored) < 2:
                         raise InvalidInputError("This conversation has no answer to replace.")
-                    run.question = stored[-2].content
+                    ask = _stored_ask(stored[-2])
                     stored = stored[:-2]
-                roles = {MessageAuthor.USER: MessageRole.USER, MessageAuthor.ASSISTANT: MessageRole.ASSISTANT}
-                run.history = [ChatMessage(roles[m.author], m.content) for m in stored]
-            check_message(run.question, run.settings)
-            run.plan = await self._router.plan(
-                session, request.task_type, request.required_capabilities, run.settings
-            )
+                run.history = [_history_message(message) for message in stored]
+            assert ask is not None  # noqa: S101  (only a conversation can be asked to answer again)
+            run.ask, run.brief = ask, write_brief(ask)
+            run.draft.task_type = ask.task_type
+            run.draft.category, run.draft.template = ask.details.action, run.brief.template.name
+            check_ask(ask, run.settings)
+            needed = {Capability.TEXT_INPUT, Capability.TEXT_OUTPUT}
+            if request.streamed:
+                needed.add(Capability.STREAMING)
+            run.plan = await self._router.plan(session, ask.task_type, frozenset(needed), run.settings)
         return run.plan
 
     async def _attempt_targets(self, run: Run, plan: RoutePlan) -> AsyncGenerator[str]:
@@ -227,10 +261,12 @@ class Orchestrator:
         failed_providers: set[uuid.UUID] = set()
         last_error: ProviderError | None = None
         price_missing = False
+        brief = run.brief
+        assert brief is not None  # noqa: S101  (written by _prepare)
         for target in plan.targets:
             if target.provider_id in failed_providers:
                 continue
-            prompt = build_prompt(target, run.settings, run.history, run.question)
+            prompt = build_prompt(target, run.settings, run.history, brief, run.summary)
             if prompt is None:
                 continue
             run.target, run.prompt = target, prompt
@@ -358,6 +394,70 @@ class Orchestrator:
             if isinstance(chunks, AsyncGenerator):
                 await chunks.aclose()
 
+    # --- Long conversations ------------------------------------------------------------------
+
+    def _shorten_history_later(self, run: Run) -> None:
+        """Turn the oldest messages into notes once they no longer fit, without making the user wait."""
+        limit, prompt = run.settings.max_history_messages, run.prompt
+        if not (run.settings.summarize_history and limit and run.saved and prompt and run.request.ask):
+            return
+        everything_fits = prompt.history_kept == len(run.history) and len(run.history) < limit
+        if everything_fits or run.conversation_id in self._background:
+            return
+        keep = max(2, prompt.history_kept // 4 * 2)  # an even number, so notes end with an answer
+        task = asyncio.create_task(self._shorten_history(run, keep))
+        self._background[run.conversation_id] = task
+        task.add_done_callback(lambda _: self._background.pop(run.conversation_id, None))
+
+    async def _shorten_history(self, run: Run, keep: int) -> None:
+        try:
+            async with self._sessions() as session:
+                conversation = await conversations.get(session, run.request.user_id, run.conversation_id)
+                stored, _ = await conversations.messages(
+                    session, conversation.id, limit=200, after=conversation.summary_through
+                )
+            room = min(run.settings.max_context_tokens - 1_000, 18_000) * 3
+            transcript = f"Earlier notes:\n{conversation.summary}\n" if conversation.summary else ""
+            through = 0
+            for question, reply in zip(stored[:-keep:2], stored[1:-keep:2], strict=False):
+                source = _history_message(question).turn.source
+                about = f"\n(about: {source.text[:1_500]})" if source else ""
+                exchange = (
+                    f"\nUser: {question.content[:3_000]}{about}\n\nAssistant: {reply.content[:3_000]}\n"
+                )
+                if through and len((transcript + exchange).encode()) > room:
+                    break
+                transcript += exchange
+                through = reply.sequence
+            if not through:
+                return
+            details = AskDetails(
+                action=HISTORY_CATEGORY,
+                response_style=ResponseStyle.CONCISE,
+                source=Source(kind=SourceKind.PASTED, text=transcript[:30_000]),
+            )
+            ask = Ask(TaskType.GENERAL_TEXT, "", details)
+            notes = await self.answer(AiRequest(run.request.user_id, ask, None, streamed=False, save=False))
+            async with self._sessions() as session:
+                await conversations.save_summary(
+                    session, run.conversation_id, notes.answer, through, notes.request_id
+                )
+        except AppError as exc:
+            # The usage record has the details. The newest messages are still sent, so nothing breaks.
+            logger.warning("history_not_shortened", extra={"error": exc.code})
+        except Exception:
+            logger.exception("history_shortening_failed")
+
+    async def finish_background_work(self) -> None:
+        """Wait until histories that are being shortened are done."""
+        while self._background:
+            await asyncio.wait(set(self._background.values()))
+
+    async def stop_background_work(self) -> None:
+        for task in list(self._background.values()):
+            task.cancel()
+        await self.finish_background_work()
+
     # --- Accounting --------------------------------------------------------------------------
 
     @staticmethod
@@ -409,7 +509,12 @@ class Orchestrator:
             # The unsettled reservation keeps counting against the budget, so money is never lost track of.
             logger.exception("usage_record_failed", extra={"ai_request_id": str(draft.request_id)})
             raise
-        if target and run.answer.parts and status in {UsageStatus.SUCCESS, UsageStatus.CANCELLED}:
+        if (
+            run.request.save
+            and target
+            and run.answer.parts
+            and status in {UsageStatus.SUCCESS, UsageStatus.CANCELLED}
+        ):
             try:
                 await self._save_conversation(run, target, complete=status is UsageStatus.SUCCESS)
             except Exception:
@@ -417,18 +522,22 @@ class Orchestrator:
                 logger.exception("conversation_save_failed", extra={"ai_request_id": str(draft.request_id)})
 
     async def _save_conversation(self, run: Run, target: Target, *, complete: bool) -> None:
+        ask = run.ask
+        assert ask is not None  # noqa: S101  (an answer exists, so there was a question)
         async with self._sessions() as session:
             run.message_id = await conversations.save_exchange(
                 session,
                 owner_id=run.request.user_id,
                 conversation_id=run.conversation_id,
                 is_new=run.request.conversation_id is None,
-                question=run.question,
+                question=request_line(ask),
+                task_type=ask.task_type,
+                details=ask.details.model_dump(mode="json", exclude_defaults=True),
                 answer=run.answer.text,
                 answer_status=MessageStatus.COMPLETE if complete else MessageStatus.INCOMPLETE,
                 model_name=target.model_name,
                 request_id=run.draft.request_id,
-                replace_last=run.request.replace_last,
+                replace_last=run.request.ask is None,
             )
         run.saved = run.message_id is not None
 
@@ -466,4 +575,5 @@ class Orchestrator:
             ),
             cost=Cost(amount=draft.ledger.cost, currency=Currency.INR, status=draft.ledger.status),
             latency_ms=run.elapsed_ms,
+            source_shortened=bool(run.prompt and run.prompt.source_shortened),
         )

@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, LargeBinary, String, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, LargeBinary, String, func, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedMixin, TimestampMixin, UuidMixin
@@ -22,6 +24,8 @@ class User(UuidMixin, TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     status: Mapped[UserStatus] = enum_column(UserStatus, default=UserStatus.ACTIVE)
     theme: Mapped[Theme] = enum_column(Theme, default=Theme.SYSTEM)
+    preferences: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    """``Preferences``. Only what the user has changed."""
     last_login_at: Mapped[datetime | None]
 
     roles: Mapped[list["Role"]] = relationship(

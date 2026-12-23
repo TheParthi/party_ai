@@ -4,6 +4,7 @@ import uuid
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from app.ai.prompts import Ask
 from app.models import ProviderCredential
 from app.models.enums import Capability, Currency, TaskType
 
@@ -50,18 +51,13 @@ class RoutePlan:
 
 
 @dataclass(frozen=True)
-class TextRequest:
-    """A validated request for text."""
+class AiRequest:
+    """A validated request."""
 
     user_id: uuid.UUID
-    message: str
+    ask: Ask | None
+    """``None`` answers the conversation's last question again and replaces its answer."""
     conversation_id: uuid.UUID | None
     streamed: bool
-    task_type: TaskType = TaskType.GENERAL_TEXT
-    replace_last: bool = False
-    """Answer the conversation's last question again and replace its answer. ``message`` is not used."""
-
-    @property
-    def required_capabilities(self) -> frozenset[Capability]:
-        needed = {Capability.TEXT_INPUT, Capability.TEXT_OUTPUT}
-        return frozenset(needed | {Capability.STREAMING} if self.streamed else needed)
+    save: bool = True
+    """False leaves the conversation as it is."""

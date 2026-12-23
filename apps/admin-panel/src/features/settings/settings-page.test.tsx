@@ -52,3 +52,10 @@ test('saves the name and reports a wrong current password', async () => {
   await actor.click(screen.getByRole('button', { name: 'Change password' }))
   expect(await screen.findByText('The current password is not correct.')).toBeInTheDocument()
 })
+
+test('goes back to the old theme when saving fails', async () => {
+  const { user } = openApp('/settings', { 'GET /settings': settings, 'PATCH /auth/me': () => fail(500, 'internal_error', 'Something went wrong.') })
+  await user.click(await screen.findByRole('radio', { name: 'Dark' }))
+  expect(await screen.findByText('The theme could not be saved. Try again.')).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: 'Same as device' })).toBeChecked()
+})

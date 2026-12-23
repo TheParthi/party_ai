@@ -8,7 +8,8 @@ code is in `apps/backend/app/ai`.
 | `orchestrator.py` | Runs one request from start to finish; the only module that knows the order |
 | `validator.py` | Checks the message before anything is spent |
 | `router.py`, `model_registry.py` | Turn a task type into an ordered list of usable models |
-| `context.py` | Chooses how much history fits and builds the prompt |
+| `prompts/` | Versioned instructions for each action, and how attached text is marked: [prompt templates](../text-intelligence/prompt-templates.md) |
+| `context.py` | Chooses how much history and attached text fits and builds the prompt |
 | `budget.py`, `pricing.py` | Reserve money, estimate and calculate cost |
 | `registry.py`, `adapters/` | Provider integrations behind one contract |
 | `retry.py` | Which errors are retried, which move to the fallback |
@@ -79,7 +80,8 @@ the usage is recorded as `CANCELLED`, and the partial answer is saved as `INCOMP
 
 A conversation belongs to one user; anyone else, administrators included, gets a 404. History is sent
 newest first until `max_history_messages` or `max_context_tokens` is reached, and always starts with a
-question. Token counts for this purpose are estimated on the high side.
+question. Token counts for this purpose are estimated on the high side. When messages no longer fit, a background
+request turns the oldest into notes; see [text processing](../text-intelligence/text-processing.md#fitting-the-model).
 
 A question and its answer are stored together after the answer, so a failed request leaves no unanswered
 question behind. If saving fails, the answer is still delivered with `conversation_id: null`.

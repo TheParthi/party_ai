@@ -29,6 +29,7 @@ const filled = usageSummary({
   by_provider: [{ id: 'provider-1', name: 'Google Gemini', totals }],
   by_model: [{ id: 'model-1', name: 'Gemini Flash', totals }],
   by_user: [{ id: 'user-1', name: 'asha@example.com', totals }],
+  by_task: [{ task_type: 'GENERAL_TEXT', category: 'SUMMARIZE', totals }],
   by_day: [{ day: '2026-12-19', totals }],
 })
 const base = {
@@ -83,6 +84,10 @@ test('shows totals, says what is not known, and explains one request', async () 
   expect(screen.getByText('OpenAI, gpt: Too many requests after 120 ms')).toBeInTheDocument()
   expect(screen.getByText('Google Gemini, gemini-flash: Answered after 800 ms')).toBeInTheDocument()
 
+  expect(screen.getByText('Instructions text.summarize@1')).toBeInTheDocument()
+
+  await chooseOption(user, screen.getByRole('combobox', { name: 'Kind of request' }), 'Text: Summarize')
+  await waitFor(() => expect(server.calls('GET /usage').at(-1)?.query).toMatchObject({ task_type: 'GENERAL_TEXT', category: 'SUMMARIZE' }))
   await chooseOption(user, screen.getByRole('combobox', { name: 'Result' }), 'Failed')
   await waitFor(() => expect(server.calls('GET /usage').at(-1)?.query.status).toBe('FAILED'))
   await chooseOption(user, screen.getByRole('combobox', { name: 'Period' }), 'Last 7 days')

@@ -17,10 +17,14 @@ export function useChangeTheme() {
   const user = useCurrentUser()
   return useMutation({
     mutationFn: (theme: Theme) => api.patch<CurrentUser>('/auth/me', { theme }),
-    onMutate: (theme) => updateCurrentUser({ ...user, theme }),
+    onMutate: (theme) => {
+      updateCurrentUser({ ...user, theme })
+      return user
+    },
     onSuccess: updateCurrentUser,
-    onError: () => {
-      updateCurrentUser(user)
+    // By now `user` already has the new theme, so the old one comes from `onMutate`.
+    onError: (_error, _theme, before) => {
+      if (before) updateCurrentUser(before)
       toast.error('The theme could not be saved. Try again.')
     },
   })

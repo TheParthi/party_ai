@@ -7,7 +7,9 @@ import { chat } from './chat'
 const selection = { text: 'Text from the page', title: 'A page', url: 'https://example.com' }
 const field = () => screen.findByRole('textbox')
 let server: Server
-const asked = () => server.sent('/answer/text/stream').map((request) => (request.body as { message: string }).message)
+type Body = { message: string; action?: string; source?: Record<string, string>; conversation_id: string | null }
+const bodies = () => server.sent('/answer/text/stream').map((request) => request.body as Body)
+const asked = () => bodies().map(({ message }) => message)
 
 describe('signing in', () => {
   beforeEach(() => {
@@ -174,8 +176,10 @@ describe('what the user did on the page', () => {
     expect(asked()).toEqual([])
     await user.keyboard('What is this?{Enter}')
     await screen.findByText('Done.')
-    expect(asked()).toEqual([`What is this?\n\nSelected text:\n${selection.text}`])
-    expect(screen.queryByText('From A page')).not.toBeInTheDocument()
+    expect(bodies()).toMatchObject([{ action: 'ASK', message: 'What is this?', source: { ...selection, kind: 'SELECTION' } }])
+    // It has become part of the question, with a link to its page.
+    expect(screen.queryByRole('button', { name: 'Remove the text' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'A page' })).toHaveAttribute('href', selection.url)
   })
 
   it('lets the attached text be removed', async () => {
@@ -190,25 +194,28 @@ describe('what the user did on the page', () => {
     await user.type(await field(), 'Before{Enter}')
     await screen.findByText('Done.')
     await intent({ kind: 'selection', action: 'EXPLAIN', selection })
-    await waitFor(() => expect(asked()).toHaveLength(2))
-    expect(asked()[1]).toBe(`Explain this text.\n\nSelected text:\n${selection.text}`)
-    expect((server.sent('/answer/text/stream')[1]!.body as { conversation_id: unknown }).conversation_id).toBeNull()
+    await waitFor(() => expect(bodies()).toHaveLength(2))
+    expect(bodies()[1]).toMatchObject({ action: 'EXPLAIN', message: '', source: { text: selection.text }, conversation_id: null })
+    expect(screen.getAllByText('Explain this text.')[0]).toBeInTheDocument()
     expect(screen.queryByText('Before')).not.toBeInTheDocument()
   })
 
-  it('does not send a selection that is too long', async () => {
-    await renderPanel(server)
+  it('shows a selection that is too long before sending its first part', async () => {
+    const user = await renderPanel(server)
     await waitFor(() => expect(server.sent('/assistant/config')).toHaveLength(1))
     await intent({ kind: 'selection', action: 'SUMMARIZE', selection: { ...selection, text: 'x'.repeat(2_000) } })
-    expect(await screen.findByText(/characters too long/)).toBeInTheDocument()
+    expect(await screen.findByText(/Only the first 1,500 of 2,000 characters will be sent/)).toBeInTheDocument()
     expect(asked()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Summarize' }))
+    await screen.findByText('Done.')
+    expect(bodies()[0]!.source!.text).toHaveLength(1_500)
   })
 
   it('takes the selection with a button, and pasted text as the text to work on', async () => {
     const user = await renderPanel(server)
     await user.click(await screen.findByRole('tab', { name: 'Text' }))
     chromeMock().scripting.executeScript.mockResolvedValueOnce([{ result: { ...selection, text: '' } }])
-    await user.click(await screen.findByRole('button', { name: 'Use the selected text' }))
+    await user.click(await screen.findByRole('button', { name: 'Selection' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('No text is selected')
     await user.click(await field())
     await user.paste('Pasted words')
@@ -216,7 +223,47 @@ describe('what the user did on the page', () => {
     expect(await field()).toHaveValue('')
     await user.click(screen.getByRole('button', { name: 'Translate' }))
     await screen.findByText('Done.')
-    expect(asked()[0]).toContain('Pasted words')
+    expect(bodies()[0]).toMatchObject({ action: 'TRANSLATE', source: { kind: 'PASTED', text: 'Pasted words' } })
+    expect(screen.getAllByText('Translate this text into English.')[0]).toBeInTheDocument()
+  })
+
+  it('reads the page only when asked, and shows all of it before it is sent', async () => {
+    const user = await renderPanel(server)
+    await user.click(await screen.findByRole('tab', { name: 'Text' }))
+    expect(chromeMock().scripting.executeScript).not.toHaveBeenCalled()
+    const result = { text: '# Title\n\nThe end of the page', title: 'A page', url: selection.url, total: 9_000 }
+    chromeMock().scripting.executeScript.mockResolvedValueOnce([{ result }])
+    await user.click(await screen.findByRole('button', { name: 'This page' }))
+    await user.click(await screen.findByRole('button', { name: 'Show all that is sent' }))
+    expect(screen.getByRole('region', { name: 'Everything that will be sent' })).toHaveTextContent(/https:\/\/example.com.*The end of the page/)
+    expect(screen.getByText(/Only the first 28 of 9,000 characters/)).toBeInTheDocument()
+    expect(bodies()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Explain' }))
+    await screen.findByText('Done.')
+    expect(bodies()).toMatchObject([{ action: 'EXPLAIN_PAGE', source: { kind: 'PAGE', text: result.text } }])
+  })
+
+  it('works on typed text too, with every action', async () => {
+    const user = await renderPanel(server)
+    await user.click(await screen.findByRole('tab', { name: 'Text' }))
+    expect(await screen.findByRole('button', { name: 'More actions' })).toBeDisabled()
+    await user.type(await field(), 'Hello team, i has a question')
+    expect(screen.getByRole('button', { name: 'Improve' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'More actions' }))
+    expect(screen.getAllByRole('menuitem')).toHaveLength(12)
+    await user.click(screen.getByRole('menuitem', { name: 'Fix grammar' }))
+    await screen.findByText('Done.')
+    expect(bodies()).toMatchObject([{ action: 'FIX_GRAMMAR', message: '', source: { text: 'Hello team, i has a question' } }])
+    expect(await field()).toHaveValue('')
+  })
+
+  it('says when the server used only part of the text', async () => {
+    const [start, delta, done] = answerEvents('Short.') as [string, string, string]
+    server.on(ASK, events(start, delta, done.replace('"source_shortened":false', '"source_shortened":true')))
+    await renderPanel(server)
+    await field()
+    await intent({ kind: 'selection', action: 'SUMMARIZE', selection })
+    expect(await screen.findByText(/only its first part was used/)).toBeInTheDocument()
   })
 
   it('shows why something did not work', async () => {

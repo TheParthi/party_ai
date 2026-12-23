@@ -1,13 +1,14 @@
 """Conversations. Every function takes the owner's id, so another user's conversation is simply not found."""
 
 import uuid
+from typing import Any
 
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFoundError
 from app.models import Conversation, ConversationMessage, UsageRecord
-from app.models.enums import MessageAuthor, MessageStatus
+from app.models.enums import MessageAuthor, MessageStatus, TaskType
 
 _TITLE_LENGTH = 60
 
@@ -49,12 +50,12 @@ async def list_for(
 
 
 async def messages(
-    session: AsyncSession, conversation_id: uuid.UUID, limit: int, offset: int
+    session: AsyncSession, conversation_id: uuid.UUID, limit: int, offset: int = 0, after: int = 0
 ) -> tuple[list[ConversationMessage], int]:
     """A page counted from the newest message, returned in reading order."""
-    here = ConversationMessage.conversation_id == conversation_id
-    total = await session.scalar(select(func.count()).select_from(ConversationMessage).where(here)) or 0
-    query = select(ConversationMessage).where(here).order_by(ConversationMessage.sequence.desc())
+    here = (ConversationMessage.conversation_id == conversation_id, ConversationMessage.sequence > after)
+    total = await session.scalar(select(func.count()).select_from(ConversationMessage).where(*here)) or 0
+    query = select(ConversationMessage).where(*here).order_by(ConversationMessage.sequence.desc())
     newest_first = (await session.scalars(query.limit(limit).offset(offset))).all()
     return list(reversed(newest_first)), total
 
@@ -83,6 +84,27 @@ async def remove(session: AsyncSession, owner_id: uuid.UUID, conversation_id: uu
     await session.commit()
 
 
+async def save_summary(
+    session: AsyncSession, conversation_id: uuid.UUID, summary: str, through: int, request_id: uuid.UUID
+) -> None:
+    await session.execute(
+        update(Conversation)
+        # A slower, older summary must not replace a newer one. Writing notes is not activity of the user.
+        .where(Conversation.id == conversation_id, Conversation.summary_through < through)
+        .values(summary=summary, summary_through=through, updated_at=Conversation.updated_at)
+    )
+    await session.execute(
+        update(UsageRecord)
+        .where(UsageRecord.request_id == request_id)
+        .values(
+            conversation_id=select(Conversation.id)
+            .where(Conversation.id == conversation_id)
+            .scalar_subquery()
+        )
+    )
+    await session.commit()
+
+
 async def save_exchange(
     session: AsyncSession,
     *,
@@ -90,6 +112,8 @@ async def save_exchange(
     conversation_id: uuid.UUID,
     is_new: bool,
     question: str,
+    task_type: TaskType,
+    details: dict[str, Any],
     answer: str,
     answer_status: MessageStatus,
     model_name: str,
@@ -145,6 +169,8 @@ async def save_exchange(
                 sequence=next_free,
                 author=MessageAuthor.USER,
                 content=question,
+                task_type=task_type,
+                details=details,
             )
         )
     session.add(reply)

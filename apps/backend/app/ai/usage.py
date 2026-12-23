@@ -70,6 +70,8 @@ class UsageDraft:
     user_id: uuid.UUID
     task_type: TaskType
     streamed: bool
+    category: str | None = None
+    template: str | None = None
     status: UsageStatus = UsageStatus.FAILED
     target: Target | None = None
     tokens: TokenUsage | None = None
@@ -95,6 +97,8 @@ class UsageTracker:
                     provider_id=target.provider_id if target else None,
                     model_id=target.model_id if target else None,
                     task_type=draft.task_type,
+                    category=draft.category,
+                    prompt_template=draft.template,
                     status=draft.status,
                     error_category=draft.error,
                     input_tokens=tokens.input_tokens if tokens else None,

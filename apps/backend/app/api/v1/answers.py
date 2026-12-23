@@ -6,11 +6,15 @@ from typing import Any
 from fastapi import APIRouter
 from starlette.responses import Response
 
+from app.ai.prompts import Ask
 from app.ai.streaming import EventStreamResponse
-from app.ai.types import TextRequest
+from app.ai.types import AiRequest
 from app.api.deps import CurrentPrincipal, DbDep, OrchestratorDep, SessionsDep
 from app.core import rate_limit
+from app.models.enums import TaskType
 from app.schemas.answers import Answer, StreamEvents, TextQuestion
+from app.schemas.asks import AskDetails, Source, SourceKind, TextAction
+from app.schemas.identity import Preferences
 from app.services.settings import RuntimeSettings
 
 router = APIRouter(tags=["answers"])
@@ -38,8 +42,22 @@ async def _limit(principal: CurrentPrincipal, db: DbDep, sessions: SessionsDep) 
     )
 
 
-def _request(principal: CurrentPrincipal, body: TextQuestion, streamed: bool) -> TextRequest:
-    return TextRequest(principal.user.id, body.message, body.conversation_id, streamed)
+def _text(principal: CurrentPrincipal, body: TextQuestion, streamed: bool) -> AiRequest:
+    preferences = Preferences.model_validate(principal.user.preferences)
+    source, message = body.source, body.message
+    if body.action is not TextAction.ASK and source is None:
+        # The message is the text to work on, so it is material like any other.
+        source, message = Source(kind=SourceKind.PASTED, text=message), ""
+    details = AskDetails(
+        action=body.action,
+        note="" if body.action is TextAction.ASK else message,
+        response_style=body.response_style or preferences.response_style,
+        source=source,
+    )
+    if body.action is TextAction.TRANSLATE:
+        details.target_language = body.target_language or preferences.target_language
+    ask = Ask(TaskType.GENERAL_TEXT, message, details)
+    return AiRequest(principal.user.id, ask, body.conversation_id, streamed)
 
 
 @router.post("/answer/text", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
@@ -53,8 +71,8 @@ async def answer_text(
     """Answer a message. With `"stream": true` the answer arrives as events, as in `/answer/text/stream`."""
     await _limit(principal, db, sessions)
     if body.stream:
-        return EventStreamResponse(*await orchestrator.stream(_request(principal, body, True)))
-    return await orchestrator.answer(_request(principal, body, False))
+        return EventStreamResponse(*await orchestrator.stream(_text(principal, body, True)))
+    return await orchestrator.answer(_text(principal, body, False))
 
 
 @router.post(
@@ -76,7 +94,7 @@ async def stream_text(
     provider call.
     """
     await _limit(principal, db, sessions)
-    return EventStreamResponse(*await orchestrator.stream(_request(principal, body, True)))
+    return EventStreamResponse(*await orchestrator.stream(_text(principal, body, True)))
 
 
 @router.post(
@@ -94,5 +112,5 @@ async def regenerate(
 ) -> Response:
     """Answer the last question again. The new answer replaces the old one, which stays if this fails."""
     await _limit(principal, db, sessions)
-    request = TextRequest(principal.user.id, "", conversation_id, streamed=True, replace_last=True)
+    request = AiRequest(principal.user.id, None, conversation_id, streamed=True)
     return EventStreamResponse(*await orchestrator.stream(request))

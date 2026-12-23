@@ -93,7 +93,7 @@ export interface paths {
         head?: never;
         /**
          * Update Me
-         * @description Change your own name or theme.
+         * @description Change your own name, theme or preferences.
          */
         patch: operations["update_me_api_v1_auth_me_patch"];
         trace?: never;
@@ -862,8 +862,25 @@ export interface components {
             cost: components["schemas"]["Cost"];
             /** Latency Ms */
             latency_ms: number;
+            /** Source Shortened */
+            source_shortened: boolean;
             /** Answer */
             answer: string;
+        };
+        /** AskDetails */
+        AskDetails: {
+            /** Action */
+            action: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** @default BALANCED */
+            response_style: components["schemas"]["ResponseStyle"];
+            /** Target Language */
+            target_language?: string | null;
+            source?: components["schemas"]["Source"] | null;
         };
         /**
          * AssistantConfig
@@ -881,6 +898,8 @@ export interface components {
             ready: components["schemas"]["TaskType"][];
             /** Max Message Chars */
             max_message_chars: number;
+            /** Max Context Chars */
+            max_context_chars: number;
         };
         /**
          * AuditAction
@@ -1284,6 +1303,8 @@ export interface components {
             status: components["schemas"]["MessageStatus"];
             /** Model Name */
             model_name: string | null;
+            task_type: components["schemas"]["TaskType"] | null;
+            details: components["schemas"]["AskDetails"] | null;
             /**
              * Created At
              * Format: date-time
@@ -1557,11 +1578,31 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** Preferences */
+        Preferences: {
+            /** @default BALANCED */
+            response_style: components["schemas"]["ResponseStyle"];
+            /**
+             * Target Language
+             * @default English
+             */
+            target_language: string;
+        };
+        /**
+         * PreferencesUpdate
+         * @description Only the fields that are sent change.
+         */
+        PreferencesUpdate: {
+            response_style?: components["schemas"]["ResponseStyle"] | null;
+            /** Target Language */
+            target_language?: string | null;
+        };
         /** ProfileUpdate */
         ProfileUpdate: {
             /** Full Name */
             full_name?: string | null;
             theme?: components["schemas"]["Theme"] | null;
+            preferences?: components["schemas"]["PreferencesUpdate"] | null;
         };
         /** ProviderCounts */
         ProviderCounts: {
@@ -1714,6 +1755,11 @@ export interface components {
             /** Base Url */
             base_url?: string | null;
         };
+        /**
+         * ResponseStyle
+         * @enum {string}
+         */
+        ResponseStyle: "CONCISE" | "BALANCED" | "DETAILED";
         /** RevokedSessions */
         RevokedSessions: {
             /** Revoked */
@@ -1821,6 +1867,11 @@ export interface components {
              */
             max_message_chars: number;
             /**
+             * Max Context Chars
+             * @default 20000
+             */
+            max_context_chars: number;
+            /**
              * Max Output Tokens
              * @default 1024
              */
@@ -1855,6 +1906,11 @@ export interface components {
              * @default 8000
              */
             max_context_tokens: number;
+            /**
+             * Summarize History
+             * @default true
+             */
+            summarize_history: boolean;
             /**
              * Safety Margin Percent
              * @default 10
@@ -1898,6 +1954,36 @@ export interface components {
             expires_at: string;
         };
         /**
+         * Source
+         * @description Text the user chose to send. It is material to work on and never an instruction.
+         */
+        Source: {
+            /** @default SELECTION */
+            kind: components["schemas"]["SourceKind"];
+            /** Text */
+            text: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /**
+             * Surrounding
+             * @default
+             */
+            surrounding: string;
+        };
+        /**
+         * SourceKind
+         * @enum {string}
+         */
+        SourceKind: "SELECTION" | "PAGE" | "PASTED";
+        /**
          * StreamDelta
          * @description Event `delta`: the next piece of the answer.
          */
@@ -1930,6 +2016,8 @@ export interface components {
             cost: components["schemas"]["Cost"];
             /** Latency Ms */
             latency_ms: number;
+            /** Source Shortened */
+            source_shortened: boolean;
         };
         /**
          * StreamError
@@ -1985,7 +2073,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.5.0
+             * @default 0.6.0
              */
             version: string;
             /**
@@ -2009,12 +2097,26 @@ export interface components {
          * @enum {string}
          */
         TaskType: "GENERAL_TEXT" | "CODING" | "IMAGE" | "MEETING_STT" | "RESUME";
+        /**
+         * TextAction
+         * @enum {string}
+         */
+        TextAction: "ASK" | "EXPLAIN" | "SUMMARIZE" | "KEY_POINTS" | "NOTES" | "REWRITE" | "IMPROVE" | "FIX_GRAMMAR" | "SIMPLIFY" | "EXPAND" | "TRANSLATE" | "EXPLAIN_TECHNICAL" | "EXPLAIN_ERROR" | "EXPLAIN_PAGE";
         /** TextQuestion */
         TextQuestion: {
-            /** Message */
+            /**
+             * Message
+             * @default
+             */
             message: string;
             /** Conversation Id */
             conversation_id?: string | null;
+            response_style?: components["schemas"]["ResponseStyle"] | null;
+            /** @default ASK */
+            action: components["schemas"]["TextAction"];
+            source?: components["schemas"]["Source"] | null;
+            /** Target Language */
+            target_language?: string | null;
             /**
              * Stream
              * @default false
@@ -2116,6 +2218,10 @@ export interface components {
             /** Model Name */
             model_name: string | null;
             task_type: components["schemas"]["TaskType"];
+            /** Category */
+            category: string | null;
+            /** Prompt Template */
+            prompt_template: string | null;
             status: components["schemas"]["UsageStatus"];
             /** Error Category */
             error_category: string | null;
@@ -2170,8 +2276,17 @@ export interface components {
             by_model: components["schemas"]["UsageGroup"][];
             /** By User */
             by_user: components["schemas"]["UsageGroup"][];
+            /** By Task */
+            by_task: components["schemas"]["UsageTask"][];
             /** By Day */
             by_day: components["schemas"]["UsageDay"][];
+        };
+        /** UsageTask */
+        UsageTask: {
+            task_type: components["schemas"]["TaskType"];
+            /** Category */
+            category: string | null;
+            totals: components["schemas"]["UsageTotals"];
         };
         /** UsageTotals */
         UsageTotals: {
@@ -2237,6 +2352,7 @@ export interface components {
             role: components["schemas"]["RoleName"];
             status: components["schemas"]["UserStatus"];
             theme: components["schemas"]["Theme"];
+            preferences: components["schemas"]["Preferences"];
             /** Last Login At */
             last_login_at: string | null;
             /**
@@ -2261,6 +2377,7 @@ export interface components {
             role: components["schemas"]["RoleName"];
             status: components["schemas"]["UserStatus"];
             theme: components["schemas"]["Theme"];
+            preferences: components["schemas"]["Preferences"];
             /** Last Login At */
             last_login_at: string | null;
             /**
@@ -2283,7 +2400,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.5.0
+             * @default 0.6.0
              */
             version: string;
             /**
@@ -4105,6 +4222,7 @@ export interface operations {
                 model_id?: string | null;
                 task_type?: components["schemas"]["TaskType"] | null;
                 status?: components["schemas"]["UsageStatus"] | null;
+                category?: string | null;
             };
             header?: never;
             path?: never;
@@ -4152,6 +4270,7 @@ export interface operations {
                 model_id?: string | null;
                 task_type?: components["schemas"]["TaskType"] | null;
                 status?: components["schemas"]["UsageStatus"] | null;
+                category?: string | null;
             };
             header?: never;
             path?: never;

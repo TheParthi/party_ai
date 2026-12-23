@@ -57,14 +57,14 @@ async def test_simultaneous_reservations_cannot_pass_the_limit(
 async def test_simultaneous_requests_cannot_overspend(
     app: FastAPI, admin: httpx.AsyncClient, user: httpx.AsyncClient, platform: Platform
 ) -> None:
-    """Each request may cost about INR 2.4 at worst, so INR 10 allows four at the same moment."""
+    """Each request may cost about INR 2.9 at worst, so INR 12 allows four at the same moment."""
 
     async def slow(_: httpx.Request) -> httpx.Response:
         await asyncio.sleep(1)
         return answer()
 
     route = platform.on(PRIMARY, slow)
-    await set_budgets(admin, limit(10))
+    await set_budgets(admin, limit(12))
     responses = await asyncio.gather(*(user.post(ASK, json={"message": "hi"}) for _ in range(12)))
     codes = [r.status_code for r in responses]
     assert set(codes) == {200, 402}

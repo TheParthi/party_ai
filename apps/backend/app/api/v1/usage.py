@@ -26,6 +26,7 @@ async def usage_filter(
     model_id: uuid.UUID | None = None,
     task_type: TaskType | None = None,
     status: UsageStatus | None = None,
+    category: Annotated[str | None, Query(max_length=40)] = None,
 ) -> UsageFilter:
     end = until or datetime.now(UTC) + timedelta(minutes=1)
     if since is None:
@@ -35,7 +36,7 @@ async def usage_filter(
         raise InvalidInputError("The start must be before the end.")
     if end - since > timedelta(days=370):
         raise InvalidInputError("Choose a period of at most one year.")
-    return UsageFilter(since, end, user_id, provider_id, model_id, task_type, status)
+    return UsageFilter(since, end, user_id, provider_id, model_id, task_type, status, category)
 
 
 FilterDep = Annotated[UsageFilter, Depends(usage_filter)]

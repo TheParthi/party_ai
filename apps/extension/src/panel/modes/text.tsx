@@ -1,34 +1,38 @@
 import type { ClipboardEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { TextSelect } from 'lucide-react'
+import { Ellipsis, FileText, TextSelect } from 'lucide-react'
 import { Button } from '@ui/button'
-import type { SelectionAction } from '@/shared/intents'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@ui/dropdown-menu'
+import { useCurrentUser } from '@/api/session'
 import { MAX_SELECTION_CHARS } from '@/shared/messages'
-import { activeTab, readSelection } from '@/shared/tabs'
+import { activeTab, readPage, readSelection } from '@/shared/tabs'
+import { GROUPS, suggest, TEXT_ACTIONS, type Preset } from '@/shared/text-actions'
 import { useChat } from '../chat'
-import { aboutSelection, question } from '../compose'
+import { aboutText, type Excerpt as Text } from '../compose'
 import { Composer } from '../composer/composer'
 import { Excerpt } from '../composer/excerpt'
+import { maxContext } from '../query'
 import { submit, update, useWorkspace } from '../workspace'
 import type { ModeProps } from './registry'
 
-const ACTIONS: { action: SelectionAction; label: string }[] = [
-  { action: 'EXPLAIN', label: 'Explain' },
-  { action: 'SUMMARIZE', label: 'Summarize' },
-  { action: 'TRANSLATE', label: 'Translate' },
-]
+/** Reads from the page, and only when a button asks for it. */
+async function take(what: 'selection' | 'page'): Promise<Text> {
+  const tab = await activeTab()
+  if (what === 'page') {
+    const page = await readPage(tab, maxContext())
+    if (!page.text) throw new Error('There is no text to read on this page.')
+    return { ...page, kind: 'PAGE' }
+  }
+  const selection = await readSelection(tab)
+  if (!selection.text) throw new Error('No text is selected on the page. Select some, then try again.')
+  return { ...selection, kind: 'SELECTION' }
+}
 
 export default function TextMode({ limit }: ModeProps) {
   const { draft, excerpt } = useWorkspace()
-  const idle = useChat().activity === 'idle'
-  const take = useMutation({
-    mutationFn: async () => readSelection(await activeTab()),
-    onSuccess: (selection) =>
-      update(
-        selection.text
-          ? { excerpt: selection, notice: null, focusQuestion: true }
-          : { notice: 'No text is selected on the page. Select some, then try again.' },
-      ),
+  const taking = useMutation({
+    mutationFn: take,
+    onSuccess: (text) => update({ excerpt: text, notice: null, focusQuestion: true }),
     onError: (error) => update({ notice: error.message }),
   })
 
@@ -37,47 +41,87 @@ export default function TextMode({ limit }: ModeProps) {
     const text = event.clipboardData.getData('text/plain').trim()
     if (excerpt || draft.trim() || !text) return
     event.preventDefault()
-    update({ excerpt: { text: text.slice(0, MAX_SELECTION_CHARS), title: '', url: '' } })
+    update({ excerpt: { kind: 'PASTED', text: text.slice(0, MAX_SELECTION_CHARS), title: '', url: '' } })
   }
+
+  const taker = (what: 'selection' | 'page', label: string, Icon: typeof FileText) => (
+    <Button
+      size="sm"
+      variant="ghost"
+      className="px-1.5"
+      pending={taking.isPending && taking.variables === what}
+      disabled={taking.isPending}
+      onClick={() => taking.mutate(what)}
+    >
+      {!(taking.isPending && taking.variables === what) && <Icon aria-hidden />}
+      {label}
+    </Button>
+  )
 
   return (
     <Composer
       label={excerpt ? 'Your question about the text' : 'Text or question'}
-      placeholder={excerpt ? 'Ask about this text' : 'Paste text here'}
+      placeholder={excerpt ? 'Ask about this text' : 'Write or paste text here'}
       limit={limit}
-      build={(text) => (excerpt ? aboutSelection('ASK', excerpt, text) : question(text))}
+      build={(text) => aboutText('ASK', excerpt, text)}
       onPaste={paste}
       above={
-        excerpt && (
-          <>
+        <>
+          {excerpt && (
             <Excerpt excerpt={excerpt} onRemove={() => update({ excerpt: null, focusQuestion: true })} />
-            <div className="grid grid-cols-3 gap-1.5">
-              {ACTIONS.map(({ action, label }) => {
-                const outgoing = aboutSelection(action, excerpt)
-                return (
-                  <Button
-                    key={action}
-                    size="sm"
-                    className="px-1"
-                    disabled={!idle || outgoing.content.length > limit}
-                    onClick={() => void submit(outgoing, { draft, excerpt: null })}
-                  >
-                    {label}
-                  </Button>
-                )
-              })}
-            </div>
-          </>
-        )
+          )}
+          <Actions />
+        </>
       }
       tools={
         !excerpt && (
-          <Button size="sm" variant="ghost" className="px-2" pending={take.isPending} onClick={() => take.mutate()}>
-            {!take.isPending && <TextSelect aria-hidden />}
-            Use the selected text
-          </Button>
+          <>
+            {taker('selection', 'Selection', TextSelect)}
+            {taker('page', 'This page', FileText)}
+          </>
         )
       }
     />
+  )
+}
+
+/** Works on the attached text, or on what was typed when nothing is attached. */
+function Actions() {
+  const { draft, excerpt } = useWorkspace()
+  const { target_language: language } = useCurrentUser().preferences
+  const idle = useChat().activity === 'idle'
+  const typed = draft.trim()
+  const disabled = !idle || !(excerpt || typed)
+  const run = (action: Preset) => void submit(aboutText(action, excerpt, excerpt ? '' : typed), { draft: excerpt ? draft : '', excerpt: null })
+  const nearest = excerpt ? suggest(excerpt.text, excerpt.kind) : typed ? suggest(typed, 'PASTED') : suggest('', 'PASTED')
+
+  return (
+    <div role="group" aria-label="What to do with the text" className="flex gap-1.5">
+      {nearest.map((action) => (
+        <Button key={action} size="sm" className="min-w-0 flex-auto px-1" disabled={disabled} onClick={() => run(action)}>
+          {TEXT_ACTIONS[action].label}
+        </Button>
+      ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" className="px-2" disabled={disabled} aria-label="More actions" title="More actions">
+            <Ellipsis aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto">
+          {GROUPS.map(({ title, actions }, index) => (
+            <div key={title} role="group" aria-label={title}>
+              {index > 0 && <DropdownMenuSeparator />}
+              <DropdownMenuLabel>{title}</DropdownMenuLabel>
+              {actions.map((action) => (
+                <DropdownMenuItem key={action} onSelect={() => run(action)}>
+                  {action === 'TRANSLATE' ? `Translate into ${language}` : TEXT_ACTIONS[action].label}
+                </DropdownMenuItem>
+              ))}
+            </div>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   )
 }

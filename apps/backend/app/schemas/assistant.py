@@ -11,3 +11,5 @@ class AssistantConfig(ApiModel):
     ai_enabled: bool
     ready: list[TaskType] = Field(description="Task types with a usable model right now")
     max_message_chars: int
+    max_context_chars: int
+    """Characters of selected or page text with one message."""
