@@ -1,6 +1,6 @@
 [project]
 name = "quickassist-backend"
-version = "0.10.0"
+version = "0.11.0"
 description = "QuickAssist AI backend"
 requires-python = ">=3.12"
 # Exact versions are pinned in requirements.lock and requirements-dev.lock.
@@ -22,12 +22,20 @@ ignore = ["B008", "RUF001", "RUF002", "RUF003", "RUF012", "ASYNC109"]
 "app/ai/prompts/*" = ["E501"]
 # Tables of patterns and of sample texts.
 "app/ai/question_form.py" = ["E501"]
+"app/speech/questions.py" = ["E501"]
+"tests/unit/test_speech.py" = ["E501", "S101"]
 "tests/unit/test_question_form.py" = ["E501", "S101"]
+# A benchmark prints its numbers.
+"tests/live/test_live_speech.py" = ["E501", "S", "T20"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "sherpa_onnx"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

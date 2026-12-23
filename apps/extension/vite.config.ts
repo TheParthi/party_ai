@@ -24,7 +24,7 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     chunkSizeWarningLimit: 700,
     rollupOptions: {
-      input: { panel: path('./panel.html'), popup: path('./popup.html'), background: path('./src/background/index.ts') },
+      input: { panel: path('./panel.html'), popup: path('./popup.html'), microphone: path('./microphone.html'), background: path('./src/background/index.ts') },
       output: { entryFileNames: '[name].js', chunkFileNames: 'assets/[name]-[hash].js', assetFileNames: 'assets/[name]-[hash][extname]' },
     },
   },

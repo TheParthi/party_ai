@@ -21,6 +21,8 @@ export type CapturedImage = { dataUrl: string; width: number; height: number; na
 export type IntentBody =
   | { kind: 'open'; mode: Mode }
   | { kind: 'settings' }
+  /** The page where the user can start listening. It never starts by itself. */
+  | { kind: 'meeting' }
   /** `ASK` attaches the text and waits for a question. The other actions are sent at once. */
   | { kind: 'selection'; action: SelectionAction; selection: SelectedText }
   /** The user is choosing an area. `capture` cancels it: the tab in Chrome, the attempt in Windows. */

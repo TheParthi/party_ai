@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-APP_VERSION = "0.10.0"
+APP_VERSION = "0.11.0"
 # In the container image the application sits at /srv/app, where there is no .env to find.
 _PARENTS = Path(__file__).resolve().parents
 REPOSITORY_ROOT = _PARENTS[4] if len(_PARENTS) > 4 else _PARENTS[-1]
@@ -73,6 +73,14 @@ class Settings(BaseSettings):
     max_request_bytes: int = Field(default=262_144, ge=1024)
     max_image_request_bytes: int = Field(default=40_000_000, ge=1024)
     """For signed-in users, on the endpoints that take images."""
+
+    speech_model_dir: Path = REPOSITORY_ROOT / ".models" / "speech"
+    speech_model: str = ""
+    """Which installed model to use. Empty takes the first one found. Without any, speech is not offered."""
+    speech_threads: int = Field(default=2, ge=1, le=16)
+    """Processor threads for one piece of speech."""
+    speech_max_sessions: int = Field(default=4, ge=1, le=100)
+    """People who can be listened to at the same time in this process."""
 
     provider_connect_timeout_seconds: float = Field(default=5, gt=0, le=60)
     provider_test_timeout_seconds: float = Field(default=15, gt=0, le=120)

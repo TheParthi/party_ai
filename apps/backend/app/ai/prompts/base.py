@@ -70,6 +70,7 @@ _LABELS = {
     SourceKind.PAGE: "main text of a web page",
     SourceKind.PASTED: "text supplied by the user",
     SourceKind.CODE: "source code",
+    SourceKind.TRANSCRIPT: "transcript of a meeting, made by speech recognition",
 }
 _MARKER = re.compile(r"^(\s*)===(?=\s*(end of\s+)?material)", re.MULTILINE | re.IGNORECASE)
 

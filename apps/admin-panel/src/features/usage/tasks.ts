@@ -18,6 +18,7 @@ const OWN_ACTIONS: Partial<Record<TaskType, Record<string, string>>> = {
     DIAGRAM: 'Diagram',
     CHART: 'Chart or table',
     MATH: 'Mathematics',
+    QUESTION: 'Question in a picture',
     CODE: 'Code in a picture',
     ERROR: 'Error in a picture',
     EXTRACT_TEXT: 'Copy the text',
@@ -48,6 +49,7 @@ const ACTIONS: Record<string, string> = {
   EXPLAIN_TECHNICAL: 'Explain technical text',
   EXPLAIN_ERROR: 'Explain an error',
   EXPLAIN_PAGE: 'Explain a page',
+  MEETING: 'Suggestion in a meeting',
   HISTORY_SUMMARY: 'Notes on a long conversation',
 }
 

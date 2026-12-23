@@ -1,4 +1,5 @@
 // A small web site for the extension to work on.
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 
 export const PARAGRAPH = 'The inner function keeps a reference to the variables of the outer function, even after that function has returned.'
@@ -17,12 +18,20 @@ const COLOURS = `<!doctype html><meta charset="utf-8"><title>Colours</title>
 background:linear-gradient(#f00,#f00) 0 0/50% 50%,linear-gradient(#0f0,#0f0) 100% 0/50% 50%,linear-gradient(#00f,#00f) 0 100%/50% 50%,linear-gradient(#000,#000) 100% 100%/50% 50%;background-repeat:no-repeat}</style>
 <div id="box"></div>`
 
-export function startSite(port = 8297) {
+/** A meeting in a tab: one person speaks when the button is pressed. `speech` is a WAV file. */
+const MEETING = `<!doctype html><meta charset="utf-8"><title>Weekly planning</title><h1>Weekly planning</h1>
+<button onclick="document.querySelector('audio').play()">Let them speak</button><audio src="/speech.wav" onplay="window.began=Date.now()"></audio>`
+
+export function startSite(port = 8297, speech) {
   const server = createServer((request, response) => {
+    if (request.url === '/speech.wav' && speech) {
+      response.setHeader('Content-Type', 'audio/wav')
+      return response.end(readFileSync(speech))
+    }
     response.setHeader('Content-Type', 'text/html')
-    response.end(request.url === '/colours' ? COLOURS : ARTICLE)
+    response.end({ '/colours': COLOURS, '/meeting': MEETING }[request.url] ?? ARTICLE)
   })
   return new Promise((resolve) =>
-    server.listen(port, '127.0.0.1', () => resolve({ url: `http://127.0.0.1:${port}/article`, colours: `http://127.0.0.1:${port}/colours`, close: () => server.closeAllConnections() || server.close() })),
+    server.listen(port, '127.0.0.1', () => resolve({ speech, url: `http://127.0.0.1:${port}/article`, colours: `http://127.0.0.1:${port}/colours`, meeting: `http://127.0.0.1:${port}/meeting`, close: () => server.closeAllConnections() || server.close() })),
   )
 }

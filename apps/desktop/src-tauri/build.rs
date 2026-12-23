@@ -32,6 +32,8 @@ const COMMANDS: &[&str] = &[
     "microphones",
     "microphone_test_start",
     "microphone_test_stop",
+    "listen_start",
+    "listen_order",
 ];
 
 fn main() {

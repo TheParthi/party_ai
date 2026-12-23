@@ -5,7 +5,7 @@ import { CANCEL_REGION, type ContentMessage } from '~/shared/messages'
 function startRegion() {
   const send = (message: ContentMessage) => void chrome.runtime.sendMessage(message)
   const end = () => chrome.runtime.onMessage.removeListener(onMessage)
-  const remove = pickArea({
+  const { remove } = pickArea({
     hint: 'Drag over the part you want to ask about. Esc cancels.',
     onCancel: () => {
       end()

@@ -20,6 +20,8 @@ export const manifest = {
   permissions: ['activeTab', 'contextMenus', 'scripting', 'sidePanel', 'storage'],
   // The backend this copy was built for. Another address is asked for when it is saved in Settings.
   host_permissions: [`${backend}/*`],
+  // Asked for when the user first listens to a meeting in a tab.
+  optional_permissions: ['tabCapture'],
   // Never requested at installation. See "Button on selected text" in Settings.
   optional_host_permissions: ['<all_urls>'],
   // Chrome accepts four suggested keys at most. The user gives keys to the others at chrome://extensions/shortcuts.
@@ -43,6 +45,6 @@ export const manifest = {
   },
   content_security_policy: {
     extension_pages:
-      "default-src 'self'; script-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src http: https: data:; frame-src 'none'; base-uri 'none'; form-action 'none'",
+      "default-src 'self'; script-src 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src http: https: ws: wss: data:; frame-src 'none'; base-uri 'none'; form-action 'none'",
   },
 }

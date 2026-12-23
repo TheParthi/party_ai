@@ -1,6 +1,6 @@
 /** The menu behind the toolbar icon. Small on purpose: it has to be there the moment the icon is clicked. */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Code, Crop, Settings, TextSelect, type LucideIcon } from 'lucide-react'
+import { Captions, Code, Crop, Settings, TextSelect, type LucideIcon } from 'lucide-react'
 import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
 import { api } from '@/api/client'
@@ -10,7 +10,7 @@ import type { IntentBody, SelectedText } from '@/shared/intents'
 import { Keys } from '@/shared/keys'
 import { logError } from '@/shared/log'
 import { sendToBackground } from '~/shared/messages'
-import { lastReady, rememberReady, type AssistantConfig } from '@/shared/ready'
+import { lastReady, readyTasks, rememberReady, type AssistantConfig } from '@/shared/ready'
 import { sendIntent } from '~/shared/intents'
 import { useShortcuts } from '~/shared/shortcuts'
 import { activeTab, readSelection } from '~/shared/tabs'
@@ -39,8 +39,9 @@ function useReady(signedIn: boolean) {
     if (!signedIn) return
     api.get<AssistantConfig>('/assistant/config').then(
       (config) => {
-        rememberReady(config.ready)
-        setReady(config.ready)
+        const tasks = readyTasks(config)
+        rememberReady(tasks)
+        setReady(tasks)
       },
       (error) => logError('popup', error),
     )
@@ -99,6 +100,11 @@ export function Popup() {
         <Row icon={Code} keys={keys['open-coding']} disabled={!page} onClick={go({ kind: 'open', mode: 'code' })}>
           Code
         </Row>
+        {ready.includes('MEETING_STT') && (
+          <Row icon={Captions} disabled={!page} onClick={go({ kind: 'meeting' })}>
+            Listen to this meeting
+          </Row>
+        )}
       </div>
       <footer className="flex items-center gap-2 py-1.5 pr-1.5 pl-4">
         <p className="min-w-0 flex-1 truncate text-xs text-muted">{describe(session)}</p>

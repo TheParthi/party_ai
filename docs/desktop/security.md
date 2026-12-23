@@ -11,7 +11,8 @@
 | Clipboard | Read when the user presses Paste, and, if the option is on, for a moment when a shortcut finds no other way to the selected text. What was on it is put back. It is not watched |
 | Selected text of other programs | Read only after a shortcut the user has turned on. Never from password fields. See [selected text](../quick-actions/selection-and-compatibility.md) |
 | Seeing the keyboard | Windows reports only the exact combinations that are switched on. There is no keyboard hook |
-| Microphone | Used while the user runs the test in Speech, with a visible level. The sound is not kept |
+| Microphone | Used while the user runs the test in Speech, with a visible level, or listens to a meeting. The sound is not kept |
+| Listening to a [meeting](../meetings/meeting-assistant.md) | Starts only with a button, after the user has confirmed that the others know. A solid bar at the top, the window's title and the tray say that it is on. Closing the window or signing out ends it. Sound goes to the chosen server only, and never into a file |
 
 ## Limits
 

@@ -1,7 +1,7 @@
 {
   "name": "quickassist-ai",
   "private": true,
-  "version": "0.10.0",
+  "version": "0.11.0",
   "workspaces": [
     "apps/admin-panel",
     "apps/extension",
@@ -19,6 +19,7 @@
     "db:down": "docker compose stop postgres",
     "db:migrate": "node infrastructure/scripts/py.mjs -m alembic upgrade head",
     "admin:create": "node infrastructure/scripts/py.mjs -m app.cli create-admin",
+    "speech:install": "node infrastructure/scripts/py.mjs -m app.cli install-speech",
     "dev:backend": "node infrastructure/scripts/py.mjs -m app.cli serve --reload",
     "start:backend": "node infrastructure/scripts/py.mjs -m app.cli serve",
     "dev:admin": "npm run dev --workspace @quickassist/admin-panel",

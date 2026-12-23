@@ -7,4 +7,6 @@ export type AssistantConfig = Schema<'AssistantConfig'>
 const KEY = 'qa-ready'
 
 export const lastReady = () => (localStorage.getItem(KEY) ?? '').split(',') as TaskType[]
+/** Turning speech into text needs no provider, so the server reports it apart from the others. */
+export const readyTasks = ({ ready, speech }: AssistantConfig): TaskType[] => (speech ? [...ready, 'MEETING_STT'] : ready)
 export const rememberReady = (ready: TaskType[]) => localStorage.setItem(KEY, ready.join(','))

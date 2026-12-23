@@ -1,14 +1,22 @@
 // Browser tests: the built extension in a real Chromium, the real backend, and a scripted model provider.
 //   npm run test:browser              all files
 //   npm run test:browser -- panel     only files whose name contains "panel"
-import { readdirSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { buildExtension, newProfile, openBrowser, removeProfile } from './browser.mjs'
 import { startSite } from './site.mjs'
 import { startStack } from './stack.mjs'
 
 const only = process.argv[2] ?? ''
 const files = readdirSync(new URL('tests/', import.meta.url)).filter((name) => name.includes(only))
-const [stack, site] = await Promise.all([startStack(), startSite()])
+const sounds = mkdtempSync(join(tmpdir(), 'quickassist-speech-'))
+const speech = join(sounds, 'meeting.wav')
+const script = fileURLToPath(new URL('../../../infrastructure/scripts/speak.ps1', import.meta.url))
+const spoken = files.includes('7-meeting.mjs') && process.platform === 'win32' && spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, speech]).status === 0
+const [stack, site] = await Promise.all([startStack(), startSite(undefined, spoken ? speech : undefined)])
 const builds = buildExtension(stack.origin)
 let [passed, failed] = [0, 0]
 
@@ -35,7 +43,11 @@ for (const file of files) {
   try {
     await start()
     await browser.page.goto(site.url)
-    await suite({ test, stack, site, browser, restart: async () => (await browser.close(), start()) })
+    await suite({ test, stack, site, browser, restart: async (between) => {
+      await browser.close()
+      between?.(profile)
+      return start()
+    } })
   } catch (error) {
     if (!error.reported) {
       failed += 1
@@ -48,5 +60,6 @@ for (const file of files) {
 }
 stack.stop()
 site.close()
+rmSync(sounds, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

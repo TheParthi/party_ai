@@ -144,7 +144,7 @@ export default async function ({ test, stack, app: first, restart }) {
     await test('keys that another program has are refused by Windows, and the user is told', async () => {
       await go(page, 'Shortcuts')
       await page.getByRole('switch', { name: 'Use these shortcuts' }).click()
-      assert.equal(await win32('grab', { modifiers: 7, key: 0x7c }), true, 'given back when switched off')
+      await until(() => win32('grab', { modifiers: 7, key: 0x7c }), 'the keys to be given back after switching off')
       await page.getByRole('switch', { name: 'Use these shortcuts' }).click()
       await page.getByText('Another program already uses these keys. Choose others.').waitFor()
       await win32('release')

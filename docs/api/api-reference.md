@@ -51,10 +51,12 @@ body as `csrf_token`. See [the extension's sign-in](../extension/authentication.
 | `POST /answer/auto` | User | Finds out what kind of question it is and answers it in that form: [question kinds](../quick-actions/question-kinds.md#api) |
 | `POST /answer/image` | User | A question about up to 4 pictures, or no question at all: [image processing](../image-intelligence/image-processing.md#api). Up to 40 MB |
 | `POST /answer/code`, `/answer/code/debug`, `/answer/code/review`, `/answer/code/test-cases` | User | Problems and code: [coding](../coding-intelligence/coding-engine.md#api) |
+| `GET /speech/stream` | User | WebSocket: sound in, texts and questions out. [Messages](../meetings/speech-engine.md#protocol) |
+| `POST /answer/meeting` | User | Suggests an answer to a question from a meeting. Uses what was said before and the user's note. Stores no conversation |
 | `POST /conversations/{id}/regenerate` | User | Answers the last question again, as events. The old answer stays if this fails. `kind`, `language` and `response_style` change how it is answered. A question about pictures needs them again in `images` unless they are kept |
 | `GET`, `DELETE /images/{id}` | User | A picture the user has chosen to keep |
 | `DELETE /images` | User | Deletes all of one's own kept pictures |
-| `GET /assistant/config` | User | Which kinds of question work now, and the limits. Names no provider or model |
+| `GET /assistant/config` | User | Which kinds of question work now, whether the server can listen, and the limits. Names no provider or model |
 | `GET /assistant/models` | User | The models behind each kind of question, in the order they are tried, and whether they work now. No keys or addresses |
 | `GET /assistant/usage` | User | Own use and cost in this period, and the limits that apply |
 | `GET`, `POST /conversations` | User | Own conversations, *paged*, with `search` in titles and messages; start an empty one |

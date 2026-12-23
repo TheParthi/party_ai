@@ -17,6 +17,9 @@ export type ContentMessage =
 export type PageMessage = { type: 'renew-session' } | { type: 'start-capture'; tabId: number } | { type: 'cancel-capture'; tabId: number }
 export type Message = ContentMessage | PageMessage
 
+/** The panel keeps a port with this name open while it listens. */
+export const LISTENING_PORT = 'listening'
+
 /** Sent to the area selection inside a tab. */
 export const CANCEL_REGION = 'quickassist:cancel-region'
 

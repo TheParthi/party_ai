@@ -16,6 +16,7 @@ const CSS = `
   .nw, .n, .ne { top: 0 } .sw, .s, .se { top: 100% } .w, .e { top: 50% }
   .nw, .w, .sw { left: 0 } .n, .s { left: 50% } .ne, .e, .se { left: 100% }
   .nw, .se { cursor: nwse-resize } .ne, .sw { cursor: nesw-resize } .n, .s { cursor: ns-resize } .e, .w { cursor: ew-resize }
+  .offered { position: fixed; border: 2px solid #ffbe1a; background: rgb(255 190 26 / .16); pointer-events: none; }
   .bar, .hint { position: fixed; }
   .hint { top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 14px; pointer-events: none; max-width: calc(100vw - 32px); }
   .size { padding: 0 8px; font-variant-numeric: tabular-nums; }
@@ -27,7 +28,10 @@ type Options = {
   onConfirm: (rect: Rect) => void
 }
 
-/** Returns a function that takes the picker away without calling either. */
+/**
+ * `remove` takes the picker away without calling either. `offer` names areas, from front to back, that can be chosen with one click
+ * or, without a mouse, with W.
+ */
 export function pickArea({ hint: words, onCancel, onConfirm }: Options) {
   const { host, root } = createLayer(CSS)
   const cover = document.createElement('div')
@@ -48,18 +52,28 @@ export function pickArea({ hint: words, onCancel, onConfirm }: Options) {
     handle.dataset.handle = name
     area.append(handle)
   }
+  const offered = document.createElement('div')
+  offered.className = 'offered'
+  offered.hidden = true
   const bar = document.createElement('div')
   bar.className = 'bar'
   bar.hidden = true
   const size = document.createElement('span')
   size.className = 'size'
   bar.append(size, button('Cancel', { onClick: cancel }), button('Use this area', { className: 'main', onClick: confirm }))
-  cover.append(area, hint, bar)
+  cover.append(offered, area, hint, bar)
   root.append(cover)
 
   let rect: Rect = { x: 0, y: 0, width: 0, height: 0 }
   let drag: Drag | null = null
   let done = false
+  let offers: Rect[] = []
+  let turn = -1
+  const offerAt = (x: number, y: number) => offers.find((one) => x >= one.x && y >= one.y && x < one.x + one.width && y < one.y + one.height)
+  function show(offer: Rect | undefined) {
+    offered.hidden = !offer
+    if (offer) offered.style.cssText = `left:${offer.x}px;top:${offer.y}px;width:${offer.width}px;height:${offer.height}px`
+  }
 
   function draw() {
     const chosen = rect.width >= MIN_SIZE && rect.height >= MIN_SIZE
@@ -97,10 +111,11 @@ export function pickArea({ hint: words, onCancel, onConfirm }: Options) {
     drag = { kind, startX: event.clientX, startY: event.clientY, from: { ...rect } }
     if (kind === 'draw') rect = { x: event.clientX, y: event.clientY, width: 0, height: 0 }
     cover.setPointerCapture(event.pointerId)
+    show(undefined)
     draw()
   })
   cover.addEventListener('pointermove', (event) => {
-    if (!drag) return
+    if (!drag) return show(area.hidden ? offerAt(event.clientX, event.clientY) : undefined)
     const { kind, from, startX, startY } = drag
     const dx = event.clientX - startX
     const dy = event.clientY - startY
@@ -120,7 +135,10 @@ export function pickArea({ hint: words, onCancel, onConfirm }: Options) {
     draw()
   })
   for (const type of ['pointerup', 'pointercancel'] as const) {
-    cover.addEventListener(type, () => {
+    cover.addEventListener(type, (event) => {
+      // A click without a drag means the window under it.
+      const offer = type === 'pointerup' && drag?.kind === 'draw' && area.hidden && offerAt(event.clientX, event.clientY)
+      if (offer) rect = { ...offer }
       drag = null
       draw()
     })
@@ -130,7 +148,12 @@ export function pickArea({ hint: words, onCancel, onConfirm }: Options) {
     const chosen = !area.hidden
     if (event.key === 'Escape') cancel()
     else if (event.key === 'Enter' && chosen && root.activeElement?.tagName !== 'BUTTON') confirm()
-    else if (event.key.startsWith('Arrow')) {
+    else if (event.key.toLowerCase() === 'w' && offers.length) {
+      turn = (turn + 1) % offers.length
+      rect = { ...offers[turn]! }
+      show(undefined)
+      draw()
+    } else if (event.key.startsWith('Arrow')) {
       // Without a mouse: arrows move the area, Shift with an arrow changes its size.
       if (!chosen) rect = { x: window.innerWidth / 4, y: window.innerHeight / 4, width: window.innerWidth / 2, height: window.innerHeight / 2 }
       const step = 10
@@ -176,5 +199,5 @@ export function pickArea({ hint: words, onCancel, onConfirm }: Options) {
   host.popover = 'manual'
   host.showPopover()
   cover.focus({ preventScroll: true })
-  return finish
+  return { remove: finish, offer: (areas: Rect[]) => void (offers = areas) }
 }

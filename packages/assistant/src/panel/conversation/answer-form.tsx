@@ -57,7 +57,7 @@ export function AnswerForm({ question, idle }: { question: ChatMessage; idle: bo
   )
 }
 
-function Choice({ name, shown, idle, children }: { name: string; shown: string; idle: boolean; children: ReactNode }) {
+export function Choice({ name, shown, idle, children }: { name: string; shown: string; idle: boolean; children: ReactNode }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

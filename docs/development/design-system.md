@@ -120,6 +120,20 @@ sheet   |highlighted text          x|
   written or a question is waiting to be sent.
 - **A new mode** is one entry in `panel/modes/registry.ts` and one file that renders `<Composer>`.
 
+## Meeting view
+
+- **Concept:** still notes in the margin. The transcript is the page; a question waits there under the highlighter, and the
+  suggestion is the note beside or above it. In that note the question is large until there is a suggestion; then the words to say are.
+- **The question stays where it is** while the talk runs on, beside it in a wide window and below it in the panel. A new question
+  never pushes away the one on screen. It announces itself with a marigold button, "New question".
+- **The one bold thing:** a solid bar (black in light, white in dark) above every view for as long as QuickAssist listens, with the time, Pause and Stop. It uses
+  the ink colour, which nothing else fills, so it cannot be taken for part of a page. While paused it is pale and has no running time.
+- **Before the start** the form asks one question in large type, "Do the others know?". It is asked every time.
+- **Speakers** are "You" and "Others", only when there are two sources. A name is shown when the speaker changes, not on every line.
+- **Unfinished words are muted**, and become ink when they are final. Nothing moves or fades.
+- **Considered and rejected:** chat bubbles for speakers, a waveform (it says nothing the timer does not), a floating window over
+  the meeting (it would cover faces, and look like something that hides).
+
 ## References studied
 
 Vercel spend management and Google Cloud spend caps (say plainly what stops at the limit, admit estimates),

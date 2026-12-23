@@ -1,0 +1,89 @@
+# Speech engine
+
+Speech becomes text on the QuickAssist server, with NVIDIA Parakeet through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). It is a part of the
+existing backend (`app/speech`). It writes text only; answers come from the usual AI orchestration.
+
+```mermaid
+flowchart LR
+  tab[Tab or computer] --> client[Client: 16 kHz, pieces of 0.1 s]
+  mic[Microphone] --> client
+  client -->|WebSocket| vad[Voice detection<br/>Silero]
+  vad -->|speech only| asr[Parakeet]
+  asr --> partial[Partial text]
+  asr --> final[Final text]
+  final --> rules[Question rules]
+  rules -->|only on request| ai[AI orchestration]
+```
+
+## Models
+
+```sh
+npm run speech:install                                  # English, 104 MB
+npm run speech:install -- --model parakeet-600m-v3      # 25 languages, 488 MB
+```
+
+Downloads are checked against fixed SHA-256 values and refused if they differ. Files go to `.models/speech` or `SPEECH_MODEL_DIR`, never into Git.
+
+| | Parakeet TDT-CTC 110M | Parakeet TDT 0.6B v3 |
+|---|---|---|
+| Languages | English | 25 European languages, recognized by the model itself |
+| Download | 104 MB | 488 MB |
+| Memory | 371 MB for the whole backend with two sources, measured in the container | At least 2 GB, by the published requirement |
+| Licence | CC BY 4.0: commercial use allowed, NVIDIA must be named | The same |
+| State here | **Tested, the default** | **Can be installed, not tested**, because the development computer has too little free memory |
+
+The language is chosen by installing a model and with `SPEECH_MODEL`. Indian languages are in neither.
+Voice detection is Silero VAD (MIT), and sherpa-onnx is Apache 2.0.
+
+## What was found out about Parakeet
+
+| Question | Finding |
+|---|---|
+| Streaming | These two models take finished recordings only. Live text is made here: the sentence being spoken is recognized again and again until it ends |
+| Real streaming models | NVIDIA has some of 460 to 500 MB in this format. They need several times the memory of the small one. Not used |
+| Processor | Enough. See the measurements |
+| Graphics card | sherpa-onnx has builds for CUDA. No gain was found documented for these compressed (int8) models, and it was not tested |
+| Packaging | A Python package on the server. Clients contain no model, so the installer stays small |
+
+## Behaviour
+
+- **Silence** of 0.6 seconds ends a sentence; one that goes on is cut after 15 seconds.
+- **Noise** without speech gives no text. The browser also reduces noise and echo of the microphone.
+- **Buffering:** up to 20 seconds of sound may wait on the server. Beyond that the oldest is dropped and the user is told how much is missing.
+  When it falls behind, partial texts are left out first.
+- **Lost connection:** the client keeps recent sound, connects again and goes on. The text on screen stays.
+- **One session for each user;** a new one ends the old one. `SPEECH_MAX_SESSIONS` limits all of them.
+- **The session is checked every 30 seconds.** Signing out or being deactivated ends listening.
+
+## Measurements
+
+One development laptop (Ryzen 7 5800HS, two threads, 110M model) and the Windows voice, on 23 December 2026. People, accents and
+rooms will be harder than this voice. Run it yourself: `pytest -m live tests/live/test_live_speech.py -s` in `apps/backend`.
+
+| From | To | Time |
+|---|---|---|
+| Sound in the browser's tab | On the server | About 0.1 to 0.2 s, the difference between runs with and without the browser |
+| Somebody begins to speak | First words on screen | 0.53 to 0.61 s |
+| The sentence ends | Final text | 0.72 to 0.81 s, of which 0.6 s is waiting for silence |
+| | Recognizing alone | 42 to 151 ms for a sentence |
+| Final text | Question found | Below 1 ms |
+| Request for a suggestion | First words of it | **Not measured with a real provider.** With a scripted one that answers at once, about 0.1 s |
+| The question ends | First useful answer | About 1 s and the provider's time, when suggestions are made at once |
+
+| Noise below the voice | Wrong words |
+|---|---|
+| 20 dB, 10 dB | 0% |
+| 5 dB | 4% |
+
+## Protocol
+
+`GET /api/v1/speech/stream` as a WebSocket. The API reference of the running backend lists every field.
+
+1. The client sends `{"token": "…", "sources": ["MICROPHONE", "MEETING"]}` within ten seconds. The token is not in the address, because addresses are logged.
+2. The server sends `ready`, or `problem` with a reason and closes.
+3. The client sends sound as binary messages: one byte with the position of its source, then 16-bit samples, one channel, 16,000 a second, at most
+   64,000 bytes. `{"command": "pause"}`, `resume` or `stop` control it.
+4. The server sends `partial` and `final` texts with times, `question`, `behind` when sound was dropped, and `problem` before it closes.
+
+`POST /api/v1/answer/meeting` suggests an answer. It uses the route for text, or the one for code when the question is about
+programming and such a model is ready. Budgets, limits and usage records are the same as for every other question.

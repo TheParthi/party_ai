@@ -311,7 +311,7 @@ describe('around the conversation', () => {
     const user = await renderPanel(server)
     await field()
     await user.click(screen.getByRole('button', { name: 'Menu' }))
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Conversations', 'Models', 'Usage', 'Settings', 'Sign out'])
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Conversations', 'Meeting', 'Models', 'Usage', 'Settings', 'Sign out'])
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     await user.type(await field(), 'Draft{Escape}')

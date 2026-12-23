@@ -1,6 +1,6 @@
 [package]
 name = "quickassist-desktop"
-version = "0.10.0"
+version = "0.11.0"
 description = "QuickAssist AI for Windows"
 edition = "2024"
 rust-version = "1.90"
@@ -24,6 +24,7 @@ serde_json = "1"
 tokio = { version = "1", features = ["sync", "time", "macros", "rt"] }
 reqwest = { version = "0.12", default-features = false, features = ["native-tls", "stream", "json"] }
 futures-util = "0.3"
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect", "native-tls"] }
 url = "2"
 png = "0.18"
 cpal = "0.18"

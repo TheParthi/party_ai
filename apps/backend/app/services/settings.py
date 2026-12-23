@@ -59,6 +59,12 @@ class RuntimeSettings(BaseModel):
     coding_instruction: str = Field(default="", max_length=4_000)
     """Added to every coding template, for example a style guide."""
 
+    # Speech
+    speech_enabled: bool = True
+    """Whether people may use the speech model, once one is installed."""
+    speech_max_minutes: int = Field(default=180, ge=5, le=720)
+    """How long one person can be listened to without starting again."""
+
     # Calling providers
     request_timeout_seconds: int = Field(default=60, ge=1, le=300)
     max_retries: int = Field(default=2, ge=0, le=5)

@@ -1,6 +1,6 @@
 import { QueryClient, useQuery } from '@tanstack/react-query'
 import { api, ApiError } from '@/api/client'
-import { rememberReady, type AssistantConfig } from '@/shared/ready'
+import { readyTasks, rememberReady, type AssistantConfig } from '@/shared/ready'
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,7 +35,7 @@ export const useConfig = () =>
     queryKey: CONFIG,
     queryFn: async () => {
       const config = await api.get<AssistantConfig>('/assistant/config')
-      rememberReady(config.ready)
+      rememberReady(readyTasks(config))
       return config
     },
   })

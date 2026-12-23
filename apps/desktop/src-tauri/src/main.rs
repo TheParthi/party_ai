@@ -7,6 +7,7 @@ mod audio;
 mod capture;
 mod clipboard;
 mod keys;
+mod listening;
 mod panel;
 mod selection;
 mod session;
@@ -125,6 +126,8 @@ fn main() {
             audio::microphones,
             audio::microphone_test_start,
             audio::microphone_test_stop,
+            listening::listen_start,
+            listening::listen_order,
         ])
         .setup(move |app| {
             let store = Store::open(app.path().app_config_dir()?.join("settings.json"));
@@ -133,6 +136,7 @@ fn main() {
             app.manage(store);
             app.manage(capture::Capture::default());
             app.manage(audio::MicrophoneTest::default());
+            app.manage(listening::Listening::default());
             app.manage(panel::Panel::default());
             app.manage(shortcuts::Shortcuts::start(app.handle()));
             windows::create_tray(app.handle())?;

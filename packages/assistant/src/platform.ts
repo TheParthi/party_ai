@@ -21,6 +21,29 @@ export type PageText = {
 
 export type ExtraView = 'shortcuts' | 'speech'
 
+export type SoundSource = Schema<'SoundSource'>
+type SpeechEvents = Schema<'SpeechEvents'>
+/** What the server hears. `interrupted`: the connection broke, and `ready` follows when it is back. */
+export type SpeechEvent = SpeechEvents['ready' | 'text' | 'question' | 'behind'] | { type: 'interrupted' }
+export type Listening = { pause: () => void; resume: () => void; stop: () => void }
+export type ListeningHandlers = {
+  onEvent: (event: SpeechEvent) => void
+  /** Called once, and nothing follows it. Null when it ended because the user stopped. */
+  onEnd: (problem: string | null) => void
+}
+/** Where the meeting is, as far as the program can see. */
+export type MeetingPlace = { name: string; title: string; hint: string | null }
+
+export type Listener = {
+  /** Read again whenever the page about meetings is opened. */
+  look: () => Promise<MeetingPlace>
+  choices: { label: string; description: string; sources: SoundSource[] }[]
+  /** Called while a click is handled, because a browser asks for permission only then. Rejects with an error to show. */
+  start: (sources: SoundSource[], handlers: ListeningHandlers) => Promise<Listening>
+  /** What stops listening besides the button. */
+  endsWith: string
+}
+
 export type Platform = {
   kind: 'extension' | 'desktop'
   defaultBackend: string
@@ -46,6 +69,8 @@ export type Platform = {
   textSource: { label: string; kind: 'SELECTION' | 'PASTED'; read: () => Promise<SelectedText> }
   readPage?: (limit: number) => Promise<PageText>
   capture: { start: () => Promise<void>; cancel: (id: number) => void }
+  /** Hears a meeting. Missing where that is not possible. */
+  listener?: Listener
   /** What the user asked for outside the assistant's own window. Returns a function that stops listening. */
   receiveIntents: (handle: (intent: Intent) => void) => () => void
   close: () => void

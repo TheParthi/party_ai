@@ -242,6 +242,8 @@ export const settings = (changes: Partial<Schema<'RuntimeSettings'>> = {}): Sche
   coding_languages: ['Java', 'Python'],
   coding_max_output_tokens: 4096,
   coding_instruction: '',
+  speech_enabled: true,
+  speech_max_minutes: 180,
   max_output_tokens: 1024,
   max_request_cost: '10.00',
   request_timeout_seconds: 60,

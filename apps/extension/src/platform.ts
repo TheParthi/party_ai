@@ -8,6 +8,8 @@ import { WaysIn } from './settings/ways-in'
 import { receiveIntents } from './shared/intents'
 import { sendToBackground } from './shared/messages'
 import { DEFAULT_BACKEND, getAuth, getLocal, setAuth, setLocal } from './shared/storage'
+import { listen } from './meeting/listen'
+import { placeOf } from './meeting/places'
 import { activeTab, readPage, readSelection } from './shared/tabs'
 
 export const platform: Platform = {
@@ -37,6 +39,16 @@ export const platform: Platform = {
   capture: {
     start: async () => void (await sendToBackground({ type: 'start-capture', tabId: (await activeTab()).id! })),
     cancel: (tabId) => void sendToBackground({ type: 'cancel-capture', tabId }),
+  },
+  listener: {
+    look: async () => placeOf(await activeTab()),
+    choices: [
+      { label: 'The meeting and my microphone', description: 'What the others say, from this tab, and what you say', sources: ['MICROPHONE', 'MEETING'] },
+      { label: 'Only the meeting', description: 'The sound of this tab', sources: ['MEETING'] },
+      { label: 'Only my microphone', description: 'For a talk in the room. It cannot tell who speaks', sources: ['MICROPHONE'] },
+    ],
+    start: listen,
+    endsWith: 'Closing this panel or the tab ends it too.',
   },
   receiveIntents: (handle) => {
     let stop: () => void = () => undefined

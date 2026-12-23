@@ -122,6 +122,21 @@ impl Session {
         tokens.live.as_ref().map(|live| Auth { access_token: live.label.clone(), user: live.user.clone() })
     }
 
+    /// The access token itself, for connections that this program makes. It must not reach a window.
+    pub fn access(&self) -> Option<String> {
+        self.tokens.lock().unwrap().live.as_ref().map(|live| live.access.clone())
+    }
+
+    /// A new access token in place of the current one. Tells the windows, as they keep its label.
+    pub async fn renew_access(&self, app: &AppHandle) -> Option<String> {
+        let failed = self.auth().map(|auth| auth.access_token);
+        let reply = self.renew(failed.as_deref()).await;
+        if reply.ok || !self.can_renew() {
+            announce(app, self, !reply.ok);
+        }
+        self.access().filter(|_| reply.ok)
+    }
+
     fn can_renew(&self) -> bool {
         self.tokens.lock().unwrap().saved.is_some()
     }

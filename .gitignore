@@ -23,6 +23,7 @@ dist-*/
 *.tsbuildinfo
 coverage/
 # local
+.models/
 .local/
 *.log
 .DS_Store

@@ -44,6 +44,15 @@ question only. Escape at any time takes nothing.
 
 An area layer appears only when it can react to Escape.
 
+Instead of drawing, the user can click a window. Rust tells the layers only where windows are, not what they are called or contain. A window
+across two monitors is cut at the edge of the one it was clicked on. What covers the window is in the picture too.
+
+## Listening
+
+`listening.rs` records the microphone and what the computer plays (WASAPI loopback), turns both into 16 kHz, and sends them over a WebSocket
+that Rust opens itself, so the token does not reach the page. It connects again after a break, up to eight times, with a new
+token when needed. Sound older than 20 seconds is dropped. See [the speech engine](../meetings/speech-engine.md).
+
 ## Shortcuts and the quick panel
 
 `shortcuts.rs` has a thread of its own that registers the keys with Windows. `selection.rs` reads the selected text, and `panel.rs` shows the

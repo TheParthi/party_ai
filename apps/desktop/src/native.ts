@@ -2,7 +2,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core'
 import { emit, listen } from '@tauri-apps/api/event'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
-import type { Auth, Reply } from '@/platform'
+import type { Auth, Reply, SoundSource, SpeechEvent } from '@/platform'
 import type { Intent, IntentBody } from '@/shared/intents'
 
 export type Settings = {
@@ -70,8 +70,8 @@ export const native = {
 
   startCapture: () => invoke<number>('capture_start'),
   cancelCapture: (id: number | null) => invoke<void>('capture_cancel', { id }),
-  /** The layer appears once it can react to the user. */
-  showLayer: () => invoke<void>('capture_ready'),
+  /** The layer appears once it can react to the user. Gives the windows under it, as shares of it, from front to back. */
+  showLayer: () => invoke<Drawn[]>('capture_ready'),
   takeCapture: (drawn: Drawn) => invoke<void>('capture_take', { drawn }),
   picture: (id: number) => invoke<ArrayBuffer>('capture_picture', { id }),
 
@@ -97,6 +97,14 @@ export const native = {
     return invoke<void>('microphone_test_start', { id, levels })
   },
   stopMicrophoneTest: () => invoke<void>('microphone_test_stop'),
+
+  /** Resolves when the microphone and the speaker are open. */
+  startListening: (sources: SoundSource[], onEvent: (event: SpeechEvent | { type: 'ended'; problem: string | null }) => void) => {
+    const events = new Channel<SpeechEvent | { type: 'ended'; problem: string | null }>()
+    events.onmessage = onEvent
+    return invoke<void>('listen_start', { sources, events })
+  },
+  orderListening: (order: 'pause' | 'resume' | 'stop') => invoke<void>('listen_order', { order }),
 }
 
 export const windowLabel = () => getCurrentWebviewWindow().label

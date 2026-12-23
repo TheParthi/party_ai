@@ -21,6 +21,8 @@ Chrome shows no warning about reading your websites at installation, because the
 |---|---|
 | One site, or all sites | You turn on the button beside selected text under Settings. That button has to be there before you click anything, so `activeTab` is not enough. Without this, the right-click menu, the shortcut and the toolbar icon still work with selected text |
 | Another server's address | You change the server under Settings |
+| `tabCapture` | You start listening to a [meeting](../meetings/meeting-assistant.md) in a tab. Chrome's text for it is broad ("Read and change all your data on all websites"), because sound can come from any site. QuickAssist uses it for the sound of the tab where you pressed the icon, and only while the bar "Listening" is shown |
+| Microphone | You choose to have your own voice in the transcript. Chrome asks in a tab of its own, because it cannot ask in a side panel |
 
 Chrome asks each time, and you can take it back under Settings or in `chrome://extensions`.
 

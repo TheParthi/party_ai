@@ -2,7 +2,7 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Schema } from '@quickassist/shared-types'
-import { CircleAlert, CircleCheck, CircleDashed, Cpu, Gauge, History, MessageCircleQuestion, Settings, SquarePen, type LucideIcon } from 'lucide-react'
+import { Captions, CircleAlert, CircleCheck, CircleDashed, Cpu, Gauge, History, MessageCircleQuestion, Settings, SquarePen, type LucideIcon } from 'lucide-react'
 import { platform } from '@platform'
 import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
@@ -10,6 +10,7 @@ import { api } from '@/api/client'
 import { useCurrentUser } from '@/api/session'
 import { useChat } from '@/panel/chat'
 import { isBlank, WideFrame } from '@/panel/header'
+import { ListeningBar } from '@/panel/listening-bar'
 import { CONVERSATIONS } from '@/panel/query'
 import { CurrentView, useShell } from '@/panel/shell'
 import { openConversation, showChat, startNew, update, useWorkspace, type View } from '@/panel/workspace'
@@ -36,6 +37,7 @@ export function Frame() {
         {wide && <Places />}
         <div className="flex min-w-0 flex-1 flex-col">
           <Offline />
+          <ListeningBar />
           <CurrentView />
         </div>
       </div>
@@ -46,6 +48,7 @@ export function Frame() {
 const PLACES: { view: View; label: string; icon: LucideIcon }[] = [
   { view: 'chat', label: 'Assistant', icon: MessageCircleQuestion },
   { view: 'conversations', label: 'Conversations', icon: History },
+  { view: 'meeting', label: 'Meeting', icon: Captions },
   ...platform.views.map(({ id, label, icon }) => ({ view: id, label, icon })),
   { view: 'models', label: 'Models', icon: Cpu },
   { view: 'usage', label: 'Usage', icon: Gauge },

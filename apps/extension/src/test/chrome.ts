@@ -61,6 +61,7 @@ export function installChrome() {
       getManifest: () => ({ version: '0.0.0', host_permissions: ['http://localhost:8200/*'] }),
       onMessage: event<[unknown, chrome.runtime.MessageSender, (reply: unknown) => void]>(),
       onInstalled: event<[unknown]>(),
+      onConnect: event<[unknown]>(),
       sendMessage: vi.fn(async (message: { type: string }): Promise<unknown> => {
         // The service worker is not running in these tests, so its part happens here.
         if (message.type === 'renew-session') return (await import('~/api/tokens')).renewSession()
@@ -100,6 +101,7 @@ export function installChrome() {
       getAll: vi.fn(() => Promise.resolve([{ name: 'open-assistant', shortcut: 'Alt+Space', description: 'Open the assistant' }])),
     },
     contextMenus: { onClicked: event<[unknown, chrome.tabs.Tab | undefined]>(), create: vi.fn(), removeAll: vi.fn(() => Promise.resolve()) },
+    action: { setBadgeText: vi.fn(), setTitle: vi.fn(), setBadgeBackgroundColor: vi.fn(), setBadgeTextColor: vi.fn() },
     sidePanel: { open: vi.fn(() => Promise.resolve()) },
   }
   vi.stubGlobal('chrome', mock)

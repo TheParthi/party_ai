@@ -30,6 +30,8 @@
     "allow-microphones",
     "allow-microphone-test-start",
     "allow-microphone-test-stop",
+    "allow-listen-start",
+    "allow-listen-order",
     "allow-shortcuts-get",
     "allow-shortcuts-turn",
     "allow-shortcuts-check",

@@ -44,6 +44,18 @@ Every error response has a `request_id`. Search the backend log for it to find t
 | `ai_needs_attention` | The provider refused the key or the model, or its quota is used up. The usage record shows which. A model can be in the provider's list and still be closed to your account: choose another one |
 | `ai_busy`, `ai_unavailable`, `ai_timeout` | The usage record lists every attempt with its category |
 
+## Meetings
+
+| Symptom | Cause and fix |
+|---|---|
+| "Your server cannot listen yet" | Run `npm run speech:install` and restart the backend. Check that Meetings is on under System Configuration |
+| Chrome has not given access to this tab | Press the QuickAssist icon while the meeting's tab is open, then "Listen to this meeting" |
+| No text appears although somebody speaks | The meeting must play sound: check that the tab or the speaker is not muted. In the Windows application, choose the output device before starting; after changing it, start again |
+| My own voice is missing | Choose the option with the microphone. Chrome asks for it in a separate tab |
+| The others appear as "You" too | Your microphone hears your speaker. Use headphones |
+| "Your server could not keep up" | Too little processor time. Raise `SPEECH_THREADS`, use the small model, or let fewer people listen at once |
+| Behind a proxy it never connects | The proxy must pass WebSockets on. [nginx.conf](../../infrastructure/docker/nginx.conf) shows how |
+
 ## Tests
 
 | Symptom | Cause and fix |

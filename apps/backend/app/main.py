@@ -28,6 +28,8 @@ from app.core.security import read_access_token
 from app.db.session import SessionFactory, create_engine, create_session_factory, database_is_available
 from app.services import images
 from app.services.providers import ProviderService
+from app.speech.engine import SpeechEngine
+from app.speech.sessions import SpeechService
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +88,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cleaning = asyncio.create_task(remove_expired_images(app.state.sessions))
         yield
         cleaning.cancel()
+        app.state.speech.stop()
         await app.state.orchestrator.stop_background_work()
         await wait_for_unfinished_work()
         await app.state.http.aclose()
@@ -117,6 +120,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.orchestrator = Orchestrator(app.state.sessions, app.state.providers)
+
+    app.state.speech = SpeechService(SpeechEngine(settings), settings.speech_max_sessions)
 
     register_error_handlers(app)
     app.include_router(system.root_router)

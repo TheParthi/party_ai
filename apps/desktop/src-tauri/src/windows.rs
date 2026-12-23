@@ -9,7 +9,7 @@ use tauri::{AppHandle, Emitter, Manager, State, Url, WebviewUrl, WebviewWindow, 
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use crate::settings::Store;
-use crate::{panel, shortcuts};
+use crate::{listening, panel, shortcuts};
 
 pub const MAIN: &str = "main";
 /// Whether a window is open is not remembered: that is what `start_minimized` is for.
@@ -99,6 +99,8 @@ pub fn report(app: &AppHandle, message: &str) {
 }
 
 fn hide_main(app: &AppHandle) {
+    // Nobody could see any more that it listens.
+    app.state::<listening::Listening>().end(app);
     if let Some(window) = app.get_webview_window(MAIN) {
         remember_places(app);
         hide(&window);
@@ -162,6 +164,16 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
     Ok(())
+}
+
+/// While it listens, the taskbar and the icon beside the clock say so.
+pub fn show_listening(app: &AppHandle, on: bool) {
+    if let Some(window) = app.get_webview_window(MAIN) {
+        let _ = window.set_title(if on { "Listening - QuickAssist AI" } else { "QuickAssist AI" });
+    }
+    if let Some(tray) = app.tray_by_id("tray") {
+        let _ = tray.set_tooltip(Some(if on { "QuickAssist AI is listening" } else { "QuickAssist AI" }));
+    }
 }
 
 /// The answer to "What should the close button do?", which is then remembered.

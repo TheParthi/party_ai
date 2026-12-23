@@ -11,6 +11,17 @@ _SEEING = (
 
 IMAGE_TEMPLATES: dict[str, Template] = {
     ImageAction.ASK: Template("image.ask", 1, "", f"Answer the user's question about the image. {_SEEING}"),
+    ImageAction.QUESTION: Template(
+        "image.question",
+        1,
+        "Answer the question in this image.",
+        "Find the question or exercise in the image and answer it. First repeat it in one line, so that the user can check the "
+        "reading. Then answer in the form it asks for. Multiple choice, true or false, or one mark: only the answer and one sentence "
+        "why. Two marks: two or three sentences. Five marks: about five explained points and an example. Ten marks: a "
+        "complete answer under headings. Mathematics: every step and the result in bold. A programming problem: the approach, a "
+        "complete program, its complexity and edge cases. A question about a diagram, chart or table: use what it shows. If there are several "
+        f"questions, answer each under its number. If there is none, say so and explain the image briefly. {_SEEING}",
+    ),
     ImageAction.DESCRIBE: Template(
         "image.describe",
         1,

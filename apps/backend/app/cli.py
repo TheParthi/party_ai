@@ -86,6 +86,30 @@ def rewrap_credentials(_: argparse.Namespace) -> None:
     print(f"Credentials now protected by the current key: {asyncio.run(run())}.")
 
 
+def install_speech(args: argparse.Namespace) -> None:
+    """Download a speech model. Needs no database."""
+    from app.speech.models import MODELS, InstallError, install, is_installed
+
+    folder, model = get_settings().speech_model_dir, MODELS[args.model]
+    if is_installed(folder, model):
+        print(f"{model.name} is already installed.")
+        return
+    print(f"{model.name} ({model.licence}), {model.size / 1e6:.0f} MB, to {folder}")
+    shown = 0
+
+    def report(received: int) -> None:
+        nonlocal shown
+        if (percent := received * 100 // model.size) >= shown + 10:
+            shown = percent
+            print(f"  {percent}%", flush=True)
+
+    try:
+        install(folder, model, report)
+    except InstallError as exc:
+        sys.exit(str(exc))
+    print("Installed. Restart the backend to use it.")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(required=True)
@@ -105,6 +129,12 @@ def build_parser() -> argparse.ArgumentParser:
         "rewrap-credentials", help="move stored credentials to the current encryption key"
     )
     command.set_defaults(run=rewrap_credentials)
+
+    command = commands.add_parser("install-speech", help="download a speech recognition model")
+    command.add_argument(
+        "--model", choices=["parakeet-110m-en", "parakeet-600m-v3"], default="parakeet-110m-en"
+    )
+    command.set_defaults(run=install_speech)
 
     command = commands.add_parser("openapi", help="write the OpenAPI schema to a file")
     command.add_argument("output")

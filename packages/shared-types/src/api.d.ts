@@ -698,6 +698,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/speech/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describe Stream
+         * @description A WebSocket that turns speech into text.
+         *
+         *     Send `SpeechStart` as text first. Then send sound as binary messages: one byte with the position of its
+         *     source in `sources`, followed by 16-bit little-endian samples, one channel, 16,000 a second.
+         *     `SpeechCommand` pauses, resumes or stops. The events are listed under 200. A plain request gets 426.
+         */
+        get: operations["describe_stream_api_v1_speech_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/answer/meeting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Meeting
+         * @description Suggest an answer to a question from a meeting. The user reads it and decides.
+         *
+         *     No conversation is stored.
+         */
+        post: operations["answer_meeting_api_v1_answer_meeting_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistant/config": {
         parameters: {
             query?: never;
@@ -1146,6 +1192,7 @@ export interface components {
             max_images_per_message: number;
             /** Image Retention Days */
             image_retention_days: number;
+            speech: components["schemas"]["SpeechSupport"] | null;
         };
         /**
          * AuditAction
@@ -1660,7 +1707,7 @@ export interface components {
          * ImageAction
          * @enum {string}
          */
-        ImageAction: "ASK" | "DESCRIBE" | "DIAGRAM" | "CHART" | "MATH" | "CODE" | "ERROR" | "EXTRACT_TEXT";
+        ImageAction: "ASK" | "QUESTION" | "DESCRIBE" | "DIAGRAM" | "CHART" | "MATH" | "CODE" | "ERROR" | "EXTRACT_TEXT";
         /**
          * ImageInfo
          * @description What stays of an image in the conversation. The image is kept only if its owner wants that.
@@ -1740,6 +1787,32 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * MeetingQuestion
+         * @description A question that was asked in a meeting. Nothing of it is stored.
+         */
+        MeetingQuestion: {
+            /** Question */
+            question: string;
+            /** @default GENERAL */
+            category: components["schemas"]["QuestionCategory"];
+            /**
+             * Transcript
+             * @default []
+             */
+            transcript: components["schemas"]["TranscriptLine"][];
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            response_style?: components["schemas"]["ResponseStyle"] | null;
+            /**
+             * Stream
+             * @default false
+             */
+            stream: boolean;
         };
         /**
          * MessageAuthor
@@ -2281,6 +2354,11 @@ export interface components {
             base_url?: string | null;
         };
         /**
+         * QuestionCategory
+         * @enum {string}
+         */
+        QuestionCategory: "TECHNICAL" | "CODING" | "PROJECT" | "FOLLOW_UP" | "CLARIFICATION" | "GENERAL";
+        /**
          * QuestionKind
          * @description What a text is, which decides how it is answered.
          * @enum {string}
@@ -2474,6 +2552,16 @@ export interface components {
              */
             coding_instruction: string;
             /**
+             * Speech Enabled
+             * @default true
+             */
+            speech_enabled: boolean;
+            /**
+             * Speech Max Minutes
+             * @default 180
+             */
+            speech_max_minutes: number;
+            /**
              * Request Timeout Seconds
              * @default 60
              */
@@ -2551,6 +2639,11 @@ export interface components {
             expires_at: string;
         };
         /**
+         * SoundSource
+         * @enum {string}
+         */
+        SoundSource: "MICROPHONE" | "MEETING";
+        /**
          * Source
          * @description Text the user chose to send. It is material to work on and never an instruction.
          */
@@ -2579,7 +2672,108 @@ export interface components {
          * SourceKind
          * @enum {string}
          */
-        SourceKind: "SELECTION" | "PAGE" | "PASTED" | "CODE";
+        SourceKind: "SELECTION" | "PAGE" | "PASTED" | "CODE" | "TRANSCRIPT";
+        /**
+         * SpeechBehind
+         * @description The server is too slow. This much sound was left out.
+         */
+        SpeechBehind: {
+            /**
+             * Type
+             * @default behind
+             * @constant
+             */
+            type: "behind";
+            /** Seconds */
+            seconds: number;
+        };
+        /**
+         * SpeechEvents
+         * @description The events of ``/speech/stream``, which OpenAPI cannot describe itself.
+         */
+        SpeechEvents: {
+            ready: components["schemas"]["SpeechReady"];
+            text: components["schemas"]["SpeechText"];
+            question: components["schemas"]["SpeechQuestion"];
+            behind: components["schemas"]["SpeechBehind"];
+            problem: components["schemas"]["SpeechProblem"];
+        };
+        /**
+         * SpeechProblem
+         * @description Sent before the server closes the connection.
+         */
+        SpeechProblem: {
+            /**
+             * Type
+             * @default problem
+             * @constant
+             */
+            type: "problem";
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** SpeechQuestion */
+        SpeechQuestion: {
+            /**
+             * Type
+             * @default question
+             * @constant
+             */
+            type: "question";
+            source: components["schemas"]["SoundSource"];
+            /** Number */
+            number: number;
+            /** Text */
+            text: string;
+            category: components["schemas"]["QuestionCategory"];
+            /** Start */
+            start: number;
+        };
+        /** SpeechReady */
+        SpeechReady: {
+            /**
+             * Type
+             * @default ready
+             * @constant
+             */
+            type: "ready";
+            /** Model */
+            model: string;
+            /** Languages */
+            languages: string[];
+            /** Max Minutes */
+            max_minutes: number;
+        };
+        /** SpeechSupport */
+        SpeechSupport: {
+            /** Model */
+            model: string;
+            /** Languages */
+            languages: string[];
+            /** Max Minutes */
+            max_minutes: number;
+        };
+        /** SpeechText */
+        SpeechText: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "partial" | "final";
+            source: components["schemas"]["SoundSource"];
+            /** Number */
+            number: number;
+            /** Text */
+            text: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Work Ms */
+            work_ms: number;
+        };
         /**
          * StreamDelta
          * @description Event `delta`: the next piece of the answer.
@@ -2675,7 +2869,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.10.0
+             * @default 0.11.0
              */
             version: string;
             /**
@@ -2777,6 +2971,12 @@ export interface components {
          * @enum {string}
          */
         TokenSource: "PROVIDER" | "ESTIMATED" | "UNAVAILABLE";
+        /** TranscriptLine */
+        TranscriptLine: {
+            source: components["schemas"]["SoundSource"];
+            /** Text */
+            text: string;
+        };
         /**
          * UnpricedPolicy
          * @description What to do with a model whose price is not known.
@@ -3018,7 +3218,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.10.0
+             * @default 0.11.0
              */
             version: string;
             /**
@@ -4799,6 +4999,96 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    describe_stream_api_v1_speech_stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The events of the WebSocket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeechEvents"];
+                };
+            };
+            /** @description Successful Response */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_meeting_api_v1_answer_meeting_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -29,6 +29,8 @@ class TextAction(StrEnum):
 
 class ImageAction(StrEnum):
     ASK = "ASK"
+    QUESTION = "QUESTION"
+    """Answer the question or exercise that the image shows."""
     DESCRIBE = "DESCRIBE"
     DIAGRAM = "DIAGRAM"
     CHART = "CHART"
@@ -95,6 +97,7 @@ class SourceKind(StrEnum):
     PAGE = "PAGE"
     PASTED = "PASTED"
     CODE = "CODE"
+    TRANSCRIPT = "TRANSCRIPT"
 
 
 LanguageName = Annotated[str, StringConstraints(max_length=40, pattern=r"^[^\W\d_][\w '()\-]+$")]

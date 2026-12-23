@@ -5,6 +5,8 @@ import { chat } from './chat'
 import { ComposerDock } from './composer/dock'
 import { Conversation } from './conversation/conversation'
 import { ChatHeader } from './header'
+import { ListeningBar } from './listening-bar'
+import { meeting } from './meeting/store'
 import { getWorkspace, showChat, takeIntent, useWorkspace, type View } from './workspace'
 
 const load = {
@@ -12,12 +14,14 @@ const load = {
   models: () => import('./views/models'),
   usage: () => import('./views/usage'),
   settings: () => import('./views/settings'),
+  meeting: () => import('./views/meeting'),
 }
 const VIEWS: Record<Exclude<View, 'chat'>, ComponentType | undefined> = {
   conversations: lazy(load.conversations),
   models: lazy(load.models),
   usage: lazy(load.usage),
   settings: lazy(load.settings),
+  meeting: lazy(load.meeting),
   shortcuts: extra('shortcuts'),
   speech: extra('speech'),
 }
@@ -31,6 +35,7 @@ export function Shell({ above }: { above?: ReactNode }) {
   return (
     <div className="flex h-dvh flex-col">
       {above}
+      <ListeningBar />
       <CurrentView />
     </div>
   )
@@ -75,7 +80,8 @@ function useEscape() {
       if (view !== 'chat') return showChat()
       const writing = chat.get().activity === 'waiting' || chat.get().activity === 'streaming'
       const waiting = draft.trim() || excerpt || code || errorText || scan || pictures.some(({ isSent }) => !isSent)
-      if (!writing && !waiting) platform.close()
+      // Closing the panel would end listening, which a single key must not do.
+      if (!writing && !waiting && meeting.get().status === 'off') platform.close()
     }
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)

@@ -11,11 +11,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
-use windows::Win32::Graphics::Dwm::DwmFlush;
+use windows::Win32::Foundation::{HWND, LPARAM, RECT};
+use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmFlush, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleBitmap, CreateCompatibleDC, DIB_RGB_COLORS,
     DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SRCCOPY, SelectObject,
 };
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GWL_EXSTYLE, GetClassNameW, GetWindowLongPtrW, GetWindowRect, GetWindowTextLengthW, IsIconic, IsWindowVisible,
+    WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+};
+use windows::core::BOOL;
 
 use crate::panel;
 use crate::windows::{self as own, bring_forward, builder};
@@ -32,7 +38,7 @@ pub struct Area {
 }
 
 /// Shares of the layer it was drawn on, from 0 to 1. So the scaling of the monitor does not matter.
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Drawn {
     x: f64,
     y: f64,
@@ -52,6 +58,8 @@ struct Attempt {
 pub struct Capture {
     next: AtomicU32,
     current: Mutex<Option<Attempt>>,
+    /// The windows of other programs when the layers came, from front to back. The user can click one instead of drawing.
+    windows: Mutex<Vec<Area>>,
     /// Waits for the window to fetch it.
     picture: Mutex<Option<(u32, Vec<u8>)>>,
 }
@@ -67,6 +75,59 @@ fn area_on(monitor: Area, drawn: Drawn) -> Option<Area> {
     let (top, height) = along(drawn.y, drawn.height, monitor.height);
     // Smaller pictures show nothing, and the server refuses them.
     (width >= 8 && height >= 8).then_some(Area { x: monitor.x + left as i32, y: monitor.y + top as i32, width, height })
+}
+
+/// The part of `window` that is on `monitor`, as the layer over it draws.
+fn part_on(monitor: Area, window: Area) -> Option<Drawn> {
+    let along = |from: i32, length: u32, start: i32, pixels: u32| {
+        let low = from.max(start);
+        let high = (from + length as i32).min(start + pixels as i32);
+        (high - low >= 8).then(|| (f64::from(low - start) / f64::from(pixels), f64::from(high - low) / f64::from(pixels)))
+    };
+    let (x, width) = along(window.x, window.width, monitor.x, monitor.width)?;
+    let (y, height) = along(window.y, window.height, monitor.y, monitor.height)?;
+    Some(Drawn { x, y, width, height })
+}
+
+/// Where the visible windows are, from front to back. Only their places: no titles and no content.
+fn windows_on_screen() -> Vec<Area> {
+    unsafe extern "system" fn note(window: HWND, found: LPARAM) -> BOOL {
+        // SAFETY: `found` is the list below, which outlives the call. Each attribute is read into a value of its size.
+        unsafe {
+            let found = &mut *(found.0 as *mut Vec<Area>);
+            let style = GetWindowLongPtrW(window, GWL_EXSTYLE) as u32;
+            let mut cloaked = 0u32;
+            let _ = DwmGetWindowAttribute(window, DWMWA_CLOAKED, (&raw mut cloaked).cast(), size_of::<u32>() as u32);
+            let mut class = [0u16; 32];
+            let length = GetClassNameW(window, &mut class).max(0) as usize;
+            let is_desktop = ["Progman", "WorkerW"].contains(&String::from_utf16_lossy(&class[..length]).as_str());
+            let skip = !IsWindowVisible(window).as_bool()
+                || IsIconic(window).as_bool()
+                || cloaked != 0
+                || is_desktop
+                || style & (WS_EX_TOOLWINDOW.0 | WS_EX_TRANSPARENT.0) != 0
+                || GetWindowTextLengthW(window) == 0;
+            let mut place = RECT::default();
+            // Without the invisible border that Windows adds for resizing.
+            let size = size_of::<RECT>() as u32;
+            let known = |place: &mut RECT| {
+                DwmGetWindowAttribute(window, DWMWA_EXTENDED_FRAME_BOUNDS, (&raw mut *place).cast(), size)
+                    .or_else(|_| GetWindowRect(window, place))
+                    .is_ok()
+            };
+            if !skip && known(&mut place) {
+                let (width, height) = (place.right - place.left, place.bottom - place.top);
+                if width >= 8 && height >= 8 {
+                    found.push(Area { x: place.left, y: place.top, width: width as u32, height: height as u32 });
+                }
+            }
+        }
+        BOOL(1)
+    }
+    let mut found = Vec::new();
+    // SAFETY: `note` is called only while `EnumWindows` runs.
+    let _ = unsafe { EnumWindows(Some(note), LPARAM(&raw mut found as isize)) };
+    found
 }
 
 /// Reads the screen. Gives rows of red, green and blue.
@@ -196,6 +257,7 @@ async fn cover(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
     if let Some(attempt) = capture.current.lock().unwrap().as_mut() {
         attempt.hidden = hidden;
     }
+    *capture.windows.lock().unwrap() = windows_on_screen();
     for (number, monitor) in monitors.iter().enumerate() {
         let (position, size) = (*monitor.position(), *monitor.size());
         let layer = builder(app, &format!("{LAYER}{number}"))
@@ -229,9 +291,16 @@ pub async fn capture_start(app: AppHandle, window: WebviewWindow) -> Result<u32,
     start(&app, window.label()).await
 }
 
+fn place_of(window: &WebviewWindow) -> Result<Area, String> {
+    let position = window.outer_position().map_err(|error| error.to_string())?;
+    let size = window.inner_size().map_err(|error| error.to_string())?;
+    Ok(Area { x: position.x, y: position.y, width: size.width, height: size.height })
+}
+
 /// A layer appears only when it can react, so that Escape works from the first moment. The one under the mouse gets the keyboard.
+/// Gives the windows it covers, from front to back.
 #[tauri::command]
-pub async fn capture_ready(window: WebviewWindow) -> Result<(), String> {
+pub async fn capture_ready(window: WebviewWindow, capture: State<'_, Capture>) -> Result<Vec<Drawn>, String> {
     if !window.label().starts_with(LAYER) {
         return Err("Only the layer over the screen can appear.".into());
     }
@@ -245,7 +314,8 @@ pub async fn capture_ready(window: WebviewWindow) -> Result<(), String> {
     if focused {
         let _ = window.set_focus();
     }
-    Ok(())
+    let monitor = place_of(&window)?;
+    Ok(capture.windows.lock().unwrap().iter().filter_map(|other| part_on(monitor, *other)).collect())
 }
 
 #[tauri::command]
@@ -264,9 +334,7 @@ pub async fn capture_take(
     if !window.label().starts_with(LAYER) {
         return Err("Only the layer over the screen can take a picture.".into());
     }
-    let position = window.outer_position().map_err(|error| error.to_string())?;
-    let size = window.inner_size().map_err(|error| error.to_string())?;
-    let monitor = Area { x: position.x, y: position.y, width: size.width, height: size.height };
+    let monitor = place_of(&window)?;
     let Some(area) = area_on(monitor, drawn) else { return Err("This area is too small.".into()) };
     let Some(attempt) = finish(&app, &capture, None) else { return Ok(()) };
     // The layers must be gone from the screen before it is read.
@@ -320,6 +388,17 @@ mod tests {
     fn refuses_what_is_too_small_or_not_a_number() {
         assert_eq!(area_on(MONITOR, Drawn { x: 0.5, y: 0.5, width: 0.001, height: 0.5 }), None);
         assert_eq!(area_on(MONITOR, Drawn { x: f64::NAN, y: 0.0, width: f64::NAN, height: 1.0 }), None);
+    }
+
+    #[test]
+    fn a_window_is_cut_at_the_edge_of_its_monitor() {
+        let across = Area { x: -1280, y: 0, width: 2560, height: 820 };
+        assert_eq!(part_on(MONITOR, across), Some(Drawn { x: 0.5, y: 0.0, width: 0.5, height: 0.5 }));
+        assert_eq!(
+            area_on(MONITOR, part_on(MONITOR, across).unwrap()),
+            Some(Area { x: -1280, y: 100, width: 1280, height: 720 })
+        );
+        assert_eq!(part_on(MONITOR, Area { x: 0, y: 0, width: 900, height: 900 }), None);
     }
 
     #[test]

@@ -11,6 +11,7 @@ What the Chrome extension may do, what it never does, and what remains a risk. P
 | Nothing is read or sent without an action | Selected text is read after a click or a shortcut. The button beside a selection sends nothing until it is pressed |
 | A whole page is shown before it is sent | "Show all that is sent" opens the text, title, address and surrounding paragraphs |
 | No hidden capture | A screenshot needs an area that the user confirmed in a selection this extension started, in the tab on screen. See [image privacy](image-privacy.md) |
+| No hidden listening | The user starts it, confirms that the others know, and sees a solid bar at the top, the badge "ON" and Chrome's own mark on the tab. Leaving or closing the tab ends it |
 | Web pages cannot give orders | `readMessage` checks the extension's identity, the kind of sender and every field. Page scripts can send three message types; renewing the session is not one of them |
 | Web pages cannot press our buttons | They sit in a closed shadow root and ignore clicks that did not come from the user |
 | Web pages cannot read tokens | Storage is limited to the extension's own pages |

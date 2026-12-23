@@ -8,6 +8,11 @@
   --code-value: #f0c879;
 }
 
+/* Read at a glance during a meeting. */
+.to-say .answer {
+  font-size: var(--text-base);
+}
+
 .answer {
   font-size: var(--text-sm);
   line-height: 1.55;

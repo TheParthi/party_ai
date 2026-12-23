@@ -11,8 +11,8 @@ from app.ai.classify import classify, language_to_write, offered_language, revis
 from app.ai.prompts import Ask
 from app.ai.streaming import EventStreamResponse
 from app.ai.types import AiRequest
+from app.api.asking import limit, respond
 from app.api.deps import CurrentPrincipal, DbDep, OrchestratorDep, SessionsDep
-from app.core import rate_limit
 from app.models.enums import TaskType
 from app.schemas.answers import (
     Answer,
@@ -29,7 +29,6 @@ from app.schemas.answers import (
 from app.schemas.asks import AskDetails, CodeAction, ImageAction, Source, SourceKind, TextAction
 from app.schemas.identity import Preferences
 from app.services import images
-from app.services.settings import RuntimeSettings
 
 router = APIRouter(tags=["answers"])
 
@@ -43,18 +42,6 @@ _STREAM_RESPONSE: dict[str, Any] = {
     "description": "Events `start`, `delta` (repeated), then `done` or `error`.",
     "content": {"text/event-stream": {"example": _STREAM_EXAMPLE}},
 }
-
-
-async def _limit(principal: CurrentPrincipal, db: DbDep, sessions: SessionsDep) -> RuntimeSettings:
-    settings = await RuntimeSettings.load(db)
-    await db.commit()  # give the connection back before waiting for the provider
-    await rate_limit.hit(
-        sessions,
-        rate_limit.Limit("ai-user", settings.requests_per_minute, 60),
-        str(principal.user.id),
-        "You are sending messages too quickly. Wait a moment and try again.",
-    )
-    return settings
 
 
 def _text(principal: CurrentPrincipal, body: TextQuestion, streamed: bool) -> AiRequest:
@@ -75,12 +62,6 @@ def _text(principal: CurrentPrincipal, body: TextQuestion, streamed: bool) -> Ai
     return AiRequest(principal.user.id, ask, body.conversation_id, streamed)
 
 
-async def _respond(orchestrator: OrchestratorDep, request: AiRequest) -> Answer | Response:
-    if request.streamed:
-        return EventStreamResponse(*await orchestrator.stream(request))
-    return await orchestrator.answer(request)
-
-
 @router.post("/answer/text", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
 async def answer_text(
     body: TextQuestion,
@@ -90,8 +71,8 @@ async def answer_text(
     orchestrator: OrchestratorDep,
 ) -> Answer | Response:
     """Answer a message. With `"stream": true` the answer arrives as events, as in `/answer/text/stream`."""
-    await _limit(principal, db, sessions)
-    return await _respond(orchestrator, _text(principal, body, body.stream))
+    await limit(principal, db, sessions)
+    return await respond(orchestrator, _text(principal, body, body.stream))
 
 
 @router.post(
@@ -112,7 +93,7 @@ async def stream_text(
     A refusal, or a failure before the first piece, is an ordinary HTTP error. Disconnecting stops the
     provider call.
     """
-    await _limit(principal, db, sessions)
+    await limit(principal, db, sessions)
     return EventStreamResponse(*await orchestrator.stream(_text(principal, body, True)))
 
 
@@ -129,7 +110,7 @@ async def answer_image(
     Only models that accept images are used. The images are dropped after the answer unless the user has
     chosen to keep them. With `"stream": true` the answer arrives as events, as in `/answer/text/stream`.
     """
-    settings = await _limit(principal, db, sessions)
+    settings = await limit(principal, db, sessions)
     preferences = Preferences.model_validate(principal.user.preferences)
     prepared = await images.prepare(db, principal.user.id, body.images, settings)
     await db.commit()
@@ -149,7 +130,7 @@ async def answer_image(
         save=body.save,
         keep_images=preferences.keep_images,
     )
-    return await _respond(orchestrator, request)
+    return await respond(orchestrator, request)
 
 
 async def _code(
@@ -161,7 +142,7 @@ async def _code(
     action: CodeAction,
     code_only: bool = False,
 ) -> Answer | Response:
-    settings = await _limit(principal, db, sessions)
+    settings = await limit(principal, db, sessions)
     preferences = Preferences.model_validate(principal.user.preferences)
     language = offered_language(body.language, settings)
     if language is None and action is CodeAction.SOLVE:
@@ -180,7 +161,7 @@ async def _code(
         code_order=preferences.code_order if action is CodeAction.SOLVE and not code_only else None,
     )
     ask = Ask(TaskType.CODING, body.message, details)
-    return await _respond(
+    return await respond(
         orchestrator, AiRequest(principal.user.id, ask, body.conversation_id, streamed=body.stream)
     )
 
@@ -197,7 +178,7 @@ async def answer_auto(
 
     The kind is in the answer. To change it, use `kind` here or in `/conversations/{id}/regenerate`.
     """
-    settings = await _limit(principal, db, sessions)
+    settings = await limit(principal, db, sessions)
     preferences = Preferences.model_validate(principal.user.preferences)
     language = offered_language(body.language, settings)
     kind = body.kind
@@ -214,7 +195,7 @@ async def answer_auto(
         preferences=preferences,
         settings=settings,
     )
-    return await _respond(orchestrator, AiRequest(principal.user.id, ask, body.conversation_id, body.stream))
+    return await respond(orchestrator, AiRequest(principal.user.id, ask, body.conversation_id, body.stream))
 
 
 _CODE: dict[str, Any] = {"response_model": Answer, "responses": {200: {"content": {"text/event-stream": {}}}}}
@@ -290,7 +271,7 @@ async def regenerate(
 
     With `kind`, `language` or `response_style` it is answered in another way than before.
     """
-    settings = await _limit(principal, db, sessions)
+    settings = await limit(principal, db, sessions)
     prepared = await images.prepare(db, principal.user.id, body.images if body else [], settings)
     await db.commit()
     change = None

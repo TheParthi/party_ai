@@ -2,7 +2,7 @@
 
 QuickAssist AI is an assistant in the side panel of Chrome and in a Windows application. It answers questions, and it explains, summarizes, improves
 or translates selected text and whole pages, answers questions about pictures and parts of the screen, and solves programming
-problems and explains, fixes and reviews code, with AI models from providers you choose. Your own backend holds the conversations and the provider keys.
+problems, explains, fixes and reviews code, and turns a meeting into text and suggests answers to its questions, with AI models from providers you choose. Your own backend holds the conversations and the provider keys.
 
 This repository holds the Chrome extension, the Windows application, the backend, and the admin panel, where administrators:
 
@@ -65,6 +65,9 @@ provider keys cannot be read.
 5. **Windows application:** `npm run build:desktop` makes an installer. See [installing](docs/desktop/installation.md) and
    [the tools it needs](docs/desktop/packaging.md).
 
+6. **Meetings:** `npm run speech:install` downloads a speech model (104 MB) that runs on your own server. See
+   [meetings](docs/meetings/meeting-assistant.md).
+
 Everything the extension does is also available through the [API](docs/api/api-reference.md).
 
 The limit starts at ₹500 a month for everybody. Change it under Usage & Billing, and set a limit at the
@@ -92,6 +95,7 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | Images | [Image processing](docs/image-intelligence/image-processing.md), [capturing part of a page](docs/image-intelligence/region-capture.md), [privacy](docs/security/image-privacy.md) |
 | Code | [Coding](docs/coding-intelligence/coding-engine.md), [why code is not run](docs/coding-intelligence/code-execution-security.md), [what a sandbox needs](docs/security/coding-sandbox.md) |
 | Shortcuts | [Shortcuts and the quick panel](docs/quick-actions/shortcuts.md), [selected text and compatibility](docs/quick-actions/selection-and-compatibility.md), [question kinds](docs/quick-actions/question-kinds.md) |
+| Meetings | [Using it, Meet and Teams, consent](docs/meetings/meeting-assistant.md), [speech engine](docs/meetings/speech-engine.md) |
 | Extension | [Architecture](docs/extension/extension-architecture.md), [installation](docs/extension/chrome-installation.md), [permissions](docs/extension/permissions.md), [sign-in](docs/extension/authentication.md) |
 | Windows application | [Installation](docs/desktop/installation.md), [architecture](docs/desktop/architecture.md), [packaging and signing](docs/desktop/packaging.md), [security](docs/desktop/security.md) |
 | Security | [Design and limitations](docs/security/security-design.md), [extension](docs/security/extension-security.md), [provider keys](docs/security/provider-credential-management.md) |

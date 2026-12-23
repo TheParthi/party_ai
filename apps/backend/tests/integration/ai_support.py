@@ -1,6 +1,7 @@
 """A configured platform with a scripted provider, for tests of the AI engine."""
 
 import json
+import uuid
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -93,6 +94,7 @@ class Platform:
     sessions: SessionFactory
     mock: respx.MockRouter
     models: dict[str, AiModel] = field(default_factory=dict)
+    _known: set[uuid.UUID] = field(default_factory=set)
 
     def on(self, base_url: str, *replies: Reply) -> respx.Route:
         """Script the answers of one provider, in order. The last one repeats."""
@@ -171,7 +173,11 @@ class Platform:
             return list((await session.scalars(select(UsageRecord).order_by(UsageRecord.created_at))).all())
 
     async def last_usage(self) -> UsageRecord:
-        return (await self.usage())[-1]
+        """The one that was not there at the last call. Times can lie: Docker Desktop sets its clock back."""
+        records = await self.usage()
+        added = [record for record in records if record.id not in self._known]
+        self._known.update(record.id for record in records)
+        return (added or records)[-1]
 
     async def reservations(self) -> list[tuple[str, Decimal | None]]:
         async with self.sessions() as session:

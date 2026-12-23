@@ -43,9 +43,9 @@ export function writeSettings(settings) {
 }
 
 /** `page` is the main window. Its console errors are collected in `log`. */
-export async function openApp({ args = [] } = {}) {
+export async function openApp({ args = [], sound = '' } = {}) {
   mustBeOffScreen()
-  const env = { ...process.env, QUICKASSIST_PROFILE: PROFILE, QUICKASSIST_TEST_SOURCE: sourceFile, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }
+  const env = { ...process.env, QUICKASSIST_PROFILE: PROFILE, QUICKASSIST_TEST_SOURCE: sourceFile, QUICKASSIST_TEST_SOUND: sound, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }
   const child = spawn(program, args, { env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => (output += data))

@@ -43,6 +43,25 @@ export const platform: Platform = {
   },
   textSource: { label: 'Paste', kind: 'PASTED', read: async () => ({ text: (await native.clipboardText()).trim(), title: '', url: '' }) },
   capture: { start: async () => void (await native.startCapture().catch((problem) => Promise.reject(new Error(String(problem))))), cancel: (id) => void native.cancelCapture(id) },
+  // The quick panel disappears when another program is used, so listening belongs to the main window.
+  listener: isPanel() ? undefined : {
+    look: () => Promise.resolve({
+      name: '',
+      title: '',
+      hint: 'Works with the Teams app, Zoom and everything else this computer plays, so close what the meeting should not contain. Muting yourself there does not mute QuickAssist. Use Pause for that.',
+    }),
+    choices: [
+      { label: 'The computer and my microphone', description: 'What the others say, from your speaker or headphones, and what you say', sources: ['MICROPHONE', 'MEETING'] },
+      { label: 'Only the computer', description: 'Everything it plays', sources: ['MEETING'] },
+      { label: 'Only my microphone', description: 'For a talk in the room. It cannot tell who speaks', sources: ['MICROPHONE'] },
+    ],
+    start: async (sources, { onEvent, onEnd }) => {
+      await native.startListening(sources, (event) => (event.type === 'ended' ? onEnd(event.problem) : onEvent(event))).catch((problem) => Promise.reject(new Error(String(problem))))
+      const order = (name: 'pause' | 'resume' | 'stop') => () => void native.orderListening(name)
+      return { pause: order('pause'), resume: order('resume'), stop: order('stop') }
+    },
+    endsWith: 'The taskbar says so too. Closing the window ends it.',
+  },
   receiveIntents: onIntent,
   // Escape leaves what is open inside the window. It never closes the window itself.
   close: () => undefined,

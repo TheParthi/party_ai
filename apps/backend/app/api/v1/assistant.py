@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.ai.router import ready_targets, ready_tasks
 from app.api.deps import CurrentPrincipal, DbDep, ProvidersDep
@@ -10,18 +10,23 @@ from app.core.config import APP_VERSION
 from app.core.periods import period_start
 from app.models.enums import BudgetPeriod
 from app.schemas.assistant import AssistantConfig, OwnUsage, TaskModel
+from app.schemas.meeting import SpeechSupport
 from app.services import usage
 from app.services.budgets import own_budgets
 from app.services.flags import ai_is_enabled
 from app.services.settings import RuntimeSettings
 from app.services.usage import UsageFilter
+from app.speech.models import SpeechModel
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 
 @router.get("/config")
-async def assistant_config(_: CurrentPrincipal, db: DbDep, providers: ProvidersDep) -> AssistantConfig:
+async def assistant_config(
+    _: CurrentPrincipal, db: DbDep, providers: ProvidersDep, request: Request
+) -> AssistantConfig:
     settings = await RuntimeSettings.load(db)
+    speech: SpeechModel | None = request.app.state.speech.engine.model if settings.speech_enabled else None
     return AssistantConfig(
         version=APP_VERSION,
         ai_enabled=await ai_is_enabled(db),
@@ -32,6 +37,10 @@ async def assistant_config(_: CurrentPrincipal, db: DbDep, providers: ProvidersD
         max_image_megabytes=settings.max_image_megabytes,
         max_images_per_message=settings.max_images_per_message,
         image_retention_days=settings.image_retention_days,
+        speech=speech
+        and SpeechSupport(
+            model=speech.name, languages=list(speech.languages), max_minutes=settings.speech_max_minutes
+        ),
     )
 
 

@@ -9,11 +9,12 @@ import { getSession, subscribeSession } from '@/api/session'
 import type { CapturedImage, Intent, Mode } from '@/shared/intents'
 import { chat, type AnswerChange, type Outgoing } from './chat'
 import { aboutPictures, aboutSelection, type Excerpt } from './compose'
+import { meeting } from './meeting/store'
 import { ImageError, prepareImage, type Picture } from './images'
 import type { Scan } from './scan'
 import { CONVERSATIONS, imageLimits, maxContext, queryClient } from './query'
 
-export type View = 'chat' | 'conversations' | 'models' | 'usage' | 'settings' | ExtraView
+export type View = 'chat' | 'conversations' | 'models' | 'usage' | 'settings' | 'meeting' | ExtraView
 
 type Workspace = {
   view: View
@@ -224,6 +225,8 @@ export function takeIntent(intent: Intent) {
       return update({ ...here, mode: intent.mode })
     case 'settings':
       return update({ view: 'settings' })
+    case 'meeting':
+      return update({ view: 'meeting' })
     case 'problem':
       return update({ view: 'chat', notice: intent.message, ...NO_CAPTURE })
     case 'capturing':
@@ -269,6 +272,7 @@ export function followSession() {
     if (session.status === 'signed-in') owner = session.user.id
     if (!left && !changed) return
     chat.startNew()
+    meeting.forget()
     queryClient.clear()
     person += 1
     update(START)

@@ -7,7 +7,7 @@ import { looksLikeCode, looksLikeError } from '@/shared/text-actions'
 import { withoutMarks, type Excerpt as Text } from '../compose'
 import { maxContext } from '../query'
 
-const WHERE = { SELECTION: 'From', PAGE: 'Page:', PASTED: 'Pasted text', CODE: 'Code' } as const
+const WHERE = { SELECTION: 'From', PAGE: 'Page:', PASTED: 'Pasted text', CODE: 'Code', TRANSCRIPT: 'Meeting' } as const
 
 /** Text that will be sent with the next question. Everything that leaves the browser can be read here first. */
 export function Excerpt({ excerpt, name, onRemove }: { excerpt: Text; name: string; onRemove: () => void }) {

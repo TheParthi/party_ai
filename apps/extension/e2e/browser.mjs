@@ -22,7 +22,7 @@ export function buildExtension(backend) {
   const file = join(onAllSites, 'manifest.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   // A test cannot press Chrome's own permission dialog, so this copy starts with what it would grant.
-  writeFileSync(file, JSON.stringify({ ...manifest, optional_host_permissions: [], host_permissions: ['<all_urls>'] }))
+  writeFileSync(file, JSON.stringify({ ...manifest, permissions: [...manifest.permissions, ...manifest.optional_permissions], optional_permissions: [], optional_host_permissions: [], host_permissions: ['<all_urls>'] }))
   return { plain, onAllSites }
 }
 
@@ -33,7 +33,7 @@ export const removeProfile = (path) => rmSync(path, { recursive: true, force: tr
 const branded = process.env.QA_BROWSER === 'chrome'
 
 /** `scale` is the display scaling of the computer, such as 1.5 for 150%. */
-export async function openBrowser(extension, profile, { scale, ...options } = {}) {
+export async function openBrowser(extension, profile, { scale, args = [], ...options } = {}) {
   mustBeOffScreen()
   const context = await chromium.launchPersistentContext(profile, {
     channel: branded ? 'chrome' : 'chromium',
@@ -41,7 +41,7 @@ export async function openBrowser(extension, profile, { scale, ...options } = {}
     headless: process.env.QA_HEADED !== '1',
     viewport: scale ? null : { width: 1000, height: 700 },
     ...options,
-    args: [...(branded ? [] : [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]), '--enable-unsafe-extension-debugging', ...(scale ? [`--force-device-scale-factor=${scale}`, '--window-size=1300,900'] : [])],
+    args: [...args, ...(branded ? [] : [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]), '--enable-unsafe-extension-debugging', ...(scale ? [`--force-device-scale-factor=${scale}`, '--window-size=1300,900'] : [])],
   })
   const cdp = await context.browser().newBrowserCDPSession()
   // The Chrome that people install ignores --load-extension.
@@ -53,10 +53,10 @@ export async function openBrowser(extension, profile, { scale, ...options } = {}
   worker.on('console', (message) => ['error', 'warning'].includes(message.type()) && workerLog.push(message.text()))
 
   /** Presses the toolbar icon while `page` is in front, which also grants `activeTab` as it does for a person. */
-  async function openPopup() {
-    await page.bringToFront()
+  async function openPopup(from = page) {
+    await from.bringToFront()
     const { targetInfos } = await cdp.send('Target.getTargets', { filter: [{ type: 'tab' }] })
-    const tab = targetInfos.find(({ url }) => url === page.url())
+    const tab = targetInfos.find(({ url }) => url === from.url())
     await cdp.send('Extensions.triggerAction', { id, targetId: tab.targetId })
     return attach(cdp, `${id}/popup.html`)
   }

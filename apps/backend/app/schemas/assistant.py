@@ -5,6 +5,7 @@ from pydantic import Field
 from app.models.enums import BudgetScope, Currency, TaskType
 from app.schemas.admin import BudgetStatus
 from app.schemas.common import ApiModel
+from app.schemas.meeting import SpeechSupport
 from app.schemas.usage import UsageGroup, UsageTotals
 
 
@@ -21,6 +22,8 @@ class AssistantConfig(ApiModel):
     max_image_megabytes: int
     max_images_per_message: int
     image_retention_days: int
+    speech: SpeechSupport | None
+    """Null when the server cannot turn speech into text."""
 
 
 class TaskModel(ApiModel):

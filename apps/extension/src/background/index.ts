@@ -10,6 +10,7 @@ import { readMessage, type Message, type Reply } from '~/shared/messages'
 import type { Command } from '~/shared/shortcuts'
 import { readSelection } from '~/shared/tabs'
 import { cancelCapture, finishCapture, startCapture } from './capture'
+import { showListening } from './listening'
 import { createMenus, MENU_CAPTURE, MENU_OPEN } from './menus'
 import { syncSelectionButton } from './selection-button'
 
@@ -124,5 +125,6 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Re
   return true
 })
 
+chrome.runtime.onConnect.addListener(showListening)
 // A capture that was under way ends with its tab.
 chrome.tabs.onRemoved.addListener((tabId) => void chrome.storage.session.remove(`capture:${tabId}`))

@@ -108,6 +108,20 @@ export const AI_SETTINGS: Group[] = [
     ],
   },
   {
+    title: 'Meetings',
+    description: 'Speech is turned into text on this server, which costs nothing. It needs a speech model, installed once with “npm run speech:install”.',
+    saveLabel: 'Save meeting settings',
+    fields: [
+      {
+        kind: 'flag',
+        name: 'speech_enabled',
+        label: 'Let people listen to meetings',
+        hint: 'They must confirm that the others know. Neither sound nor text is stored.',
+      },
+      { kind: 'number', name: 'speech_max_minutes', label: 'Longest meeting', hint: 'After that, listening has to be started again.', min: 5, max: 720, suffix: 'minutes' },
+    ],
+  },
+  {
     title: 'Provider calls',
     description: 'Each route can have its own values under Model Routing.',
     saveLabel: 'Save provider calls',

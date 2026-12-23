@@ -92,6 +92,7 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
   for (const { task_type, is_available } of await admin('GET', '/routing')) {
     if (is_available) await admin('PUT', `/routing/${task_type}`, { is_enabled: true, model_ids: [model.id] })
   }
+  const { speech } = await admin('GET', '/assistant/config')
   // The newest record is the one seen for the first time, not the one with the latest time: the clock of Docker
   // Desktop's virtual machine can step back by most of a second.
   const seen = new Set()
@@ -102,6 +103,8 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
   }
   return {
     origin,
+    /** The speech model is installed on this computer. */
+    canListen: speech !== null,
     admin,
     lastUsage,
     user,

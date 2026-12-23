@@ -19,6 +19,7 @@ from app.ai.prompts.base import (
 from app.ai.prompts.code import CODE_ONLY, CODE_STYLES, CODE_TEMPLATES, LEVELS, ORDERS
 from app.ai.prompts.image import IMAGE_TEMPLATES
 from app.ai.prompts.kinds import CLASSIFY, KIND_TEMPLATES
+from app.ai.prompts.meeting import MEETING_CODE_TEMPLATE, MEETING_TEMPLATE
 from app.ai.prompts.text import HISTORY_SUMMARY, TEXT_TEMPLATES
 from app.models.enums import TaskType
 from app.schemas.asks import AskDetails, CodeAction, ImageInfo, QuestionKind, Source
@@ -27,6 +28,7 @@ __all__ = [
     "ANSWER",
     "CLASSIFY_CATEGORY",
     "HISTORY_CATEGORY",
+    "MEETING",
     "Ask",
     "Brief",
     "PreparedImage",
@@ -46,10 +48,18 @@ CLASSIFY_CATEGORY = "CLASSIFY"
 ANSWER = "ANSWER"
 """Answer a question in the way that its kind needs. ``AskDetails.kind`` names the template."""
 
+MEETING = "MEETING"
+"""Suggest an answer to a question from a meeting."""
+
 _TEMPLATES: dict[TaskType, dict[str, Template]] = {
-    TaskType.GENERAL_TEXT: {**TEXT_TEMPLATES, HISTORY_CATEGORY: HISTORY_SUMMARY, CLASSIFY_CATEGORY: CLASSIFY},
+    TaskType.GENERAL_TEXT: {
+        **TEXT_TEMPLATES,
+        HISTORY_CATEGORY: HISTORY_SUMMARY,
+        CLASSIFY_CATEGORY: CLASSIFY,
+        MEETING: MEETING_TEMPLATE,
+    },
     TaskType.IMAGE: IMAGE_TEMPLATES,
-    TaskType.CODING: CODE_TEMPLATES,
+    TaskType.CODING: {**CODE_TEMPLATES, MEETING: MEETING_CODE_TEMPLATE},
 }
 
 
