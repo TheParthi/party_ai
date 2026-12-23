@@ -45,7 +45,7 @@ used up, the next model of the route answers.
 
 ### A free and fast line-up
 
-Prices, limits and names as the providers published them in December 2026. They change: press Sync models and use what is listed there.
+Prices, limits and names as the providers published them in December 2026. They change: the form under AI Models lists what your key offers today.
 The answers of these models have not been compared by this project.
 
 | Order | Text and meetings | Pictures | Programming |
