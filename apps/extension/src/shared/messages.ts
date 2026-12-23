@@ -24,7 +24,7 @@ export type ContentMessage =
 export type PageMessage = { type: 'renew-session' } | { type: 'command'; command: Command; tabId: number } | { type: 'start-capture'; tabId: number } | { type: 'cancel-capture'; tabId: number }
 export type Message = ContentMessage | PageMessage
 
-export type PageSetup = { ok: true; on: boolean; keys: KeyMap }
+export type PageSetup = { ok: true; on: boolean; bar: boolean; keys: KeyMap }
 
 /** An answer beside the selected text goes over a port with this name. The first message is a `selection`. */
 export const ANSWER_PORT = 'answer'
@@ -38,6 +38,9 @@ export const SETUP_CHANGED = 'quickassist:setup-changed'
 
 /** The panel keeps a port with this name open while it listens. */
 export const LISTENING_PORT = 'listening'
+
+/** Sent to a page when the keys for its answer were pressed in the panel. */
+export const TOGGLE_ANSWER = 'quickassist:toggle-answer'
 
 /** Sent to the area selection inside a tab. */
 export const CANCEL_REGION = 'quickassist:cancel-region'

@@ -41,8 +41,10 @@ QuickAssist asks Windows for exactly these combinations (`RegisterHotKey`). It i
 ## In the browser (extension)
 
 Turn on **answers beside selected text** first: the panel offers it until it is on, and it is in Settings. Chrome asks for permission. Then select
-text on any page. A bar appears under it with **Answer**, **Explain**, **Summarize** and **Code**, and more behind the three dots. The answer opens
-below the text, in a wider box when it contains a program. Drag it by its title; close it with the cross or Esc.
+text on any page and press a shortcut. Selecting alone shows nothing. The answer opens below the text, in a wider box when it contains a program. Drag it by
+its title. Alt+H hides it, also while it is being written, and brings it back; the cross or Esc closes it.
+
+**Show a bar when I select text**, in Settings, adds a bar with **Answer**, **Explain**, **Summarize** and **Code** under every selection. It is off at first.
 
 | Action | Keys at first |
 |---|---|
@@ -51,12 +53,13 @@ below the text, in a wider box when it contains a program. Drag it by its title;
 | Write a program for the selected problem | Alt+C |
 | Ask about the selected text in the panel | Alt+W |
 | Capture part of the page | Alt+X |
+| Hide or show the answer on the page | Alt+H |
 | Show or hide the panel | Alt+Q |
 | Find the problem in the selected code, Open Code, Explain the captured picture, Stop, New conversation | None |
 
 Change any of them under **Settings, Shortcuts**: press the keys that are shown, then the new ones. Backspace removes them, Esc leaves them.
 **Reset all keys** restores the table. A combination needs Ctrl or Alt, or a function key; keys that Chrome or Windows keeps, and keys of another action, are refused with the reason.
-Changes work at once in pages that are open. These keys work on the sites where the bar is on, and in the panel. They cannot work on Chrome's own pages or in the Web Store.
+Changes work at once in pages that are open. These keys work on the sites you turned on, and in the panel. They cannot work on Chrome's own pages or in the Web Store.
 
 Chrome also has a list of its own for every extension, which works on all sites. It gives QuickAssist Alt+Space (open the panel), Alt+Shift+S (capture),
 Alt+Shift+Q (ask about selected text) and Alt+Shift+K (Code) when they are free at installation. Only Chrome can change those: Settings, Shortcuts has a button that opens

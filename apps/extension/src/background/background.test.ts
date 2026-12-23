@@ -78,10 +78,14 @@ it('tells a page its keys, and runs only commands it knows', async () => {
   const sender = { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }
   const ask = (message: object) => new Promise((resolve) => browser.runtime.onMessage.dispatch(message, sender, resolve))
   const setup = (await ask({ type: 'page-setup' })) as { on: boolean; keys: Record<string, string> }
-  expect(setup).toMatchObject({ on: true, keys: { 'answer-selection': 'Ctrl+Shift+K', 'toggle-panel': 'Alt+Q' } })
+  expect(setup).toMatchObject({ on: true, bar: false, keys: { 'answer-selection': 'Ctrl+Shift+K', 'toggle-panel': 'Alt+Q' } })
   expect(setup.keys).not.toHaveProperty('explain-selection')
   await ask({ type: 'command', command: 'open-coding' })
   await vi.waitFor(() => expect(seen).toMatchObject([{ kind: 'open', mode: 'code' }]))
+  browser.sidePanel.open.mockClear()
+  await ask({ type: 'command', command: 'toggle-answer' })
+  expect(browser.tabs.sendMessage).toHaveBeenLastCalledWith(7, 'quickassist:toggle-answer')
+  expect(browser.sidePanel.open).not.toHaveBeenCalled()
   expect(browser.runtime.onMessage.dispatch({ type: 'command', command: 'format-disk' }, sender, vi.fn())).toEqual([false])
 })
 

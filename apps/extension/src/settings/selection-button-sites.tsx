@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@ui/button'
+import { Switch } from '@ui/switch'
 import { logError } from '@/shared/log'
 import { ALL_SITES, allowedSites, siteName, sitePattern } from '~/shared/sites'
 import { getLocal, setLocal } from '~/shared/storage'
@@ -12,6 +13,7 @@ type Sites = {
   hidden: string[]
   /** The site of the page beside the panel, when Chrome tells us. */
   current: string | null
+  bar: boolean
 }
 
 /** Must be called straight from a click, or Chrome refuses to ask. */
@@ -20,13 +22,13 @@ export async function allow(site: string) {
   if (!given) toast('Nothing changed. Chrome was not given permission.')
 }
 
-/** Off by default. The user chooses where Chrome may add the bar. */
+/** Off by default. The user chooses where Chrome may add the shortcuts and the bar. */
 export function SelectionButtonSites() {
   const [sites, setSites] = useState<Sites | null>(null)
 
   const read = useCallback(() => {
     void Promise.all([allowedSites(), getLocal(), activeTab().catch(() => null)]).then(
-      ([allowed, { hiddenSites }, tab]) => setSites({ allowed, hidden: hiddenSites, current: sitePattern(tab?.url) }),
+      ([allowed, { hiddenSites, showBar }, tab]) => setSites({ allowed, hidden: hiddenSites, current: sitePattern(tab?.url), bar: showBar }),
       (error) => logError('sites', error),
     )
   }, [])
@@ -41,14 +43,14 @@ export function SelectionButtonSites() {
   }, [read])
 
   if (!sites) return null
-  const { allowed, hidden, current } = sites
+  const { allowed, hidden, current, bar } = sites
   const everywhere = allowed.includes(ALL_SITES)
   const hide = (list: string[]) => void setLocal({ hiddenSites: list })
 
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted">
-        A small bar under text you select, with Answer, Explain, Summarize and Code. The answer opens in the same place. Nothing is sent until you press one of them. Your shortcuts work on these sites too.
+        Select text on a page and press a shortcut: the answer opens under it. Nothing is sent before that.
       </p>
       {everywhere ? (
         <>
@@ -88,6 +90,15 @@ export function SelectionButtonSites() {
             <p className="text-muted">For one site only: open that site and click the QuickAssist icon in the toolbar, then come back here.</p>
           )}
         </>
+      )}
+      {allowed.length > 0 && (
+        <div className="flex min-h-11 items-center justify-between gap-3 border-t pt-3">
+          <label htmlFor="show-bar">
+            <span className="block font-medium">Show a bar when I select text</span>
+            <span className="block text-muted">Buttons for Answer, Explain, Summarize and Code. Without it, only shortcuts and the right-click menu answer.</span>
+          </label>
+          <Switch id="show-bar" checked={bar} onCheckedChange={(showBar) => void setLocal({ showBar })} />
+        </div>
       )}
     </div>
   )

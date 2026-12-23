@@ -4,7 +4,7 @@ import { logError } from '@/shared/log'
 import { ALL_SITES, allowedSites } from '~/shared/sites'
 import { allow } from './selection-button-sites'
 
-/** The bar under selected text needs Chrome's permission. Until it is given nothing on a page tells that the bar exists. */
+/** The shortcuts on pages need Chrome's permission. Until it is given, nothing tells the user why they do not work. */
 export function Invite() {
   const [isOff, setIsOff] = useState(false)
   useEffect(() => {
@@ -20,7 +20,7 @@ export function Invite() {
   return (
     <section aria-label="Answers beside selected text" className="space-y-2.5 rounded-control border p-4 text-sm">
       <h2 className="font-semibold">See answers under the text you select</h2>
-      <p className="text-muted">Chrome needs your permission for that. Shortcuts on pages start working too. Nothing is sent until you press a button or a shortcut.</p>
+      <p className="text-muted">Select text and press a shortcut. Chrome needs your permission for that. Nothing is sent before you press it.</p>
       <Button variant="primary" size="sm" onClick={() => void allow(ALL_SITES)}>
         Turn on for all sites
       </Button>

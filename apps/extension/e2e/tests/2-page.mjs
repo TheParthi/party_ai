@@ -26,7 +26,7 @@ export default async function ({ test, stack, browser, site }) {
   }
   const shot = async (name) => process.env.QA_SHOTS && writeFileSync(`${process.env.QA_SHOTS}/${name}.png`, await page.screenshot())
 
-  await test('a page that is open already gets the bar when the user allows the sites', async () => {
+  await test('selecting text shows nothing until the user turns the bar on, also in a page that is open already', async () => {
     await page.waitForTimeout(500)
     await select('#p')
     await page.waitForTimeout(300)
@@ -38,6 +38,11 @@ export default async function ({ test, stack, browser, site }) {
     })
     await until(() => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length === 1), 'the registration')
     await page.waitForTimeout(300)
+    await select('#p')
+    await page.waitForTimeout(400)
+    assert.deepEqual(await overlay.names(), [])
+    await worker.evaluate(() => chrome.storage.local.set({ showBar: true }))
+    await page.waitForTimeout(400)
     await select('#p')
     await bar()
     assert.deepEqual(await overlay.names(), BAR)
@@ -160,7 +165,39 @@ export default async function ({ test, stack, browser, site }) {
     await overlay.click('Try again')
     await until(async () => (await overlay.text()).includes('Sentence number 5.'), 'the first words again')
     await close()
-    await until(async () => (await stack.lastUsage()).status === 'CANCELLED', 'the request to end')
+    // Both of them, whatever the order of their times: the clock of Docker Desktop can step back.
+    const cancelled = async () => (await stack.admin('GET', '/usage?limit=20')).items.filter(({ category, status }) => category === 'ANSWER' && status === 'CANCELLED').length
+    await until(async () => (await cancelled()) === 2, 'both requests to end')
+  })
+
+  await test('without the bar a shortcut answers, and Alt+H hides the answer and brings it back while it is written', async () => {
+    await worker.evaluate(() => chrome.storage.local.set({ showBar: false }))
+    await page.waitForTimeout(400)
+    await select('#p')
+    await page.waitForTimeout(300)
+    assert.deepEqual(await overlay.names(), [])
+    await page.keyboard.press('Alt+a')
+    await until(async () => (await overlay.text()).includes('Sentence number 5.'), 'the first words')
+    const place = await overlay.area('box')
+    await page.keyboard.press('Alt+h')
+    await until(async () => !(await overlay.area('box')), 'the answer to hide')
+    await page.waitForTimeout(300)
+    assert.deepEqual(await overlay.names(), [])
+    await shot('hidden')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Alt+h')
+    // It rises a few pixels while it appears.
+    await until(async () => {
+      const again = await overlay.area('box')
+      return again?.left === place.left && again.top === place.top
+    }, 'the answer to be back in its place')
+    assert.ok((await overlay.text()).includes('Sentence number 8.'), 'it was written meanwhile')
+    await panel.press('h', 'KeyH', 1)
+    await until(async () => !(await overlay.area('box')), 'the answer to hide from the panel')
+    await page.keyboard.press('Alt+h')
+    await close()
+    await worker.evaluate(() => chrome.storage.local.set({ showBar: true }))
+    await page.waitForTimeout(400)
   })
 
   await test('a problem of the AI service is explained in the box', async () => {

@@ -1,12 +1,12 @@
 /**
- * The bar under selected text, and the shortcuts on the page. The bar appears only on sites the user has allowed, only
- * for text that is worth asking about, and sends nothing until one of its buttons is pressed.
+ * The shortcuts on the page, and the bar under selected text. Both work only on sites the user has allowed. The bar is
+ * off until the user turns it on, appears only for text that is worth asking about, and sends nothing by itself.
  */
 import type { SelectionAction } from '@/shared/intents'
 import { button, CLOSE_ICON, createLayer, icon, MARK_ICON } from '@/shared/layer'
 import { readPress } from '@/shared/press'
 import { ON_SELECTION, type Command } from '~/shared/commands'
-import { SETUP_CHANGED, type ContentMessage, type PageSetup } from '~/shared/messages'
+import { SETUP_CHANGED, TOGGLE_ANSWER, type ContentMessage, type PageSetup } from '~/shared/messages'
 import { selectionInPage } from '~/shared/page'
 import { anchorOf, place, type Anchor } from './anchor'
 import type { showAnswer } from './answer'
@@ -19,7 +19,7 @@ const scope = globalThis as Scope
 
 let layer: ReturnType<typeof createLayer> | null = null
 let anchor: Anchor | null = null
-let setup: PageSetup = { ok: true, on: false, keys: {} }
+let setup: PageSetup = { ok: true, on: false, bar: false, keys: {} }
 let dismissed = false
 /** The text whose answer is on the page. The bar would cover it. */
 let answering = ''
@@ -133,7 +133,7 @@ function toggleMenu(more: HTMLButtonElement) {
 }
 
 function update() {
-  if (dismissed || !setup.on || !isAlive()) return hide()
+  if (dismissed || !setup.on || !setup.bar || !isAlive()) return hide()
   const selection = meaningfulSelection()
   const isAnswered = scope.quickassistAnswer?.isOpen() && String(selection) === answering
   if (selection && !isAnswered) show(selection)
@@ -152,6 +152,7 @@ function onKeyDown(event: KeyboardEvent) {
   event.stopImmediatePropagation()
   const action = ON_SELECTION[found]
   if (action) return void run(action)
+  if (found === 'toggle-answer') return scope.quickassistAnswer?.toggle()
   if (found === 'stop-answer') scope.quickassistAnswer?.stop()
   void tell({ type: 'command', command: found })
 }
@@ -159,7 +160,7 @@ function onKeyDown(event: KeyboardEvent) {
 async function readSetup() {
   const reply = (await tell({ type: 'page-setup' })) as PageSetup | undefined
   if (reply?.ok) setup = reply
-  if (!setup.on) hide()
+  if (!setup.on || !setup.bar) hide()
 }
 
 function start() {
@@ -179,6 +180,7 @@ function start() {
   window.addEventListener('blur', () => layer && !document.hasFocus() && hide())
   chrome.runtime.onMessage.addListener((message) => {
     if (message === SETUP_CHANGED) void readSetup()
+    if (message === TOGGLE_ANSWER) scope.quickassistAnswer?.toggle()
   })
   void readSetup().then(() => document.hasFocus() && update())
 }

@@ -7,8 +7,9 @@ import { MAX_SELECTION_CHARS, type IntentBody, type SelectionAction } from '@/sh
 import { logError } from '@/shared/log'
 import { forgetIntent, sendIntent, type PanelIntent } from '~/shared/intents'
 import { isCommand, ON_SELECTION, readKeys, type Command } from '~/shared/commands'
-import { ANSWER_PORT, readMessage, type Message, type PageSetup, type Reply } from '~/shared/messages'
+import { ANSWER_PORT, readMessage, TOGGLE_ANSWER, type Message, type PageSetup, type Reply } from '~/shared/messages'
 import { openPanel } from '~/shared/panel'
+import { getLocal } from '~/shared/storage'
 import { accessProblem, isProtected, readSelection } from '~/shared/tabs'
 import { answerOverPort } from './answer'
 import { cancelCapture, finishCapture, startCapture } from './capture'
@@ -31,7 +32,7 @@ chrome.permissions.onAdded.addListener(() => void syncSelectionButton())
 chrome.permissions.onRemoved.addListener(() => void syncSelectionButton())
 chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.hiddenSites || changes.backendUrl) void syncSelectionButton()
-  else if (changes.keys) void tellPages()
+  else if (changes.keys || changes.showBar) void tellPages()
 })
 
 function showPanel(tab: Tab) {
@@ -92,6 +93,7 @@ const WITHOUT_OPENING: readonly string[] = ['stop-answer', 'clear-conversation']
 function run(command: Command, tab: Tab) {
   const action = ON_SELECTION[command]
   if (action) return answerSelection(tab, action)
+  if (command === 'toggle-answer') return void chrome.tabs.sendMessage(tab.id!, TOGGLE_ANSWER).catch(() => undefined)
   if (!WITHOUT_OPENING.includes(command)) showPanel(tab)
   const intent = INTENTS[command]
   if (command === 'capture-region') void startCapture(tab)
@@ -117,7 +119,7 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
   const tab = sender.tab!
   switch (message.type) {
     case 'page-setup':
-      return { ok: true, on: await isOnFor(sender.url), keys: await readKeys() }
+      return { ok: true, on: await isOnFor(sender.url), bar: (await getLocal()).showBar, keys: await readKeys() }
     case 'load-answer':
       return void (await chrome.scripting.executeScript({ target: { tabId: tab.id! }, files: ['content/answer.js'] }))
     case 'selection':

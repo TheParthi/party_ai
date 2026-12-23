@@ -2,7 +2,7 @@
 import type { SelectionAction } from '@/shared/intents'
 import { getLocal } from './storage'
 
-/** The names in scripts/manifest.mjs. */
+/** The names in scripts/manifest.mjs, and `toggle-answer`, which only pages and the panel know. */
 export type Command =
   | 'open-assistant'
   | 'capture-region'
@@ -17,6 +17,7 @@ export type Command =
   | 'debug-code'
   | 'analyse-image'
   | 'toggle-panel'
+  | 'toggle-answer'
   | 'stop-answer'
   | 'clear-conversation'
 
@@ -33,6 +34,7 @@ export const COMMANDS: { command: Command; label: string; keys: string | null }[
   { command: 'rewrite-selection', label: 'Rewrite the selected text', keys: 'Alt+R' },
   { command: 'ask-selection', label: 'Ask about the selected text in the panel', keys: 'Alt+W' },
   { command: 'capture-region', label: 'Capture part of the page', keys: 'Alt+X' },
+  { command: 'toggle-answer', label: 'Hide or show the answer on the page', keys: 'Alt+H' },
   { command: 'toggle-panel', label: 'Show or hide the panel', keys: 'Alt+Q' },
   { command: 'open-coding', label: 'Open Code', keys: null },
   { command: 'analyse-image', label: 'Explain the captured picture', keys: null },

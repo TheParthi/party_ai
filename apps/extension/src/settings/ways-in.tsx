@@ -8,7 +8,7 @@ export function WaysIn() {
   const panel = keys?.['toggle-panel']
   return (
     <dl className="pt-2 text-sm">
-      <Way name="Selected text">Press Answer in the bar under it, or right-click it.</Way>
+      <Way name="Selected text">Select it and press your shortcut, or right-click it.</Way>
       <Way name="Toolbar">Click the QuickAssist icon on any page.</Way>
       <Way name="Keyboard">
         {answer || panel ? (

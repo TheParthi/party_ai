@@ -1,4 +1,7 @@
-/** The answer in a box under the selected text. The box grows for programs. Closing it stops an answer that is being written. */
+/**
+ * The answer in a box under the selected text. The box grows for programs. Closing it stops an answer that is being
+ * written; hiding it does not, and the same keys bring it back.
+ */
 import { button, CLOSE_ICON, createLayer, icon, MARK_ICON } from '@/shared/layer'
 import type { SelectedText, SelectionAction } from '@/shared/intents'
 import { ANSWER_PORT, type AnswerEvent, type ContentMessage } from '~/shared/messages'
@@ -69,7 +72,7 @@ const CSS = `
   @keyframes pulse { from { opacity: .25 } }
   @media (prefers-reduced-motion: reduce) { .box, .wait::after { animation: none } }`
 
-type Open = { close: () => void; stop: () => void }
+type Open = { close: () => void; stop: () => void; toggle: () => void; isHidden: () => boolean }
 let open: Open | null = null
 
 export function showAnswer(action: Action, selection: SelectedText, anchor: Anchor) {
@@ -94,10 +97,11 @@ export function showAnswer(action: Action, selection: SelectedText, anchor: Anch
   let text = ''
   let frame = 0
   let moved = false
+  let hidden = false
   let port: chrome.runtime.Port | null = null
   let timer = 0
   const position = () => {
-    if (!moved) place(box, anchor, USUAL_HEIGHT)
+    if (!moved && !hidden) place(box, anchor, USUAL_HEIGHT)
   }
   const say = (words: string, className: string) => {
     const line = document.createElement('p')
@@ -188,7 +192,7 @@ export function showAnswer(action: Action, selection: SelectedText, anchor: Anch
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') close()
+    if (event.key === 'Escape' && !hidden) close()
   }
   function close() {
     disconnect()
@@ -199,7 +203,13 @@ export function showAnswer(action: Action, selection: SelectedText, anchor: Anch
     window.removeEventListener('resize', position)
     if (open === me) open = null
   }
-  const me: Open = { close, stop }
+  function toggle() {
+    hidden = !hidden
+    if (hidden) return host.style.setProperty('display', 'none', 'important')
+    host.style.setProperty('display', 'block', 'important')
+    position()
+  }
+  const me: Open = { close, stop, toggle, isHidden: () => hidden }
 
   const mark = document.createElement('span')
   mark.innerHTML = MARK_ICON
@@ -229,6 +239,7 @@ export function showAnswer(action: Action, selection: SelectedText, anchor: Anch
   position()
 }
 showAnswer.stop = () => open?.stop()
-showAnswer.isOpen = () => open !== null
+showAnswer.toggle = () => open?.toggle()
+showAnswer.isOpen = () => open !== null && !open.isHidden()
 
 ;(globalThis as { quickassistAnswer?: typeof showAnswer }).quickassistAnswer = showAnswer
