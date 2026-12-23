@@ -6,13 +6,14 @@ import { ConfirmDialog } from '@ui/confirm-dialog'
 import { Field } from '@ui/field'
 import { RadioCards, type RadioCardOption } from '@ui/radio-cards'
 import { Select } from '@ui/select'
+import { Switch } from '@ui/switch'
 import { api } from '@/api/client'
 import { signOut, updateCurrentUser, useCurrentUser, type CurrentUser } from '@/api/session'
 import type { Theme } from '@/api/theme'
 import { Keys, useShortcuts, type Command } from '@/shared/shortcuts'
 import { chat } from '../chat'
 import { ViewPage } from '../header'
-import { CONVERSATIONS, queryClient } from '../query'
+import { CONVERSATIONS, queryClient, useConfig } from '../query'
 import { SelectionButtonSites } from './selection-button-sites'
 import { ServerAddress } from './server-address'
 
@@ -24,6 +25,9 @@ export default function SettingsView() {
       </Part>
       <Part title="Answers">
         <Answers />
+      </Part>
+      <Part title="Pictures">
+        <Pictures />
       </Part>
       <Part title="Appearance">
         <Appearance />
@@ -123,6 +127,42 @@ function Answers() {
   )
 }
 
+function Pictures() {
+  const { preferences } = useCurrentUser()
+  const change = usePreference()
+  const days = useConfig().data?.image_retention_days ?? 7
+  const [asking, setAsking] = useState(false)
+  async function deleteAll() {
+    await chat.deleteImage()
+    queryClient.removeQueries({ queryKey: ['image'] })
+    toast.success('All kept pictures deleted')
+  }
+  return (
+    <>
+      <div className="flex items-start gap-4 text-sm">
+        <label htmlFor="keep-pictures" className="min-w-0 flex-1">
+          <span className="block font-medium">Keep pictures with conversations</span>
+          <span className="block text-muted">
+            {`Your server keeps the pictures you send for ${days === 1 ? 'one day' : `${days} days`}, so that you see them when you open a conversation again. When this is off, they are gone after the answer.`}
+          </span>
+        </label>
+        <Switch id="keep-pictures" checked={preferences.keep_images} onCheckedChange={(keep_images) => change.mutate({ keep_images })} />
+      </div>
+      <Button size="sm" variant="danger-outline" onClick={() => setAsking(true)}>
+        Delete all kept pictures
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Delete all kept pictures?"
+        description="They are removed from your server. Your conversations stay. This cannot be undone."
+        confirmLabel="Delete all"
+        onConfirm={deleteAll}
+      />
+    </>
+  )
+}
+
 const THEMES: RadioCardOption<Theme>[] = [
   { value: 'SYSTEM', label: 'Same as device' },
   { value: 'LIGHT', label: 'Light' },
@@ -199,6 +239,7 @@ function Privacy() {
     <>
       <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-muted">
         <li>Nothing leaves a page until you press a button or a shortcut that sends it. Before a whole page is sent, you can read what will be sent.</li>
+        <li>A picture of the page is taken only after you choose an area and confirm it. You see it here before you send it.</li>
         <li>Your questions and the answers are stored on your server. The server passes them to its AI provider to answer.</li>
         <li>Your password and the provider's keys are never stored in this extension.</li>
       </ul>

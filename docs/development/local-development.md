@@ -43,7 +43,8 @@ LIVE_GEMINI_API_KEY=… LIVE_GEMINI_MODEL=… node infrastructure/scripts/py.mjs
 ```
 
 `LIVE_OPENAI_API_KEY` with `LIVE_OPENAI_MODEL`, and `LIVE_COMPATIBLE_API_KEY` with `LIVE_COMPATIBLE_MODEL` and
-`LIVE_COMPATIBLE_URL`, work the same way. In PowerShell use `$env:LIVE_GEMINI_API_KEY = '…'` first.
+`LIVE_COMPATIBLE_URL`, work the same way. For a model that accepts images, add `LIVE_GEMINI_VISION=1` (or `OPENAI`, `COMPATIBLE`) to
+include eight picture questions; `-s` prints the answers. `LIVE_TIMEOUT_SECONDS` gives a slow local model more time. In PowerShell use `$env:LIVE_GEMINI_API_KEY = '…'` first.
 
 A free local model also works:
 
@@ -51,6 +52,8 @@ A free local model also works:
 docker run --rm -p 127.0.0.1:8290:8080 -v /path/to/models:/models:ro ghcr.io/ggml-org/llama.cpp:server \
   -m /models/model.gguf --host 0.0.0.0 --alias local-model --api-key any-local-key
 ```
+
+For pictures, use a vision model and add its projector with `--mmproj /models/mmproj.gguf`.
 
 To use it in the running application, set `PROVIDER_ALLOW_PRIVATE_URLS=true` in `.env`, restart the backend and add
 an OpenAI-compatible provider with the address `http://127.0.0.1:8290/v1`.

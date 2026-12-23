@@ -6,6 +6,9 @@ A provider is tested only when its credentials are in the environment, because a
     LIVE_GEMINI_API_KEY      LIVE_GEMINI_MODEL      for example gemini-2.5-flash-lite
     LIVE_OPENAI_API_KEY      LIVE_OPENAI_MODEL
     LIVE_COMPATIBLE_API_KEY  LIVE_COMPATIBLE_MODEL  LIVE_COMPATIBLE_URL   any OpenAI-compatible server
+
+The picture tests also need LIVE_GEMINI_VISION=1, LIVE_OPENAI_VISION=1 or LIVE_COMPATIBLE_VISION=1, because
+not every model accepts images. LIVE_TIMEOUT_SECONDS gives a slow local model more time than the usual 60.
 """
 
 import os
@@ -17,10 +20,12 @@ import pytest
 from fastapi import FastAPI
 
 from tests.integration.ai_support import ASK, STREAM, parse_events
+from tests.live import pictures
 
 pytestmark = pytest.mark.live
 
 PROVIDERS = {"gemini": "GEMINI", "openai": "OPENAI", "openai_compatible": "COMPATIBLE"}
+TIMEOUT = int(os.environ.get("LIVE_TIMEOUT_SECONDS", "60"))
 REFUSED = "sk-this-key-is-not-valid-0000"
 
 
@@ -104,3 +109,70 @@ async def test_complete_flow(app: FastAPI, super_admin: httpx.AsyncClient, provi
     assert overview["month"]["succeeded"] == 2
     budget = overview["monthly_budget"]
     assert Decimal(budget["reserved"]) == 0 and Decimal(budget["used"]) > 0
+
+
+async def set_up(admin: httpx.AsyncClient, provider_type: str, live: dict[str, str], **model: Any) -> None:
+    """A provider with one enabled model that answers every kind of question."""
+
+    async def call(method: str, path: str, body: Any = None) -> Any:
+        response = await admin.request(method, f"/api/v1{path}", json=body, timeout=TIMEOUT + 30)
+        assert response.status_code < 300, response.text
+        return response.json()
+
+    await call(
+        "PATCH", "/settings", {"max_output_tokens": 400, "request_timeout_seconds": TIMEOUT, "max_retries": 0}
+    )
+    provider = await call(
+        "POST", "/providers", {"name": "Live", "provider_type": provider_type, "base_url": live.get("URL")}
+    )
+    await call("POST", f"/providers/{provider['id']}/credentials", {"api_key": live["API_KEY"]})
+    assert (await call("POST", f"/providers/{provider['id']}/test"))["ok"] is True
+    await call("POST", f"/providers/{provider['id']}/enable")
+    created = await call(
+        "POST",
+        "/models",
+        {
+            "provider_id": provider["id"],
+            "model_identifier": live["MODEL"],
+            "display_name": "Live model",
+            **model,
+        },
+    )
+    await call("PATCH", f"/models/{created['id']}", {"is_enabled": True})
+    for route in await call("GET", "/routing"):
+        if route["is_available"]:
+            await call(
+                "PUT", f"/routing/{route['task_type']}", {"is_enabled": True, "model_ids": [created["id"]]}
+            )
+
+
+PICTURES = {
+    "screenshot": ("DESCRIBE", "", pictures.screenshot, ["backup", "weekly", "photos"]),
+    "error": ("ERROR", "", pictures.error, ["8080", "port"]),
+    "diagram": ("DIAGRAM", "", pictures.diagram, ["browser", "server", "database"]),
+    "chart": ("CHART", "", pictures.chart, ["mar", "80", "35"]),
+    "mathematics": ("MATH", "", pictures.mathematics, ["3x", "5"]),
+    "code": ("CODE", "", pictures.code, ["factorial", "return"]),
+    "question": ("ASK", "Which month has the tallest bar? Answer with one word.", pictures.chart, ["mar"]),
+    "text": ("EXTRACT_TEXT", "", pictures.error, ["port 8080 is already in use"]),
+}
+
+
+@pytest.mark.parametrize("provider_type", PROVIDERS)
+async def test_pictures(app: FastAPI, super_admin: httpx.AsyncClient, provider_type: str) -> None:
+    """The model has to report what is really in each picture."""
+    live = configured(provider_type)
+    if not os.environ.get(f"LIVE_{PROVIDERS[provider_type]}_VISION"):
+        pytest.skip(f"not configured: LIVE_{PROVIDERS[provider_type]}_VISION")
+    await set_up(super_admin, provider_type, live, supports_image_input=True)
+    wrong = []
+    for name, (action, message, draw, expected) in PICTURES.items():
+        body = {"action": action, "message": message, "images": [{"data": draw(), "name": name}]}
+        response = await super_admin.post("/api/v1/answer/image", json=body, timeout=TIMEOUT + 30)
+        assert response.status_code == 200, response.text
+        answer = response.json()
+        print(f"\n=== {name} ({answer['latency_ms']} ms)\n{answer['answer']}")  # noqa: T201
+        assert answer["tokens"]["source"] == "PROVIDER"
+        if missing := [word for word in expected if word not in answer["answer"].lower()]:
+            wrong.append((name, missing))
+    assert not wrong

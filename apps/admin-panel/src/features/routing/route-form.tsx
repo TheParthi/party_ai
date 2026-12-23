@@ -15,6 +15,11 @@ import { ApiError } from '@/lib/http'
 import { useSaveRoute, type Route } from './api'
 
 const MAX_MODELS = 5
+const SWITCH: Partial<Record<Route['task_type'], string>> = {
+  GENERAL_TEXT: 'Answer text questions',
+  IMAGE: 'Answer questions about pictures',
+  CODING: 'Answer coding questions',
+}
 type Props = { route: Route; models: Model[]; settings: RuntimeSettings }
 
 /** Reads an optional whole number. Undefined means it is not valid. */
@@ -78,7 +83,8 @@ export function RouteForm({ route, models, settings }: Props) {
     }
   }
 
-  const usable = models.filter((model) => model.is_enabled && !chosen.includes(model.id))
+  const canAnswer = (model: Model) => route.task_type !== 'IMAGE' || model.supports_image_input
+  const usable = models.filter((model) => model.is_enabled && canAnswer(model) && !chosen.includes(model.id))
   const nameOf = (id: string) => models.find((model) => model.id === id)
 
   if (models.length === 0) {
@@ -101,8 +107,8 @@ export function RouteForm({ route, models, settings }: Props) {
     <form onSubmit={(event) => void submit(event)} noValidate className="max-w-2xl space-y-6">
       <label className="flex min-h-11 items-center justify-between gap-4 text-sm">
         <span>
-          <span className="block font-medium">Answer text questions</span>
-          <span className="block text-muted">When this is off, every question is refused.</span>
+          <span className="block font-medium">{SWITCH[route.task_type]}</span>
+          <span className="block text-muted">When this is off, these questions are refused.</span>
         </span>
         <Switch
           checked={enabled}

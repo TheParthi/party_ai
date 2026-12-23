@@ -92,7 +92,15 @@ export async function attach(browser, match) {
       enabled,
     )
   const click = async (name) => {
-    const { x, y } = await until(() => locate(name), `"${name}" to be pressable`).catch(async (error) => {
+    // Pressed once it stands still, as an answer above it can still be moving it.
+    let before
+    const settled = async () => {
+      const now = await locate(name)
+      const same = now && before && now.x === before.x && now.y === before.y
+      before = now
+      return same && now
+    }
+    const { x, y } = await until(settled, `"${name}" to be pressable`).catch(async (error) => {
       throw await describe(error, log)
     })
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {

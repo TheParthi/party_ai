@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@ui/button'
 import { ErrorState } from '@ui/states'
 import { LoadingNote, Skeleton } from '@ui/skeleton'
-import { chat, useChat, type ChatState } from '../chat'
+import { canRegenerate, chat, useChat, type ChatState } from '../chat'
 import { CONFIG, queryClient } from '../query'
 import { openConversation, regenerate, retry } from '../workspace'
 import { Message } from './message'
@@ -48,7 +48,7 @@ function Thread({ state }: { state: ChatState }) {
           )}
           <ol className="space-y-4">
             {messages.map((message, index) => (
-              <Message key={message.key} message={message} last={index === messages.length - 1} idle={activity === 'idle'} />
+              <Message key={message.key} message={message} last={index === messages.length - 1} idle={activity === 'idle'} again={canRegenerate(messages)} />
             ))}
           </ol>
           <Problem state={state} />

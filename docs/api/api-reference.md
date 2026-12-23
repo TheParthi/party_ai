@@ -48,7 +48,10 @@ body as `csrf_token`. See [the extension's sign-in](../extension/authentication.
 |---|---|---|
 | `POST /answer/text` | User | Complete answer, or events with `"stream": true`. `action` and `source` are described in [text processing](../text-intelligence/text-processing.md#api) |
 | `POST /answer/text/stream` | User | Always events |
-| `POST /conversations/{id}/regenerate` | User | Answers the last question again, as events. The old answer stays if this fails |
+| `POST /answer/image` | User | A question about up to 4 pictures, or no question at all: [image processing](../image-intelligence/image-processing.md#api). Up to 40 MB |
+| `POST /conversations/{id}/regenerate` | User | Answers the last question again, as events. The old answer stays if this fails. A question about pictures needs them again in `images` unless they are kept |
+| `GET`, `DELETE /images/{id}` | User | A picture the user has chosen to keep |
+| `DELETE /images` | User | Deletes all of one's own kept pictures |
 | `GET /assistant/config` | User | Which kinds of question work now, and the limits. Names no provider or model |
 | `GET`, `POST /conversations` | User | Own conversations, *paged*, with `search` in titles and messages; start an empty one |
 | `GET /conversations/{id}` | User | With messages, *paged*, oldest first |

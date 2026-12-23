@@ -70,3 +70,15 @@ test('warns about a model that requests skip now', async () => {
   openApp('/routing', { ...base, 'GET /routing': [route({ targets: [routeTarget({ problem: 'It is turned off.' })] })] })
   expect(await screen.findByText('It is turned off. Requests skip it.')).toBeInTheDocument()
 })
+
+test('offers only models that read images for questions about pictures', async () => {
+  const sees = model({ id: 'model-3', display_name: 'Seeing model', supports_image_input: true })
+  const { user } = openApp('/routing', {
+    ...base,
+    'GET /routing': [route({ task_type: 'IMAGE', targets: [] })],
+    'GET /models': [model(), sees],
+  })
+  expect(await screen.findByText('Answer questions about pictures')).toBeInTheDocument()
+  await user.click(screen.getAllByRole('combobox')[0]!)
+  expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([expect.stringContaining('Seeing model')])
+})

@@ -1,0 +1,55 @@
+# Capturing part of a page
+
+How an area of the visible page becomes a picture in the side panel. Nothing is captured before the user confirms an area,
+and nothing is sent before the user presses Send or an action.
+
+## Steps
+
+1. **Start:** the Capture button in Image mode, the popup, the right-click menu or the shortcut (Alt+Shift+S on Windows).
+2. **Choose:** the page is dimmed. Drag over a part of it. Eight handles change the size; dragging inside moves the area. Without a
+   mouse, arrow keys move it and Shift with an arrow changes its size.
+3. **Confirm:** "Use this area" or Enter. Escape, "Cancel" on the page or "Cancel" in the panel ends it without a picture.
+4. **Look:** the picture appears in the panel with its size in pixels. Press it to see it large. "Capture again" replaces it, the
+   cross removes it.
+5. **Ask:** Send, or an action such as Explain.
+
+## How it works
+
+| Step | Where |
+|---|---|
+| Draw the overlay in a closed shadow root in the top layer, above dialogs of the page | `content/region.ts` |
+| Remove the overlay, wait two frames, report the area | `content/region.ts` |
+| Check that this extension started the selection and that the tab is still in front | `background/capture.ts` |
+| Take a screenshot of the visible tab and keep only the area | `background/capture.ts` |
+| Hand the picture to the panel | `shared/intents.ts` |
+
+The screenshot of the whole tab exists only inside the service worker, for the moment of cutting.
+
+## Accuracy
+
+The area is measured in CSS pixels, the screenshot in device pixels. `devicePixelRatio` connects them; it already
+contains display scaling and browser zoom. Chrome rounds the size of a zoomed page to whole pixels, so deriving the ratio from
+that size would be off by up to a pixel at the far edge. When the ratio does not fit the screenshot, the screenshot
+decides. Pinch zoom is included through the visual viewport.
+
+A browser test captures a box with four colours on a scrolled page and compares the corners of the picture:
+
+| Display scaling | Browser zoom | Result |
+|---|---|---|
+| 100% | 75, 100, 125, 150% | Exact, or within one pixel where the edge itself lies between two pixels |
+| 150% | 75, 100, 125, 150% | The same |
+| 200% | 75, 100, 125, 150% | The same |
+
+Pinch zoom is covered by a unit test only.
+
+## What cannot be captured
+
+- **Protected pages:** `chrome://` pages, the Chrome Web Store and some documents. The panel says so.
+- **Anything outside the tab:** other programs, the desktop, other windows. An extension that could do that would need
+  a broad permission. Take a screenshot with the computer instead (Windows+Shift+S, or Cmd+Ctrl+Shift+4 on a Mac) and
+  paste it into the panel. A saved file can be chosen or dropped.
+- **Parts that are not visible:** scroll there first. Scrolling is off while the area is being chosen.
+- **A tab you have left:** if another tab is in front when the area is confirmed, nothing is captured.
+
+Chrome must have given access to the page: a click on the toolbar icon, a menu entry or a shortcut does that. The
+Capture button inside the panel uses that access and explains what to do when it is missing. See [permissions](../extension/permissions.md).

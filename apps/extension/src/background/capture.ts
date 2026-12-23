@@ -1,4 +1,5 @@
 /** Capturing a chosen part of the visible page. Nothing is captured before the user confirms an area. */
+import { toDataUrl } from '@/shared/data-url'
 import { cropArea, type Rect, type Viewport } from '@/shared/geometry'
 import { sendIntent, type CapturedImage } from '@/shared/intents'
 import { CANCEL_REGION } from '@/shared/messages'
@@ -35,10 +36,22 @@ export async function finishCapture(tab: chrome.tabs.Tab, rect: Rect, viewport: 
     return
   }
   try {
-    const screenshot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' })
+    const screenshot = await photograph(tab.windowId)
     await sendIntent(tab.windowId, { kind: 'image', image: await crop(screenshot, rect, viewport) })
   } catch {
     await sendIntent(tab.windowId, { kind: 'problem', message: accessProblem(tab.url).message })
+  }
+}
+
+/** Chrome allows two of these in a second. Someone who is quicker waits a moment. */
+async function photograph(windowId: number) {
+  const take = () => chrome.tabs.captureVisibleTab(windowId, { format: 'png' })
+  try {
+    return await take()
+  } catch (error) {
+    if (!String(error).includes('MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND')) throw error
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+    return take()
   }
 }
 
@@ -51,12 +64,4 @@ export async function crop(screenshot: string, rect: Rect, viewport: Viewport): 
   let dataUrl = await toDataUrl(await canvas.convertToBlob({ type: 'image/png' }))
   if (dataUrl.length > MAX_DATA_URL) dataUrl = await toDataUrl(await canvas.convertToBlob({ type: 'image/webp', quality: 0.92 }))
   return { dataUrl, width: area.width, height: area.height, name: 'Part of the page' }
-}
-
-/** Service workers have no FileReader for this. */
-async function toDataUrl(blob: Blob) {
-  const bytes = new Uint8Array(await blob.arrayBuffer())
-  let text = ''
-  for (let start = 0; start < bytes.length; start += 32_768) text += String.fromCharCode(...bytes.subarray(start, start + 32_768))
-  return `data:${blob.type};base64,${btoa(text)}`
 }

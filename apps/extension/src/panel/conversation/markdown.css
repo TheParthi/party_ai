@@ -89,6 +89,16 @@
     overflow-wrap: normal;
     tab-size: 2;
   }
+  /* A long formula scrolls by itself, and the panel does not. */
+  .katex-display {
+    margin: 0;
+    padding: 0.25em 0;
+    overflow: auto hidden;
+  }
+  .katex {
+    font-size: 1.1em;
+    overflow-wrap: normal;
+  }
   table {
     min-width: 100%;
     overflow-wrap: normal;

@@ -5,14 +5,19 @@ import { readMessage } from './messages'
 import { accessProblem, NOT_ALLOWED, PROTECTED_PAGE } from './tabs'
 
 const visual = { offsetLeft: 0, offsetTop: 0, scale: 1, width: 1000, height: 500 }
-const viewport = { width: 1000, height: 500, visual }
+const viewport = { width: 1000, height: 500, ratio: 1, visual }
 
 describe('the area of a screenshot', () => {
   const rect = { x: 100, y: 40, width: 200, height: 100 }
   it.each([1, 1.25, 1.5, 2])('follows a display scale of %s', (scale) => {
     const image = { width: 1000 * scale, height: 500 * scale }
-    expect(cropArea(rect, viewport, image)).toEqual({ x: 100 * scale, y: 40 * scale, width: 200 * scale, height: 100 * scale })
+    expect(cropArea(rect, { ...viewport, ratio: scale }, image)).toEqual({ x: 100 * scale, y: 40 * scale, width: 200 * scale, height: 100 * scale })
   })
+  it('is exact although Chrome rounds the size of a zoomed page', () => {
+    const zoomed = { ...viewport, width: 613, height: 400, ratio: 3 }
+    expect(cropArea({ x: 120, y: 0, width: 200, height: 10 }, zoomed, { width: 1840, height: 1200 })).toEqual({ x: 360, y: 0, width: 600, height: 30 })
+  })
+
   it('follows pinch zoom', () => {
     const zoomed = { ...viewport, visual: { offsetLeft: 100, offsetTop: 40, scale: 2, width: 500, height: 250 } }
     expect(cropArea(rect, zoomed, { width: 1000, height: 500 })).toEqual({ x: 0, y: 0, width: 400, height: 200 })

@@ -43,7 +43,7 @@ async def test_provider_types_describe_what_exists(admin: httpx.AsyncClient) -> 
     types = {t["type"]: t for t in (await admin.get(f"{API}/provider-types")).json()}
     assert set(types) == {"gemini", "openai", "openai_compatible"}
     assert types["openai_compatible"]["default_base_url"] is None
-    assert "IMAGE_INPUT" not in types["gemini"]["capabilities"]  # not implemented yet, so not claimed
+    assert "IMAGE_INPUT" in types["gemini"]["capabilities"]
 
 
 async def test_create_and_unconfigured_state(admin: httpx.AsyncClient) -> None:

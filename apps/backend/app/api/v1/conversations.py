@@ -14,7 +14,7 @@ from app.schemas.answers import (
     MessageOut,
 )
 from app.schemas.common import Page
-from app.services import conversations
+from app.services import conversations, images
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -49,9 +49,13 @@ async def get_conversation(
 ) -> ConversationDetail:
     conversation = await conversations.get(db, principal.user.id, conversation_id)
     found, total = await conversations.messages(db, conversation_id, limit, offset)
+    messages = [MessageOut.model_validate(m) for m in found]
+    await images.mark_kept(
+        db, principal.user.id, [image for m in messages if m.details for image in m.details.images]
+    )
     return ConversationDetail(
         **ConversationOut.model_validate(conversation).model_dump(),
-        messages=[MessageOut.model_validate(m) for m in found],
+        messages=messages,
         total_messages=total,
     )
 

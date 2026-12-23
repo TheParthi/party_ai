@@ -3,10 +3,9 @@ import { X } from 'lucide-react'
 import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
 import { ErrorState, Notice } from '@ui/states'
-import { sendToBackground } from '@/shared/messages'
 import { MODES, modeOf } from '../modes/registry'
 import { useConfig } from '../query'
-import { update, useWorkspace } from '../workspace'
+import { stopChoosing, update, useWorkspace } from '../workspace'
 
 /** The lower part of the panel: how to ask, and the field that goes with it. */
 export function ComposerDock() {
@@ -79,18 +78,15 @@ function ModeTabs() {
 }
 
 function CurrentMode() {
-  const { mode, capture } = useWorkspace()
+  const { mode, choosing } = useWorkspace()
   const config = useConfig()
   const { task, missing, Component } = modeOf(mode)
   const { data } = config
   const ready = Boolean(Component) && (data ? data.ai_enabled && data.ready.includes(task) : config.isPending)
 
   // There is no use in choosing an area for a mode that cannot answer.
-  const choosing = capture?.status === 'choosing' ? capture.tabId : null
   useEffect(() => {
-    if (ready || !data || choosing === null) return
-    void sendToBackground({ type: 'cancel-capture', tabId: choosing })
-    update({ capture: null })
+    if (!ready && data && choosing !== null) stopChoosing()
   }, [ready, data, choosing])
 
   if (ready && Component) {

@@ -169,6 +169,7 @@ export function startRegion() {
       viewport: {
         width,
         height,
+        ratio: window.devicePixelRatio,
         visual: {
           offsetLeft: visual?.offsetLeft ?? 0,
           offsetTop: visual?.offsetTop ?? 0,

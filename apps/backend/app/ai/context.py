@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from app.ai.adapters.base import ChatMessage, GenerationRequest, MessageRole
-from app.ai.prompts import Brief, Turn, wrap_material
+from app.ai.prompts import Brief, PreparedImage, Turn, wrap_material
 from app.ai.types import Target
 from app.services.settings import RuntimeSettings
 
@@ -23,6 +23,12 @@ def estimate_tokens(text: str) -> int:
     Tamil or Hindi letter as a whole token.
     """
     return math.ceil(len(text.encode()) / _BYTES_PER_TOKEN)
+
+
+def estimate_image_tokens(image: PreparedImage) -> int:
+    """Providers count images differently, so take the highest of their published methods."""
+    tiles = {side: math.ceil(image.width / side) * math.ceil(image.height / side) for side in (512, 768)}
+    return max(tiles[512] * 170 + 85, tiles[768] * 258, math.ceil(image.width * image.height / 750))
 
 
 @dataclass(frozen=True)
@@ -64,7 +70,9 @@ def build_prompt(
 ) -> Prompt | None:
     """Keep the newest history that fits. Return ``None`` when even the question alone does not fit."""
     output = min(settings.max_output_tokens, target.max_output_tokens or settings.max_output_tokens)
-    room = settings.max_context_tokens
+    # Images come on top of the limit for text. A large one alone could otherwise use it up.
+    image_tokens = sum(estimate_image_tokens(image) for image in brief.turn.images)
+    room = settings.max_context_tokens + image_tokens
     if target.context_window is not None:
         output = min(output, max(target.context_window // 2, _MIN_OUTPUT_TOKENS))
         room = min(room, target.context_window - output)
@@ -72,7 +80,7 @@ def build_prompt(
     system = "\n\n".join(part for part in (settings.system_instruction, brief.system) if part)
     if summary:
         system += "\n\nNotes about the earlier part of this conversation:\n" + wrap_material("notes", summary)
-    used = estimate_tokens(system) + 2 * _TOKENS_PER_MESSAGE
+    used = estimate_tokens(system) + image_tokens + 2 * _TOKENS_PER_MESSAGE
     fitted = _fit(brief.turn, room - used)
     if fitted is None:
         return None
@@ -90,9 +98,10 @@ def build_prompt(
     # Providers expect a conversation to open with the user.
     while kept and kept[-1].role is not MessageRole.USER:
         used -= estimate_tokens(kept.pop().content) + _TOKENS_PER_MESSAGE
+    ask = ChatMessage(MessageRole.USER, question, tuple(image.data for image in brief.turn.images))
     request = GenerationRequest(
         model=target.model_identifier,
-        messages=[*reversed(kept), ChatMessage(MessageRole.USER, question)],
+        messages=[*reversed(kept), ask],
         max_output_tokens=output,
         system_instruction=system,
     )

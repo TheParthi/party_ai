@@ -28,13 +28,14 @@ export function buildExtension(backend) {
 export const newProfile = () => mkdtempSync(join(tmpdir(), 'quickassist-e2e-'))
 export const removeProfile = (path) => rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
 
-export async function openBrowser(extension, profile, options = {}) {
+/** `scale` is the display scaling of the computer, such as 1.5 for 150%. */
+export async function openBrowser(extension, profile, { scale, ...options } = {}) {
   const context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     headless: process.env.QA_HEADED !== '1',
-    viewport: { width: 1000, height: 700 },
+    viewport: scale ? null : { width: 1000, height: 700 },
     ...options,
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--enable-unsafe-extension-debugging'],
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--enable-unsafe-extension-debugging', ...(scale ? [`--force-device-scale-factor=${scale}`, '--window-size=1300,900'] : [])],
   })
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
   const id = new URL(worker.url()).host

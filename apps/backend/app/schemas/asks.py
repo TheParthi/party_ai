@@ -1,5 +1,6 @@
 """What a user asks for besides their own words. Stored with the message, so it can be answered again."""
 
+import uuid
 from enum import StrEnum
 from typing import Annotated
 
@@ -23,6 +24,17 @@ class TextAction(StrEnum):
     EXPLAIN_TECHNICAL = "EXPLAIN_TECHNICAL"
     EXPLAIN_ERROR = "EXPLAIN_ERROR"
     EXPLAIN_PAGE = "EXPLAIN_PAGE"
+
+
+class ImageAction(StrEnum):
+    ASK = "ASK"
+    DESCRIBE = "DESCRIBE"
+    DIAGRAM = "DIAGRAM"
+    CHART = "CHART"
+    MATH = "MATH"
+    CODE = "CODE"
+    ERROR = "ERROR"
+    EXTRACT_TEXT = "EXTRACT_TEXT"
 
 
 class ResponseStyle(StrEnum):
@@ -52,6 +64,17 @@ class Source(ApiInput):
     """Text around a selection, for understanding it."""
 
 
+class ImageInfo(ApiModel):
+    """What stays of an image in the conversation. The image is kept only if its owner wants that."""
+
+    id: uuid.UUID
+    name: str
+    width: int
+    height: int
+    is_kept: bool = False
+    """``GET /images/{id}`` can return it."""
+
+
 class AskDetails(ApiModel):
     action: str
     note: str = ""
@@ -59,3 +82,4 @@ class AskDetails(ApiModel):
     response_style: ResponseStyle = ResponseStyle.BALANCED
     target_language: str | None = None
     source: Source | None = None
+    images: list[ImageInfo] = []

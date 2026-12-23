@@ -150,6 +150,16 @@ class Platform:
                 for priority, url in enumerate((PRIMARY, BACKUP), start=1)
             )
 
+    async def route(self, task: TaskType, *urls: str) -> None:
+        """Switch another task type on, served by the given models in order."""
+        async with self.sessions.begin() as session:
+            route = (await session.scalars(select(ModelRoute).where(ModelRoute.task_type == task))).one()
+            route.is_enabled = True
+            session.add_all(
+                ModelRouteTarget(route_id=route.id, model_id=self.models[url].id, priority=priority)
+                for priority, url in enumerate(urls, start=1)
+            )
+
     async def edit_model(self, url: str, **values: Any) -> None:
         async with self.sessions.begin() as session:
             model = await session.get_one(AiModel, self.models[url].id)

@@ -11,7 +11,7 @@ export const USER: Schema<'UserOut'> = {
   role: 'USER',
   status: 'ACTIVE',
   theme: 'SYSTEM',
-  preferences: { response_style: 'BALANCED', target_language: 'English' },
+  preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false },
   created_at: '2026-12-01T08:00:00Z',
   last_login_at: null,
 }
@@ -45,7 +45,9 @@ export class Server {
   private routes = new Map<string, Reply[]>()
 
   constructor() {
+    const real = globalThis.fetch
     vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+      if (input.startsWith('data:')) return real(input)
       const { signal, ...rest } = init
       signal?.throwIfAborted()
       const request = new Request(input, rest)

@@ -1,14 +1,18 @@
 """Application factory."""
 
+import asyncio
 import logging
+import re
 import ssl
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from functools import lru_cache
 
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.datastructures import Headers
+from starlette.types import Scope
 
 from app.ai.orchestrator import Orchestrator
 from app.ai.registry import default_registry
@@ -17,10 +21,12 @@ from app.api.v1 import system
 from app.api.v1.router import api_router
 from app.core.config import APP_VERSION, Settings, get_settings
 from app.core.crypto import CredentialCipher
-from app.core.errors import ErrorResponse, register_error_handlers
+from app.core.errors import ErrorResponse, UnauthenticatedError, register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
-from app.db.session import create_engine, create_session_factory, database_is_available
+from app.core.security import read_access_token
+from app.db.session import SessionFactory, create_engine, create_session_factory, database_is_available
+from app.services import images
 from app.services.providers import ProviderService
 
 logger = logging.getLogger(__name__)
@@ -30,6 +36,36 @@ logger = logging.getLogger(__name__)
 def tls_context() -> ssl.SSLContext:
     """Loading the certificate store takes over half a second, so do it once per process."""
     return httpx.create_ssl_context()
+
+
+_TAKES_IMAGES = re.compile(r"/api/v1/(answer/image|conversations/[^/]+/regenerate)")
+
+
+def body_limits(settings: Settings) -> Callable[[Scope], int]:
+    """Bodies are read before a request is authenticated, so only a valid token opens the larger limit."""
+
+    def limit_for(scope: Scope) -> int:
+        if not _TAKES_IMAGES.fullmatch(scope["path"]):
+            return settings.max_request_bytes
+        kind, _, token = Headers(scope=scope).get("authorization", "").partition(" ")
+        try:
+            read_access_token(settings, token if kind.lower() == "bearer" else "")
+        except UnauthenticatedError:
+            return settings.max_request_bytes
+        return settings.max_image_request_bytes
+
+    return limit_for
+
+
+async def remove_expired_images(sessions: SessionFactory) -> None:
+    """Every hour, so an image does not outlive the time its owner was told."""
+    while True:
+        try:
+            async with sessions() as session:
+                await images.remove_expired(session)
+        except Exception:
+            logger.exception("expired_images_not_removed")
+        await asyncio.sleep(3600)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -47,7 +83,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "database_available": available,
             },
         )
+        cleaning = asyncio.create_task(remove_expired_images(app.state.sessions))
         yield
+        cleaning.cancel()
         await app.state.orchestrator.stop_background_work()
         await wait_for_unfinished_work()
         await app.state.http.aclose()
@@ -84,7 +122,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(system.root_router)
     app.include_router(api_router)
 
-    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_bytes)
+    app.add_middleware(BodySizeLimitMiddleware, limit_for=body_limits(settings))
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,

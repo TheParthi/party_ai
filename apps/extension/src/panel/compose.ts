@@ -1,9 +1,11 @@
 /** Turns what the user chose into a request. The panel's components never build request bodies themselves. */
 import type { Schema } from '@quickassist/shared-types'
 import { getSession } from '@/api/session'
+import { IMAGE_ACTIONS, type ImagePreset } from '@/shared/image-actions'
 import type { SelectedText } from '@/shared/intents'
 import { TEXT_ACTIONS, type TextAction } from '@/shared/text-actions'
 import type { Outgoing } from './chat'
+import type { Picture } from './images'
 import { maxContext } from './query'
 
 const PATH = '/answer/text/stream'
@@ -15,7 +17,7 @@ export type Excerpt = SelectedText & {
   total?: number
 }
 
-const NO_DETAILS = { action: 'ASK', note: '', response_style: 'BALANCED', target_language: null, source: null } as const
+const NO_DETAILS = { action: 'ASK', note: '', response_style: 'BALANCED', target_language: null, source: null, images: [] as [] } as const
 
 export function targetLanguage() {
   const session = getSession()
@@ -39,6 +41,18 @@ export function aboutText(action: TextAction, excerpt: Excerpt | null, text = ''
     body: { action, message: words, source },
     content: [request, words].filter(Boolean).join('\n\n'),
     details: { ...NO_DETAILS, action, note: words, source },
+  }
+}
+
+/** An action on the pictures, or the user's own question. Without either, the backend explains what they show. */
+export function aboutPictures(action: ImagePreset | null, pictures: Picture[], text = ''): Outgoing {
+  const preset = action ?? (text ? null : 'DESCRIBE')
+  return {
+    path: '/answer/image',
+    body: { action: preset, message: text, images: pictures.map(({ dataUrl, name }) => ({ data: dataUrl, name })), stream: true },
+    content: [preset && IMAGE_ACTIONS[preset].request, text].filter(Boolean).join('\n\n'),
+    details: { ...NO_DETAILS, action: preset ?? 'ASK', note: preset ? text : '' },
+    images: pictures.map(({ dataUrl, name, width, height }) => ({ src: dataUrl, name, width, height })),
   }
 }
 

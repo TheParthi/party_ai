@@ -549,6 +549,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/answer/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Image
+         * @description Answer a question about up to four images, or explain them when there is no question.
+         *
+         *     Only models that accept images are used. The images are dropped after the answer unless the user has
+         *     chosen to keep them. With `"stream": true` the answer arrives as events, as in `/answer/text/stream`.
+         */
+        post: operations["answer_image_api_v1_answer_image_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{conversation_id}/regenerate": {
         parameters: {
             query?: never;
@@ -628,6 +651,44 @@ export interface paths {
         head?: never;
         /** Rename Conversation */
         patch: operations["rename_conversation_api_v1_conversations__conversation_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/images/{image_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Image */
+        get: operations["get_image_api_v1_images__image_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Image */
+        delete: operations["delete_image_api_v1_images__image_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete All Images
+         * @description Delete every image kept for this user. The conversations stay.
+         */
+        delete: operations["delete_all_images_api_v1_images_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/usage": {
@@ -881,6 +942,11 @@ export interface components {
             /** Target Language */
             target_language?: string | null;
             source?: components["schemas"]["Source"] | null;
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["ImageInfo"][];
         };
         /**
          * AssistantConfig
@@ -900,6 +966,12 @@ export interface components {
             max_message_chars: number;
             /** Max Context Chars */
             max_context_chars: number;
+            /** Max Image Megabytes */
+            max_image_megabytes: number;
+            /** Max Images Per Message */
+            max_images_per_message: number;
+            /** Image Retention Days */
+            image_retention_days: number;
         };
         /**
          * AuditAction
@@ -1264,6 +1336,72 @@ export interface components {
              */
             database: "ok" | "unavailable";
         };
+        /**
+         * ImageAction
+         * @enum {string}
+         */
+        ImageAction: "ASK" | "DESCRIBE" | "DIAGRAM" | "CHART" | "MATH" | "CODE" | "ERROR" | "EXTRACT_TEXT";
+        /**
+         * ImageInfo
+         * @description What stays of an image in the conversation. The image is kept only if its owner wants that.
+         */
+        ImageInfo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /**
+             * Is Kept
+             * @default false
+             */
+            is_kept: boolean;
+        };
+        /**
+         * ImageInput
+         * @description A new image, or one that is kept with a conversation.
+         */
+        ImageInput: {
+            /** Data */
+            data?: string | null;
+            /** Id */
+            id?: string | null;
+            /**
+             * Name
+             * @default Image
+             */
+            name: string;
+        };
+        /** ImageQuestion */
+        ImageQuestion: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            response_style?: components["schemas"]["ResponseStyle"] | null;
+            /**
+             * Stream
+             * @default false
+             */
+            stream: boolean;
+            action?: components["schemas"]["ImageAction"] | null;
+            /** Images */
+            images: components["schemas"]["ImageInput"][];
+            /**
+             * Save
+             * @default true
+             */
+            save: boolean;
+        };
         /** Liveness */
         Liveness: {
             /**
@@ -1587,6 +1725,11 @@ export interface components {
              * @default English
              */
             target_language: string;
+            /**
+             * Keep Images
+             * @default false
+             */
+            keep_images: boolean;
         };
         /**
          * PreferencesUpdate
@@ -1596,6 +1739,8 @@ export interface components {
             response_style?: components["schemas"]["ResponseStyle"] | null;
             /** Target Language */
             target_language?: string | null;
+            /** Keep Images */
+            keep_images?: boolean | null;
         };
         /** ProfileUpdate */
         ProfileUpdate: {
@@ -1755,6 +1900,14 @@ export interface components {
             /** Base Url */
             base_url?: string | null;
         };
+        /** RegenerateInput */
+        RegenerateInput: {
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["ImageInput"][];
+        };
         /**
          * ResponseStyle
          * @enum {string}
@@ -1881,6 +2034,31 @@ export interface components {
              * @default 10
              */
             max_request_cost: number | string | null;
+            /**
+             * Max Image Megabytes
+             * @default 5
+             */
+            max_image_megabytes: number;
+            /**
+             * Max Images Per Message
+             * @default 4
+             */
+            max_images_per_message: number;
+            /**
+             * Max Image Megapixels
+             * @default 40
+             */
+            max_image_megapixels: number;
+            /**
+             * Max Image Side
+             * @default 2560
+             */
+            max_image_side: number;
+            /**
+             * Image Retention Days
+             * @default 7
+             */
+            image_retention_days: number;
             /**
              * Request Timeout Seconds
              * @default 60
@@ -2056,11 +2234,8 @@ export interface components {
              * Format: uuid
              */
             request_id: string;
-            /**
-             * Conversation Id
-             * Format: uuid
-             */
-            conversation_id: string;
+            /** Conversation Id */
+            conversation_id: string | null;
             /** Provider */
             provider: string;
             /** Model */
@@ -2073,7 +2248,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.6.0
+             * @default 0.7.0
              */
             version: string;
             /**
@@ -2112,16 +2287,16 @@ export interface components {
             /** Conversation Id */
             conversation_id?: string | null;
             response_style?: components["schemas"]["ResponseStyle"] | null;
-            /** @default ASK */
-            action: components["schemas"]["TextAction"];
-            source?: components["schemas"]["Source"] | null;
-            /** Target Language */
-            target_language?: string | null;
             /**
              * Stream
              * @default false
              */
             stream: boolean;
+            /** @default ASK */
+            action: components["schemas"]["TextAction"];
+            source?: components["schemas"]["Source"] | null;
+            /** Target Language */
+            target_language?: string | null;
         };
         /**
          * Theme
@@ -2400,7 +2575,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.6.0
+             * @default 0.7.0
              */
             version: string;
             /**
@@ -3873,6 +4048,49 @@ export interface operations {
             };
         };
     };
+    answer_image_api_v1_answer_image_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Answer"];
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     regenerate_api_v1_conversations__conversation_id__regenerate_post: {
         parameters: {
             query?: never;
@@ -3882,7 +4100,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RegenerateInput"] | null;
+            };
+        };
         responses: {
             /** @description Events `start`, `delta` (repeated), then `done` or `error`. */
             200: {
@@ -4188,6 +4410,120 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConversationOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_image_api_v1_images__image_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_image_api_v1_images__image_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_all_images_api_v1_images_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

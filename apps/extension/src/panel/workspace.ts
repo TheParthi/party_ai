@@ -5,27 +5,46 @@
 import { useSyncExternalStore } from 'react'
 import { getSession, subscribeSession } from '@/api/session'
 import type { CapturedImage, Intent, Mode } from '@/shared/intents'
+import { sendToBackground } from '@/shared/messages'
+import { activeTab } from '@/shared/tabs'
 import { chat, type Outgoing } from './chat'
 import { aboutText, type Excerpt } from './compose'
-import { CONVERSATIONS, maxContext, queryClient } from './query'
+import { ImageError, prepareImage, type Picture } from './images'
+import { CONVERSATIONS, imageLimits, maxContext, queryClient } from './query'
 
 export type View = 'chat' | 'conversations' | 'settings'
-/** For Image mode: the user is choosing an area of the page, or has chosen one. */
-export type Capture = { status: 'choosing'; tabId: number } | { status: 'taken'; image: CapturedImage }
 
 type Workspace = {
   view: View
   mode: Mode
   draft: string
   excerpt: Excerpt | null
-  capture: Capture | null
+  /** For Image mode. They stay after a question, so that the next one can be about them too. */
+  pictures: Picture[]
+  /** Files are being read and, where needed, made smaller. */
+  preparing: boolean
+  /** The tab in which the user is choosing an area right now. */
+  choosing: number | null
+  /** The id of the picture that the next capture replaces. */
+  retaking: string | null
   /** Why something the user asked for did not happen. */
   notice: string | null
   /** The question field takes the focus and sets this back. */
   focusQuestion: boolean
 }
 
-const START: Workspace = { view: 'chat', mode: 'ask', draft: '', excerpt: null, capture: null, notice: null, focusQuestion: true }
+const START: Workspace = {
+  view: 'chat',
+  mode: 'ask',
+  draft: '',
+  excerpt: null,
+  pictures: [],
+  preparing: false,
+  choosing: null,
+  retaking: null,
+  notice: null,
+  focusQuestion: true,
+}
 let state = START
 const listeners = new Set<() => void>()
 
@@ -42,16 +61,18 @@ const subscribe = (listener: () => void) => {
 }
 export const useWorkspace = () => useSyncExternalStore(subscribe, getWorkspace)
 
+const unsent = (pictures: Picture[]) => pictures.filter((picture) => !picture.isSent)
+
 export const showChat = () => update({ view: 'chat', focusQuestion: true })
 
 export function startNew() {
   chat.startNew()
-  update({ view: 'chat', notice: null, focusQuestion: true })
+  update({ view: 'chat', notice: null, focusQuestion: true, pictures: unsent(state.pictures) })
 }
 
 export function openConversation(id: string) {
   void chat.open(id)
-  update({ view: 'chat', notice: null, focusQuestion: true })
+  update({ view: 'chat', notice: null, focusQuestion: true, pictures: unsent(state.pictures) })
 }
 
 type Unsent = Pick<Workspace, 'draft' | 'excerpt'>
@@ -74,6 +95,7 @@ async function deliver(start: () => Promise<void>, sent: Unsent, left: Unsent = 
 /** `left` is what stays in the field, for an action that does not use all of it. */
 export function submit(outgoing: Outgoing, left?: Unsent) {
   const { draft, excerpt } = state
+  if (outgoing.images) update({ pictures: state.pictures.map((picture) => ({ ...picture, isSent: true })) })
   return deliver(() => chat.send(outgoing), { draft, excerpt }, left)
 }
 
@@ -89,6 +111,75 @@ export function regenerate() {
   return chat.regenerate()
 }
 
+/** Attaches pictures. Ones that were already asked about make room for the new ones. */
+function attach(images: CapturedImage[], isCaptured: boolean) {
+  const { retaking } = state
+  const added = images.map((image) => ({ ...image, id: crypto.randomUUID(), isCaptured, isSent: false }))
+  const at = state.pictures.findIndex((picture) => picture.id === retaking)
+  if (isCaptured && at >= 0) return update({ pictures: state.pictures.toSpliced(at, 1, ...added), retaking: null, focusQuestion: true })
+  const waiting = unsent(state.pictures)
+  const { count } = imageLimits()
+  update({
+    pictures: [...waiting, ...added].slice(0, count),
+    notice: waiting.length + added.length > count ? `One question can have at most ${count === 1 ? 'one picture' : `${count} pictures`}.` : null,
+    focusQuestion: true,
+  })
+}
+
+/** Counts the changes of person, so that a picture that takes a moment never reaches the next one. */
+let person = 0
+
+/** Files the user chose, dropped or pasted. Nothing is sent yet. */
+export async function addFiles(files: Iterable<File>) {
+  const owner = person
+  update({ notice: null, preparing: true })
+  const ready: CapturedImage[] = []
+  let problem = ''
+  for (const file of files) {
+    try {
+      ready.push(await prepareImage(file, file.name || 'Pasted picture', imageLimits().megabytes))
+    } catch (error) {
+      problem = error instanceof ImageError ? error.message : `“${file.name}” could not be opened.`
+    }
+  }
+  if (owner !== person) return
+  update({ preparing: false })
+  if (ready.length) attach(ready, false)
+  if (problem) update({ notice: problem })
+}
+
+async function addCapture(image: CapturedImage) {
+  const owner = person
+  const blob = await (await fetch(image.dataUrl)).blob()
+  try {
+    const ready = await prepareImage(blob, image.name, imageLimits().megabytes)
+    if (owner === person) attach([ready], true)
+  } catch (error) {
+    update({ notice: (error as Error).message, retaking: null })
+  }
+}
+
+export const removePicture = (id: string) =>
+  update({ pictures: state.pictures.filter((picture) => picture.id !== id), focusQuestion: true })
+
+/** Lets the user choose an area of the page in front, for a new picture or in place of an earlier one. */
+export async function choosePart(retaking: string | null = null) {
+  try {
+    const tab = await activeTab()
+    update({ notice: null, retaking })
+    await sendToBackground({ type: 'start-capture', tabId: tab.id! })
+  } catch (error) {
+    update({ notice: (error as Error).message, retaking: null })
+  }
+}
+
+export function stopChoosing() {
+  const { choosing } = state
+  if (choosing === null) return
+  update({ choosing: null, retaking: null, focusQuestion: true })
+  void sendToBackground({ type: 'cancel-capture', tabId: choosing })
+}
+
 /** Something the user did outside the panel. */
 export function takeIntent(intent: Intent) {
   const here = { view: 'chat', notice: null, focusQuestion: true } as const
@@ -98,13 +189,14 @@ export function takeIntent(intent: Intent) {
     case 'settings':
       return update({ view: 'settings' })
     case 'problem':
-      return update({ view: 'chat', notice: intent.message, capture: null })
+      return update({ view: 'chat', notice: intent.message, choosing: null, retaking: null })
     case 'capturing':
-      return update({ ...here, mode: 'image', capture: { status: 'choosing', tabId: intent.tabId } })
+      return update({ ...here, mode: 'image', choosing: intent.tabId })
     case 'image':
-      return update({ ...here, mode: 'image', capture: { status: 'taken', image: intent.image } })
+      update({ ...here, mode: 'image', choosing: null })
+      return void addCapture(intent.image)
     case 'capture-cancelled':
-      return update({ capture: null })
+      return update({ choosing: null, retaking: null })
     case 'selection': {
       const excerpt: Excerpt = { ...intent.selection, kind: 'SELECTION' }
       // A text that is too long is shown first, with what will be left out.
@@ -128,6 +220,7 @@ export function followSession() {
     if (!left && !changed) return
     chat.startNew()
     queryClient.clear()
+    person += 1
     update(START)
   })
 }

@@ -39,7 +39,7 @@ function fromContentScript(value: Record<string, unknown>): ContentMessage | nul
       return ACTIONS.includes(value.action as string) && isSelection(value.selection) ? (value as ContentMessage) : null
     case 'region-selected':
       return areNumbers(value.rect, 'x', 'y', 'width', 'height') &&
-        areNumbers(value.viewport, 'width', 'height') &&
+        areNumbers(value.viewport, 'width', 'height', 'ratio') &&
         areNumbers((value.viewport as Record<string, unknown>).visual, 'offsetLeft', 'offsetTop', 'scale', 'width', 'height')
         ? (value as ContentMessage)
         : null

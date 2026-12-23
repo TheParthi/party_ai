@@ -41,7 +41,7 @@ it('uses the text from the menu on a page it cannot read', async () => {
 })
 
 it('never takes a screenshot that the user did not start', async () => {
-  const viewport = { width: 100, height: 100, visual: { offsetLeft: 0, offsetTop: 0, scale: 1, width: 100, height: 100 } }
+  const viewport = { width: 100, height: 100, ratio: 1, visual: { offsetLeft: 0, offsetTop: 0, scale: 1, width: 100, height: 100 } }
   const message = { type: 'region-selected', rect: { x: 0, y: 0, width: 50, height: 50 }, viewport }
   const reply = vi.fn()
   browser.runtime.onMessage.dispatch(message, { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }, reply)

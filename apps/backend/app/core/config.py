@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-APP_VERSION = "0.6.0"
+APP_VERSION = "0.7.0"
 # In the container image the application sits at /srv/app, where there is no .env to find.
 _PARENTS = Path(__file__).resolve().parents
 REPOSITORY_ROOT = _PARENTS[4] if len(_PARENTS) > 4 else _PARENTS[-1]
@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     docs_enabled: bool = True
     backend_port: int = Field(default=8200, ge=1, le=65535)
     max_request_bytes: int = Field(default=262_144, ge=1024)
+    max_image_request_bytes: int = Field(default=40_000_000, ge=1024)
+    """For signed-in users, on the endpoints that take images."""
 
     provider_connect_timeout_seconds: float = Field(default=5, gt=0, le=60)
     provider_test_timeout_seconds: float = Field(default=15, gt=0, le=120)

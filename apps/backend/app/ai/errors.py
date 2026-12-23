@@ -37,6 +37,14 @@ class MessageTooLongError(RejectedError):
         super().__init__(message)
 
 
+class ImageNeededError(RejectedError):
+    status_code = 409
+    code = "image_needed"
+
+    def __init__(self) -> None:
+        super().__init__("The image of this question is no longer kept. Send it again.")
+
+
 class BudgetExceededError(RejectedError):
     status_code = 402
     code = "budget_exhausted"

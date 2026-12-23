@@ -9,8 +9,9 @@ from typing import Any
 import httpx
 
 from app.ai.adapters.base import (
-    TEXT_CAPABILITIES,
+    TEXT_AND_IMAGE,
     AdapterInfo,
+    ChatMessage,
     DiscoveredModel,
     FinishReason,
     GenerationRequest,
@@ -85,7 +86,7 @@ class OpenAIAdapter(ProviderAdapter):
         default_base_url="https://api.openai.com/v1",
         key_page_url="https://platform.openai.com/api-keys",
         setup_hint="Create a secret key on the OpenAI platform. The account needs billing or credits.",
-        capabilities=TEXT_CAPABILITIES,
+        capabilities=TEXT_AND_IMAGE,
     )
     output_limit_field = "max_completion_tokens"
     extra_body: dict[str, Any] = {"store": False}
@@ -115,8 +116,20 @@ class OpenAIAdapter(ProviderAdapter):
     async def find_model(self, context: ProviderContext, identifier: str) -> DiscoveredModel | None:
         return next((m for m in await self.list_models(context) if m.identifier == identifier), None)
 
+    @staticmethod
+    def _content(message: ChatMessage) -> str | list[dict[str, Any]]:
+        if not message.images:
+            return message.content
+        images = [
+            {"type": "image_url", "image_url": {"url": f"data:{image.media_type};base64,{image.base64}"}}
+            for image in message.images
+        ]
+        return [*images, {"type": "text", "text": message.content}]
+
     def _body(self, request: GenerationRequest) -> dict[str, Any]:
-        messages = [{"role": m.role.value, "content": m.content} for m in request.messages]
+        messages: list[dict[str, Any]] = [
+            {"role": m.role.value, "content": self._content(m)} for m in request.messages
+        ]
         if request.system_instruction:
             messages.insert(0, {"role": "system", "content": request.system_instruction})
         return {
@@ -181,7 +194,7 @@ class OpenAICompatibleAdapter(OpenAIAdapter):
         default_base_url=None,
         key_page_url=None,
         setup_hint="Enter the address up to and including /v1, and the key that server expects.",
-        capabilities=TEXT_CAPABILITIES,
+        capabilities=TEXT_AND_IMAGE,
     )
     # Compatible servers commonly know only the older field, and may refuse fields they do not know.
     output_limit_field = "max_tokens"

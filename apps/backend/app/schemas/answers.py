@@ -7,7 +7,7 @@ from pydantic import Field, StringConstraints, model_validator
 
 from app.ai.adapters.base import FinishReason
 from app.models.enums import CostStatus, Currency, MessageAuthor, MessageStatus, TaskType, TokenSource
-from app.schemas.asks import AskDetails, LanguageName, ResponseStyle, Source, TextAction
+from app.schemas.asks import AskDetails, ImageAction, LanguageName, ResponseStyle, Source, TextAction
 from app.schemas.common import ApiInput, ApiModel
 
 
@@ -17,6 +17,42 @@ class Question(ApiInput):
     """Leave out to start a new conversation."""
     response_style: ResponseStyle | None = None
     """Null uses the user's preference."""
+    stream: bool = False
+    """True sends the answer as Server-Sent Events."""
+
+
+class ImageInput(ApiInput):
+    """A new image, or one that is kept with a conversation."""
+
+    data: Annotated[str, StringConstraints(max_length=9_400_000)] | None = Field(default=None, repr=False)
+    """Base64, with or without a ``data:`` prefix. PNG, JPEG or WebP."""
+    id: uuid.UUID | None = None
+    name: Annotated[str, StringConstraints(max_length=200)] = "Image"
+
+    @model_validator(mode="after")
+    def check_one_is_given(self) -> Self:
+        if bool(self.data) == (self.id is not None):
+            raise ValueError("Send either the data of an image or the id of a kept one")
+        return self
+
+
+class ImageQuestion(Question):
+    action: ImageAction | None = None
+    """Null means ASK when there is a message and DESCRIBE when there is none."""
+    images: Annotated[list[ImageInput], Field(min_length=1, max_length=4)]
+    save: bool = True
+    """False leaves no trace in a conversation. For reading an image before the real question."""
+
+    @model_validator(mode="after")
+    def check_question(self) -> Self:
+        if self.action is ImageAction.ASK and not self.message:
+            raise ValueError("Write a message")
+        return self
+
+
+class RegenerateInput(ApiInput):
+    images: Annotated[list[ImageInput], Field(max_length=4)] = []
+    """The images of the question, because the server does not keep them unless the user has chosen that."""
 
 
 class TextQuestion(Question):
@@ -25,8 +61,6 @@ class TextQuestion(Question):
     """The text the action works on. Without it the action works on ``message``."""
     target_language: LanguageName | None = None
     """For TRANSLATE. Null uses the user's preference."""
-    stream: bool = False
-    """True makes POST /answer/text behave like POST /answer/text/stream."""
 
     @model_validator(mode="after")
     def check_there_is_something_to_do(self) -> Self:
@@ -53,7 +87,7 @@ class Cost(ApiModel):
 class AnswerMeta(ApiModel):
     request_id: uuid.UUID
     conversation_id: uuid.UUID | None
-    """Null only when the conversation was deleted while the answer was being written."""
+    """Null when nothing was saved: on request, or because the conversation was deleted meanwhile."""
     message_id: uuid.UUID | None
     provider: str
     model: str
@@ -74,7 +108,8 @@ class StreamStart(ApiModel):
     """Event `start`: a model has begun to answer."""
 
     request_id: uuid.UUID
-    conversation_id: uuid.UUID
+    conversation_id: uuid.UUID | None
+    """Null when the request asked not to be saved."""
     provider: str
     model: str
     used_fallback: bool

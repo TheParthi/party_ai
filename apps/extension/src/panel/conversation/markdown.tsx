@@ -2,7 +2,7 @@
  * Draws an answer. The text comes from a model, so it is treated as untrusted: HTML in it stays text, links go only
  * to web and mail addresses, and pictures are never loaded, because a picture's address can carry data away.
  */
-import { createContext, memo, useContext, useDeferredValue, useRef, type ComponentProps, type ReactElement } from 'react'
+import { createContext, lazy, memo, Suspense, useContext, useDeferredValue, useRef, type ComponentProps, type ReactElement } from 'react'
 import bash from 'highlight.js/lib/languages/bash'
 import c from 'highlight.js/lib/languages/c'
 import cpp from 'highlight.js/lib/languages/cpp'
@@ -18,6 +18,9 @@ import rehypeHighlight from 'rehype-highlight'
 import remarkGfm from 'remark-gfm'
 import { CopyButton } from './copy-button'
 import { splitBlocks } from './blocks'
+import { withFormulas } from './math'
+
+const MathBlock = lazy(() => import('./math-block'))
 
 const languages = { bash, c, cpp, go, java, javascript, json, python, sql, typescript }
 const LANGUAGE_NAMES: Record<string, string> = {
@@ -85,14 +88,19 @@ const remark = [remarkGfm]
 const rehype: ComponentProps<typeof ReactMarkdown>['rehypePlugins'] = [[rehypeHighlight, { languages }]]
 
 const Block = memo(function Block({ text, colour }: { text: string; colour: boolean }) {
+  const props = { remarkPlugins: remark, rehypePlugins: colour ? rehype : undefined, urlTransform: safeUrl, components }
+  const plain = <ReactMarkdown {...props}>{text}</ReactMarkdown>
+  // A formula that is still being written would show as an error.
+  const formulas = colour ? withFormulas(text) : null
+  if (!formulas) return plain
   return (
-    <ReactMarkdown remarkPlugins={remark} rehypePlugins={colour ? rehype : undefined} urlTransform={safeUrl} components={components}>
-      {text}
-    </ReactMarkdown>
+    <Suspense fallback={plain}>
+      <MathBlock {...props}>{formulas}</MathBlock>
+    </Suspense>
   )
 })
 
-/** While `live`, the last part is drawn again with every piece, and gets its colours once it is finished. */
+/** While `live`, the last part is drawn again with every piece, and gets its colours and formulas once it is finished. */
 export default function Markdown({ text, live }: { text: string; live: boolean }) {
   // Typing a question goes first when both want to draw.
   const blocks = splitBlocks(useDeferredValue(text))

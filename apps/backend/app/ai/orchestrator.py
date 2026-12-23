@@ -15,9 +15,11 @@ import logging
 import time
 import uuid
 from collections.abc import AsyncGenerator, AsyncIterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from decimal import Decimal
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.adapters.base import (
     FinishReason,
@@ -32,6 +34,7 @@ from app.ai.errors import (
     RETRYABLE_CODES,
     AiDisabledError,
     GenerationFailedError,
+    ImageNeededError,
     MessageTooLongError,
     RejectedError,
     UnpricedModelError,
@@ -45,7 +48,7 @@ from app.ai.streaming import StreamEvent, run_to_completion
 from app.ai.types import AiRequest, RoutePlan, Target
 from app.ai.usage import UsageDraft, UsageTracker
 from app.ai.validator import check_ask
-from app.core.errors import AppError, InvalidInputError
+from app.core.errors import AppError, InvalidInputError, NotFoundError
 from app.db.session import SessionFactory
 from app.models import ConversationMessage
 from app.models.enums import (
@@ -58,9 +61,18 @@ from app.models.enums import (
     TokenSource,
     UsageStatus,
 )
-from app.schemas.answers import Answer, Cost, StreamDelta, StreamDone, StreamError, StreamStart, TokenCounts
+from app.schemas.answers import (
+    Answer,
+    Cost,
+    ImageInput,
+    StreamDelta,
+    StreamDone,
+    StreamError,
+    StreamStart,
+    TokenCounts,
+)
 from app.schemas.asks import AskDetails, ResponseStyle, Source, SourceKind, TextAction
-from app.services import conversations
+from app.services import conversations, images
 from app.services.flags import ai_is_enabled
 from app.services.providers import ProviderService
 from app.services.settings import RuntimeSettings
@@ -89,7 +101,13 @@ def _stored_ask(message: ConversationMessage) -> Ask:
 def _history_message(message: ConversationMessage) -> HistoryMessage:
     if message.author is MessageAuthor.ASSISTANT:
         return HistoryMessage(MessageRole.ASSISTANT, Turn(message.content))
-    return HistoryMessage(MessageRole.USER, write_brief(_stored_ask(message)).turn)
+    ask = _stored_ask(message)
+    turn = write_brief(ask).turn
+    if ask.details.images:
+        turn = replace(
+            turn, text=f"{turn.text}\n\n(An image was attached here. It is not included any more.)"
+        )
+    return HistoryMessage(MessageRole.USER, turn)
 
 
 @dataclass
@@ -242,7 +260,7 @@ class Orchestrator:
                 if ask is None:
                     if len(stored) < 2:
                         raise InvalidInputError("This conversation has no answer to replace.")
-                    ask = _stored_ask(stored[-2])
+                    ask = await self._with_images(session, request, _stored_ask(stored[-2]))
                     stored = stored[:-2]
                 run.history = [_history_message(message) for message in stored]
             assert ask is not None  # noqa: S101  (only a conversation can be asked to answer again)
@@ -253,8 +271,26 @@ class Orchestrator:
             needed = {Capability.TEXT_INPUT, Capability.TEXT_OUTPUT}
             if request.streamed:
                 needed.add(Capability.STREAMING)
+            if ask.images:
+                needed.add(Capability.IMAGE_INPUT)
             run.plan = await self._router.plan(session, ask.task_type, frozenset(needed), run.settings)
         return run.plan
+
+    @staticmethod
+    async def _with_images(session: AsyncSession, request: AiRequest, ask: Ask) -> Ask:
+        """Give a stored question its images again: from the client, or kept ones."""
+        if not ask.details.images:
+            return ask
+        found = request.images
+        if not found:
+            try:
+                ids = [ImageInput(id=image.id) for image in ask.details.images]
+                found = await images.prepare(
+                    session, request.user_id, ids, await RuntimeSettings.load(session)
+                )
+            except NotFoundError:
+                raise ImageNeededError from None
+        return replace(ask, images=found)
 
     async def _attempt_targets(self, run: Run, plan: RoutePlan) -> AsyncGenerator[str]:
         retries = RetryManager(plan.max_retries)
@@ -537,6 +573,8 @@ class Orchestrator:
                 answer_status=MessageStatus.COMPLETE if complete else MessageStatus.INCOMPLETE,
                 model_name=target.model_name,
                 request_id=run.draft.request_id,
+                images=ask.images,
+                keep_images_with=run.settings if run.request.keep_images else None,
                 replace_last=run.request.ask is None,
             )
         run.saved = run.message_id is not None
@@ -548,7 +586,7 @@ class Orchestrator:
         assert run.target is not None  # noqa: S101  (text has arrived, so a target was called)
         return StreamStart(
             request_id=run.draft.request_id,
-            conversation_id=run.conversation_id,
+            conversation_id=run.conversation_id if run.request.save else None,
             provider=run.target.provider_name,
             model=run.target.model_name,
             used_fallback=run.target.is_fallback,

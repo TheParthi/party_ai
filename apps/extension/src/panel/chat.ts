@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Schema } from '@quickassist/shared-types'
 import { api, ApiError } from '@/api/client'
+import { getSession } from '@/api/session'
 import { streamAnswer, type AnswerDone } from '@/api/stream'
 
 export type ChatMessage = {
@@ -19,7 +20,11 @@ export type ChatMessage = {
   details: Details | null
   /** Only the first part of the attached text fitted into the request. */
   isShortened: boolean
+  /** Pictures of a question. */
+  images: ShownImage[]
 }
+/** `src` while the picture is still in this panel, `id` while the server keeps it. Without both it is gone. */
+export type ShownImage = { name: string; width: number; height: number; src?: string; id?: string }
 type Details = Schema<'AskDetails'>
 
 /** Everything needed to send a question, or to send it again. */
@@ -29,6 +34,7 @@ export type Outgoing = {
   /** What the user's message looks like in the conversation. */
   content: string
   details: Details | null
+  images?: ShownImage[]
 }
 
 export type ChatState = {
@@ -38,6 +44,8 @@ export type ChatState = {
   hasOlder: boolean
   /** `loading` while a stored conversation is read. */
   activity: 'idle' | 'loading' | 'waiting' | 'streaming'
+  /** The share of a large request that has been sent, until all of it has. */
+  upload: number | null
   /** Why the last question or the last load failed. */
   error: ApiError | null
 }
@@ -48,10 +56,11 @@ export const EMPTY: ChatState = {
   messages: [],
   hasOlder: false,
   activity: 'idle',
+  upload: null,
   error: null,
 }
 const PAGE = 50
-const BLANK = { content: '', modelName: null, details: null, isShortened: false }
+const BLANK = { content: '', modelName: null, details: null, isShortened: false, images: [] }
 
 const toMessage = (message: Schema<'MessageOut'>): ChatMessage => ({
   key: message.id,
@@ -61,7 +70,18 @@ const toMessage = (message: Schema<'MessageOut'>): ChatMessage => ({
   modelName: message.model_name,
   details: message.details,
   isShortened: false,
+  images: keptImages(message.details),
 })
+const keptImages = (details: Details | null): ShownImage[] =>
+  (details?.images ?? []).map(({ id, name, width, height, is_kept }) => ({ name, width, height, ...(is_kept && { id }) }))
+const isGone = ({ src, id }: ShownImage) => !src && !id
+const keepsImages = () => {
+  const session = getSession()
+  return session.status === 'signed-in' && session.user.preferences.keep_images
+}
+
+/** An answer about pictures needs them once more. */
+export const canRegenerate = (messages: ChatMessage[]) => !messages.at(-2)?.images.some(isGone)
 const asApiError = (error: unknown) =>
   error instanceof ApiError ? error : new ApiError(0, 'unknown', 'Something went wrong in the extension.')
 
@@ -131,11 +151,34 @@ export class Chat {
   /** Resolves when the answer is complete, stopped or failed. */
   send = async (outgoing: Outgoing) => {
     if (this.busy) return
-    const { content, details } = outgoing
-    const question: ChatMessage = { ...BLANK, key: crypto.randomUUID(), author: 'USER', content, details, status: 'COMPLETE' }
+    const { content, details, images = [] } = outgoing
+    const question: ChatMessage = { ...BLANK, key: crypto.randomUUID(), author: 'USER', content, details, images, status: 'COMPLETE' }
     const kept = this.state.messages.filter((message) => message.status !== 'FAILED')
     this.set({ messages: [...kept, question] })
-    await this.run(outgoing, question.key)
+    const done = await this.run(outgoing, question.key)
+    if (done?.conversation_id && images.length && keepsImages()) await this.learnImageIds(done.conversation_id, question.key)
+  }
+
+  /** The server has kept the pictures of this question. With their ids they can be deleted here. */
+  private async learnImageIds(conversationId: string, key: string) {
+    const found = await api
+      .get<Schema<'ConversationDetail'>>(`/conversations/${conversationId}`, { query: { limit: 2 } })
+      .catch(() => null)
+    const ids = keptImages(found?.messages.find((message) => message.author === 'USER')?.details ?? null)
+    this.changeImages((image, index, message) => (message.key === key ? { ...image, id: ids[index]?.id } : image))
+  }
+
+  private changeImages(change: (image: ShownImage, index: number, message: ChatMessage) => ShownImage) {
+    const messages = this.state.messages.map((message) =>
+      message.images.length ? { ...message, images: message.images.map((image, index) => change(image, index, message)) } : message,
+    )
+    this.set({ messages })
+  }
+
+  /** Delete one kept picture, or all of them, from the server and from the screen. */
+  deleteImage = async (id?: string) => {
+    await api.delete(id ? `/images/${id}` : '/images')
+    this.changeImages((image) => (image.id && (!id || image.id === id) ? { ...image, id: undefined, src: undefined } : image))
   }
 
   /** Send the question that failed once more. */
@@ -147,9 +190,11 @@ export class Chat {
   regenerate = async () => {
     const { conversationId, messages } = this.state
     const last = messages.at(-1)
-    if (this.busy || !conversationId || last?.author !== 'ASSISTANT') return
+    if (this.busy || !conversationId || last?.author !== 'ASSISTANT' || !canRegenerate(messages)) return
+    const images = (messages.at(-2)?.images ?? []).map(({ src, id, name }) => (src ? { data: src, name } : { id, name }))
+    const body = images.length ? { images } : {}
     this.set({ messages: messages.slice(0, -1) })
-    const done = await this.run({ path: `/conversations/${conversationId}/regenerate`, body: {}, content: '', details: null }, null)
+    const done = await this.run({ path: `/conversations/${conversationId}/regenerate`, body, content: '', details: null }, null)
     // The server still has the earlier answer when the new one failed.
     if (!done && this.state.messages.at(-1)?.author !== 'ASSISTANT') this.set({ messages: [...this.state.messages, last] })
   }
@@ -178,8 +223,9 @@ export class Chat {
       if (!questionKey) delete (body as Partial<typeof body>).conversation_id
       const done = await streamAnswer(outgoing.path, body, {
         signal: running.signal,
+        onUpload: (share) => this.running === running && this.set({ upload: share < 1 ? share : null }),
         onStart: (start) => {
-          this.set({ activity: 'streaming', conversationId: start.conversation_id })
+          this.set({ activity: 'streaming', upload: null, conversationId: start.conversation_id })
           update({ status: 'STREAMING', modelName: start.model })
         },
         onText: (piece) => {
@@ -206,7 +252,7 @@ export class Chat {
         })
         this.failed = questionKey ? outgoing : null
       }
-      this.set({ activity: 'idle', error: stopped ? null : asApiError(error) })
+      this.set({ activity: 'idle', upload: null, error: stopped ? null : asApiError(error) })
       if (text) this.onSaved()
       return null
     }

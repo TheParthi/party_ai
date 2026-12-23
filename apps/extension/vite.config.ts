@@ -5,9 +5,17 @@ import { defineConfig } from 'vitest/config'
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
 
+/** Chrome reads woff2, so the older copies of the formula fonts would only make the extension larger. */
+const onlyWoff2 = {
+  name: 'only-woff2',
+  enforce: 'pre' as const,
+  transform: (code: string, id: string) =>
+    id.includes('katex.min.css') ? code.replace(/,url\([^)]*\.(woff|ttf)\) format\("[a-z]+"\)/g, '') : undefined,
+}
+
 /** The pages and the service worker. scripts/build.mjs adds the content scripts and the manifest. */
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [onlyWoff2, react(), tailwindcss()],
   resolve: { alias: { '@ui': path('../../packages/ui/src'), '@': path('./src') } },
   base: './',
   build: {

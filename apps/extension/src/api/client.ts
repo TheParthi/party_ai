@@ -4,12 +4,13 @@ import { getAccessToken, refreshSession } from './session'
 
 export { ApiError } from '@ui/lib/http'
 
-export async function authorizedFetch(path: string, init: RequestInit = {}, query?: Query): Promise<Response> {
+/** `transport` replaces `fetch` for a request whose progress is shown. */
+export async function authorizedFetch(path: string, init: RequestInit = {}, query?: Query, transport = send): Promise<Response> {
   const attempt = () => {
     const headers = new Headers(init.headers)
     const token = getAccessToken()
     if (token) headers.set('Authorization', `Bearer ${token}`)
-    return send(apiUrl(path, query), { ...init, headers })
+    return transport(apiUrl(path, query), { ...init, headers })
   }
   const first = await attempt()
   if (first.status !== 401) return first

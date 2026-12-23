@@ -50,7 +50,7 @@ fallbacks in order. A model is skipped when it or its provider is off, the provi
 lacks a capability the task needs (text in, text out, and streaming for a streamed request, plus any
 capability the route requires).
 
-Only `GENERAL_TEXT` can be enabled. The other task types exist so that later phases can add processing
+`GENERAL_TEXT` and `IMAGE` can be enabled. `IMAGE` also needs a model that accepts images. The other task types exist so that later phases can add processing
 without a schema change.
 
 ## Retry and fallback
@@ -85,6 +85,9 @@ request turns the oldest into notes; see [text processing](../text-intelligence/
 
 A question and its answer are stored together after the answer, so a failed request leaves no unanswered
 question behind. If saving fails, the answer is still delivered with `conversation_id: null`.
+
+Pictures belong to the question they were sent with. Later requests carry a note that a picture was there, not the picture: see
+[image processing](../image-intelligence/image-processing.md).
 
 ## Cost
 

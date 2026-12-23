@@ -4,6 +4,7 @@ import logging
 import re
 import time
 import uuid
+from collections.abc import Callable
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -67,17 +68,18 @@ class RequestContextMiddleware:
 class BodySizeLimitMiddleware:
     """Rejects oversized bodies, including chunked ones that do not declare a length."""
 
-    def __init__(self, app: ASGIApp, max_bytes: int) -> None:
+    def __init__(self, app: ASGIApp, limit_for: Callable[[Scope], int]) -> None:
         self.app = app
-        self.max_bytes = max_bytes
+        self.limit_for = limit_for
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        max_bytes = self.limit_for(scope)
         declared = Headers(scope=scope).get("content-length", "")
         too_large = error_response(413, "request_too_large", "The request body is too large.")
-        if declared.isdigit() and int(declared) > self.max_bytes:
+        if declared.isdigit() and int(declared) > max_bytes:
             await too_large(scope, receive, send)
             return
         if declared.isdigit() or scope["method"] in {"GET", "HEAD", "OPTIONS"}:
@@ -90,7 +92,7 @@ class BodySizeLimitMiddleware:
             message = await receive()
             messages.append(message)
             received += len(message.get("body", b""))
-            if received > self.max_bytes:
+            if received > max_bytes:
                 await too_large(scope, receive, send)
                 return
             if message["type"] == "http.disconnect" or not message.get("more_body", False):

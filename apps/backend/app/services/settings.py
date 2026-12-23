@@ -36,6 +36,16 @@ class RuntimeSettings(BaseModel):
     max_request_cost: Decimal | None = Field(default=Decimal(10), gt=0, le=100_000, decimal_places=2)
     """INR. Requests that could cost more are refused. Null means no limit per request."""
 
+    # Images
+    max_image_megabytes: int = Field(default=5, ge=1, le=7)
+    """Per image."""
+    max_images_per_message: int = Field(default=4, ge=1, le=4)
+    max_image_megapixels: int = Field(default=40, ge=1, le=80)
+    max_image_side: int = Field(default=2_560, ge=512, le=8_192)
+    """Pixels. A larger image is scaled down, which costs detail but saves tokens."""
+    image_retention_days: int = Field(default=7, ge=1, le=365)
+    """How long an image stays when its owner has chosen to keep images."""
+
     # Calling providers
     request_timeout_seconds: int = Field(default=60, ge=1, le=300)
     max_retries: int = Field(default=2, ge=0, le=5)

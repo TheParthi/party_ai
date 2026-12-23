@@ -11,6 +11,19 @@ const TASKS: Record<TaskType, string> = {
   RESUME: 'Resumes',
 }
 
+/** Named first by task, because the same action means different things for a text and a picture. */
+const OWN_ACTIONS: Partial<Record<TaskType, Record<string, string>>> = {
+  IMAGE: {
+    DESCRIBE: 'Explain a picture',
+    DIAGRAM: 'Diagram',
+    CHART: 'Chart or table',
+    MATH: 'Mathematics',
+    CODE: 'Code in a picture',
+    ERROR: 'Error in a picture',
+    EXTRACT_TEXT: 'Copy the text',
+  },
+}
+
 const ACTIONS: Record<string, string> = {
   ASK: 'Question',
   EXPLAIN: 'Explain',
@@ -31,7 +44,7 @@ const ACTIONS: Record<string, string> = {
 
 /** What a request was for, in words. The category is empty for requests from before categories existed. */
 export function taskLabel(task: TaskType, category: string | null) {
-  return category ? `${TASKS[task]}: ${ACTIONS[category] ?? humanize(category)}` : `${TASKS[task]}: not recorded`
+  return category ? `${TASKS[task]}: ${OWN_ACTIONS[task]?.[category] ?? ACTIONS[category] ?? humanize(category)}` : `${TASKS[task]}: not recorded`
 }
 
 /** One value for both parts, so that one choice can filter by them. */

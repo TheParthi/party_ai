@@ -1,6 +1,7 @@
 """The contract every provider adapter fulfils. Nothing here names a particular provider."""
 
 from abc import ABC, abstractmethod
+from base64 import b64encode
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -23,9 +24,22 @@ class FinishReason(StrEnum):
 
 
 @dataclass(frozen=True)
+class ImageData:
+    """The content is left out of ``repr`` so it cannot reach a log."""
+
+    media_type: str
+    content: bytes = field(repr=False)
+
+    @property
+    def base64(self) -> str:
+        return b64encode(self.content).decode()
+
+
+@dataclass(frozen=True)
 class ChatMessage:
     role: MessageRole
     content: str
+    images: tuple[ImageData, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -112,7 +126,9 @@ class ProviderError(Exception):
         self.usage = usage
 
 
-TEXT_CAPABILITIES = frozenset({Capability.TEXT_INPUT, Capability.TEXT_OUTPUT, Capability.STREAMING})
+TEXT_AND_IMAGE = frozenset(
+    {Capability.TEXT_INPUT, Capability.TEXT_OUTPUT, Capability.STREAMING, Capability.IMAGE_INPUT}
+)
 
 
 @dataclass(frozen=True)

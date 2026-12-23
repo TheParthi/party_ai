@@ -18,6 +18,12 @@ export const CONVERSATIONS = ['conversations']
 /** Characters of attached text that the server accepts. */
 export const maxContext = () => queryClient.getQueryData<AssistantConfig>(CONFIG)?.max_context_chars ?? 20_000
 
+/** Limits for pictures, with the server's defaults until it has answered. */
+export function imageLimits() {
+  const config = queryClient.getQueryData<AssistantConfig>(CONFIG)
+  return { megabytes: config?.max_image_megabytes ?? 5, count: config?.max_images_per_message ?? 4 }
+}
+
 /** What the server can do right now. Read again whenever the panel comes back into view. */
 export const useConfig = () =>
   useQuery({

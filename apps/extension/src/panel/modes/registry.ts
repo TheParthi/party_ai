@@ -56,6 +56,7 @@ export const MODES: ModeDefinition[] = [
     opening: 'What are you looking at?',
     about: 'For charts, screenshots and diagrams: ask about a picture, or about part of the page as a picture.',
     missing: 'Image questions are not set up on this server yet.',
+    Component: lazy(() => import('./image')),
   },
   {
     id: 'code',

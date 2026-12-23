@@ -123,10 +123,12 @@ async def test_preferences_persist_and_apply(user: httpx.AsyncClient, platform: 
     assert (await user.get(ME)).json()["preferences"] == {
         "response_style": "BALANCED",
         "target_language": "English",
+        "keep_images": False,
     }
     await user.patch(ME, json={"preferences": {"response_style": "CONCISE"}})
     changed = await user.patch(ME, json={"preferences": {"target_language": "Hindi"}})
-    assert changed.json()["preferences"] == {"response_style": "CONCISE", "target_language": "Hindi"}
+    preferences = changed.json()["preferences"]
+    assert (preferences["response_style"], preferences["target_language"]) == ("CONCISE", "Hindi")
     assert (await user.patch(ME, json={"preferences": {"response_style": "LOUD"}})).status_code == 422
 
     platform.on(PRIMARY, answer("Done."))

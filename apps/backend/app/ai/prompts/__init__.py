@@ -3,21 +3,59 @@
 Templates live here and nowhere else: clients send the name of an action, never a prompt.
 """
 
+import uuid
 from dataclasses import dataclass
 
-from app.ai.prompts.base import FORMAT_RULE, MATERIAL_RULE, STYLES, Template, wrap_material, wrap_source
+from app.ai.adapters.base import ImageData
+from app.ai.prompts.base import (
+    FORMAT_RULE,
+    IMAGE_RULE,
+    MATERIAL_RULE,
+    STYLES,
+    Template,
+    wrap_material,
+    wrap_source,
+)
+from app.ai.prompts.image import IMAGE_TEMPLATES
 from app.ai.prompts.text import HISTORY_SUMMARY, TEXT_TEMPLATES
 from app.models.enums import TaskType
-from app.schemas.asks import AskDetails, Source
+from app.schemas.asks import AskDetails, ImageInfo, Source
 
-__all__ = ["HISTORY_CATEGORY", "Ask", "Brief", "Turn", "request_line", "wrap_material", "write_brief"]
+__all__ = [
+    "HISTORY_CATEGORY",
+    "Ask",
+    "Brief",
+    "PreparedImage",
+    "Turn",
+    "request_line",
+    "wrap_material",
+    "write_brief",
+]
 
 HISTORY_CATEGORY = "HISTORY_SUMMARY"
 """Not something a user can ask for. The orchestrator uses it to shorten long conversations."""
 
 _TEMPLATES: dict[TaskType, dict[str, Template]] = {
     TaskType.GENERAL_TEXT: {**TEXT_TEMPLATES, HISTORY_CATEGORY: HISTORY_SUMMARY},
+    TaskType.IMAGE: IMAGE_TEMPLATES,
 }
+
+
+@dataclass(frozen=True)
+class PreparedImage:
+    """An image that has been checked. It lives in memory for the length of one request."""
+
+    id: uuid.UUID
+    name: str
+    width: int
+    height: int
+    data: ImageData
+    is_new: bool = True
+    """False for one that is already kept."""
+
+    @property
+    def info(self) -> ImageInfo:
+        return ImageInfo(id=self.id, name=self.name, width=self.width, height=self.height)
 
 
 @dataclass(frozen=True)
@@ -27,6 +65,7 @@ class Ask:
     task_type: TaskType
     message: str
     details: AskDetails
+    images: tuple[PreparedImage, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -35,6 +74,7 @@ class Turn:
 
     text: str
     source: Source | None = None
+    images: tuple[PreparedImage, ...] = ()
 
     def render(self, source_text: str | None = None) -> str:
         source = self.source
@@ -64,5 +104,6 @@ def request_line(ask: Ask) -> str:
 
 def write_brief(ask: Ask) -> Brief:
     template = _template(ask)
-    rules = [template.instruction, STYLES[ask.details.response_style], FORMAT_RULE, MATERIAL_RULE]
-    return Brief(template, "\n\n".join(rules), Turn(request_line(ask), ask.details.source))
+    safety = IMAGE_RULE if ask.task_type is TaskType.IMAGE else MATERIAL_RULE
+    rules = [template.instruction, STYLES[ask.details.response_style], FORMAT_RULE, safety]
+    return Brief(template, "\n\n".join(rules), Turn(request_line(ask), ask.details.source, ask.images))

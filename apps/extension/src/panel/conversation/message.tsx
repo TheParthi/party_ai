@@ -2,15 +2,16 @@ import { lazy, memo, Suspense, useState } from 'react'
 import { RotateCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
-import type { ChatMessage } from '../chat'
+import { useChat, type ChatMessage } from '../chat'
 import { withoutMarks } from '../compose'
 import { regenerate } from '../workspace'
 import { CopyButton } from './copy-button'
+import { ShownImages } from './pictures'
 
 const Markdown = lazy(() => import('./markdown'))
 
 /** Messages keep their identity while another one changes, so finished ones are not drawn again. */
-export const Message = memo(function Message(props: { message: ChatMessage; last: boolean; idle: boolean }) {
+export const Message = memo(function Message(props: { message: ChatMessage; last: boolean; idle: boolean; again: boolean }) {
   return props.message.author === 'USER' ? <Question message={props.message} /> : <Answer {...props} />
 })
 
@@ -21,6 +22,7 @@ function Question({ message }: { message: ChatMessage }) {
   return (
     <li className="space-y-2 border-t pt-4 first:border-0 first:pt-0">
       <span className="sr-only">You asked:</span>
+      {message.images.length > 0 && <ShownImages images={message.images} />}
       <Folded className={cn('whitespace-pre-wrap', text.length < 200 && 'font-semibold')} lines="line-clamp-[8]" long={text.length > 500}>
         {text}
       </Folded>
@@ -66,14 +68,19 @@ function Folded(props: { children: string; className: string; lines: string; lon
   )
 }
 
-function Answer({ message, last, idle }: { message: ChatMessage; last: boolean; idle: boolean }) {
+function Waiting() {
+  const { upload } = useChat()
+  return upload === null ? 'Waiting for the answer' : `Sending, ${Math.floor(upload * 100)}%`
+}
+
+function Answer({ message, last, idle, again }: { message: ChatMessage; last: boolean; idle: boolean; again: boolean }) {
   const { content, status, modelName } = message
   const live = status === 'STREAMING'
   if (status === 'WAITING' || (live && !content)) {
     return (
       <li className="flex items-center gap-2 text-sm text-muted">
         <span aria-hidden className="writing" />
-        Waiting for the answer
+        <Waiting />
       </li>
     )
   }
@@ -97,7 +104,7 @@ function Answer({ message, last, idle }: { message: ChatMessage; last: boolean; 
           </div>
           <div className="-mr-2 flex">
             <CopyButton label="Copy the answer" text={() => content} />
-            {last && (
+            {last && again && (
               <Button
                 size="icon"
                 variant="ghost"

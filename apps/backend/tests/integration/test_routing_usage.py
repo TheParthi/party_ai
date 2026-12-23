@@ -70,7 +70,7 @@ async def test_later_task_types_can_be_prepared_but_not_enabled(
     assert routes == {
         "GENERAL_TEXT": True,
         "CODING": False,
-        "IMAGE": False,
+        "IMAGE": True,
         "MEETING_STT": False,
         "RESUME": False,
     }

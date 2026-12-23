@@ -25,7 +25,7 @@ decides. Conversations are visible to their owner alone.
 
 ## Input and output
 
-- Request bodies are limited to 256 KB, unknown fields are rejected, and validation errors do not repeat values.
+- Request bodies are limited to 256 KB (40 MB for signed-in users who send pictures: [image privacy](image-privacy.md)), unknown fields are rejected, and validation errors do not repeat values.
 - All SQL uses bound parameters through SQLAlchemy.
 - Responses carry `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `no-store`. nginx adds a
   Content Security Policy to the panel.

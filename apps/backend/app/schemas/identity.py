@@ -13,6 +13,8 @@ class Preferences(ApiModel):
     response_style: ResponseStyle = ResponseStyle.BALANCED
     target_language: LanguageName = "English"
     """What TRANSLATE uses when the request names no language."""
+    keep_images: bool = False
+    """Keep sent images with their conversation for the configured number of days."""
 
 
 class PreferencesUpdate(ApiInput):
@@ -20,6 +22,7 @@ class PreferencesUpdate(ApiInput):
 
     response_style: ResponseStyle | None = None
     target_language: LanguageName | None = None
+    keep_images: bool | None = None
 
 
 class UserOut(ApiModel):

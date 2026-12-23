@@ -11,8 +11,9 @@ from urllib.parse import quote
 import httpx
 
 from app.ai.adapters.base import (
-    TEXT_CAPABILITIES,
+    TEXT_AND_IMAGE,
     AdapterInfo,
+    ChatMessage,
     DiscoveredModel,
     FinishReason,
     GenerationRequest,
@@ -119,7 +120,7 @@ class GeminiAdapter(ProviderAdapter):
         default_base_url="https://generativelanguage.googleapis.com/v1beta",
         key_page_url="https://aistudio.google.com/apikey",
         setup_hint="Create a key in Google AI Studio and paste it here. A new key can take a minute to work.",
-        capabilities=TEXT_CAPABILITIES,
+        capabilities=TEXT_AND_IMAGE,
     )
 
     @staticmethod
@@ -171,10 +172,17 @@ class GeminiAdapter(ProviderAdapter):
         return _describe(body)
 
     @staticmethod
-    def _body(request: GenerationRequest) -> dict[str, Any]:
+    def _parts(message: ChatMessage) -> list[dict[str, Any]]:
+        images = [
+            {"inlineData": {"mimeType": image.media_type, "data": image.base64}} for image in message.images
+        ]
+        return [*images, {"text": message.content}]
+
+    @classmethod
+    def _body(cls, request: GenerationRequest) -> dict[str, Any]:
         roles = {MessageRole.USER: "user", MessageRole.ASSISTANT: "model"}
         body: dict[str, Any] = {
-            "contents": [{"role": roles[m.role], "parts": [{"text": m.content}]} for m in request.messages],
+            "contents": [{"role": roles[m.role], "parts": cls._parts(m)} for m in request.messages],
             "generationConfig": {"maxOutputTokens": request.max_output_tokens},
         }
         if request.system_instruction:

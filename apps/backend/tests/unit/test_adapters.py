@@ -11,6 +11,7 @@ from app.ai.adapters.base import (
     ChatMessage,
     FinishReason,
     GenerationRequest,
+    ImageData,
     MessageRole,
     ProviderAdapter,
     ProviderContext,
@@ -215,6 +216,30 @@ async def test_openai_generate() -> None:
     assert [m["role"] for m in server.sent["messages"]] == ["system", "user", "assistant", "user"]
     assert server.sent["max_completion_tokens"] == 50
     assert server.sent["store"] is False
+
+
+WITH_IMAGE = GenerationRequest(
+    model="model-a",
+    max_output_tokens=50,
+    messages=[ChatMessage(MessageRole.USER, "What is it?", (ImageData("image/png", b"png"),))],
+)
+
+
+async def test_images_in_the_format_of_each_provider() -> None:
+    choice = {"message": {"content": "A box."}, "finish_reason": "stop"}
+    for adapter in (OpenAIAdapter(), OpenAICompatibleAdapter()):
+        server = Server(body={"choices": [choice]})
+        await adapter.generate(server.context(), WITH_IMAGE)
+        assert server.sent["messages"][0]["content"] == [
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64,cG5n"}},
+            {"type": "text", "text": "What is it?"},
+        ]
+    server = Server(body=candidate("A box.", "STOP"))
+    await GeminiAdapter().generate(server.context(), WITH_IMAGE)
+    assert server.sent["contents"][0]["parts"] == [
+        {"inlineData": {"mimeType": "image/png", "data": "cG5n"}},
+        {"text": "What is it?"},
+    ]
 
 
 async def test_compatible_servers_get_only_common_fields() -> None:

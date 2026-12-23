@@ -16,6 +16,8 @@ type ComposerProps = {
   above?: ReactNode
   /** Actions left of the Send button. */
   tools?: ReactNode
+  /** For modes that need something besides words. True allows sending without any, false prevents sending. */
+  attached?: boolean
   onPaste?: (event: ClipboardEvent<HTMLTextAreaElement>) => void
 }
 
@@ -23,14 +25,14 @@ type ComposerProps = {
 const NEARLY_FULL = 500
 
 /** The question field shared by all modes. The text stays when the mode changes. */
-export function Composer({ label, placeholder, limit, build, above, tools, onPaste }: ComposerProps) {
+export function Composer({ label, placeholder, limit, build, above, tools, attached, onPaste }: ComposerProps) {
   const { draft, focusQuestion } = useWorkspace()
   const { activity } = useChat()
   const field = useRef<HTMLTextAreaElement>(null)
   const busy = activity === 'waiting' || activity === 'streaming'
   const outgoing = build(draft.trim())
   const left = limit - draft.trim().length
-  const canSend = activity === 'idle' && draft.trim() !== '' && left >= 0
+  const canSend = activity === 'idle' && (attached ?? draft.trim() !== '') && left >= 0
 
   useEffect(() => {
     if (!focusQuestion) return

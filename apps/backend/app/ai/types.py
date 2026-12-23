@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from app.ai.prompts import Ask
+from app.ai.prompts import Ask, PreparedImage
 from app.models import ProviderCredential
 from app.models.enums import Capability, Currency, TaskType
 
@@ -61,3 +61,7 @@ class AiRequest:
     streamed: bool
     save: bool = True
     """False leaves the conversation as it is."""
+    images: tuple[PreparedImage, ...] = ()
+    """Only when answering again: the question's images, if the client still has them."""
+    keep_images: bool = False
+    """The user wants images to stay with the conversation for a while."""

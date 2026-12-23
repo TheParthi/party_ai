@@ -49,4 +49,4 @@ the same care as the page.
 
 1. Add it to the enum in `app/schemas/asks.py` and a template to `prompts/`.
 2. `npm run types:generate`
-3. Give it a label in the extension's `shared/text-actions.ts` and in the admin panel's `features/usage/tasks.ts`.
+3. Give it a label in the extension's `shared/text-actions.ts` or `shared/image-actions.ts` and in the admin panel's `features/usage/tasks.ts`.

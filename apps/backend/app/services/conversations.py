@@ -1,14 +1,18 @@
 """Conversations. Every function takes the owner's id, so another user's conversation is simply not found."""
 
 import uuid
+from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.prompts import PreparedImage
 from app.core.errors import NotFoundError
 from app.models import Conversation, ConversationMessage, UsageRecord
 from app.models.enums import MessageAuthor, MessageStatus, TaskType
+from app.services.images import keep
+from app.services.settings import RuntimeSettings
 
 _TITLE_LENGTH = 60
 
@@ -118,11 +122,14 @@ async def save_exchange(
     answer_status: MessageStatus,
     model_name: str,
     request_id: uuid.UUID,
+    images: Sequence[PreparedImage] = (),
+    keep_images_with: RuntimeSettings | None = None,
     replace_last: bool = False,
 ) -> uuid.UUID | None:
     """Store a question with its answer, or put the answer in place of the last one.
 
-    Returns ``None`` if the conversation was deleted meanwhile.
+    Images are kept only when ``keep_images_with`` gives the settings for it. Returns ``None`` if the
+    conversation was deleted meanwhile.
     """
     if is_new:
         session.add(Conversation(id=conversation_id, user_id=owner_id, title=title_from(question)))
@@ -163,16 +170,19 @@ async def save_exchange(
         request_id=request_id,
     )
     if not replace_last:
-        session.add(
-            ConversationMessage(
-                conversation_id=conversation_id,
-                sequence=next_free,
-                author=MessageAuthor.USER,
-                content=question,
-                task_type=task_type,
-                details=details,
-            )
+        asked = ConversationMessage(
+            id=uuid.uuid4(),
+            conversation_id=conversation_id,
+            sequence=next_free,
+            author=MessageAuthor.USER,
+            content=question,
+            task_type=task_type,
+            details=details,
         )
+        session.add(asked)
+        if images and keep_images_with:
+            await session.flush()
+            keep(session, owner_id, asked.id, images, keep_images_with)
     session.add(reply)
     conversation.updated_at = func.now()
     await session.execute(

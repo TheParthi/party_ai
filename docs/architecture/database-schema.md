@@ -24,6 +24,8 @@ erDiagram
   users ||--o{ audit_logs : acts
   users ||--o{ conversations : owns
   conversations ||--o{ conversation_messages : contains
+  conversation_messages ||--o{ message_images : "kept on request"
+  users ||--o{ message_images : owns
   conversations |o--o{ usage_records : "asked in"
 ```
 
@@ -43,6 +45,7 @@ erDiagram
 | `budget_limits` | `GLOBAL`, `USER_DEFAULT` or `USER` scope, daily or monthly |
 | `budget_reservations` | Money held while a request runs |
 | `conversations`, `conversation_messages` | Owned by one user. Messages are numbered within the conversation. Questions keep their `task_type` and `details` (action, options, attached text). `summary` holds notes about messages up to `summary_through`. Deleting a conversation deletes its messages and keeps the usage records |
+| `message_images` | Pictures of users who chose to keep them, with `expires_at`. Deleted with their message |
 | `feature_flags` | `ai_requests` is the kill switch |
 | `system_settings` | Changed settings only; defaults live in code |
 | `audit_logs` | Append-only, enforced by a trigger |
@@ -65,6 +68,7 @@ erDiagram
 | `0001` | Identity, providers, models, routing, usage, budgets, flags, settings, audit log and its trigger; seeds the roles, the kill switch, one route per task type and the ₹500 monthly budget |
 | `0002` | Conversations and messages; `usage_records.conversation_id` |
 | `0003` | Preferences, message details, notes on long conversations, category and template of usage records |
+| `0004` | Kept pictures |
 
 ## Working with migrations
 

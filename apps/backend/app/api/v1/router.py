@@ -7,6 +7,7 @@ from app.api.v1 import (
     auth,
     budgets,
     conversations,
+    images,
     models,
     providers,
     routing,
@@ -24,6 +25,7 @@ api_router.include_router(routing.router)
 api_router.include_router(answers.router)
 api_router.include_router(assistant.router)
 api_router.include_router(conversations.router)
+api_router.include_router(images.router)
 api_router.include_router(usage.router)
 api_router.include_router(budgets.router)
 api_router.include_router(admin.router)
