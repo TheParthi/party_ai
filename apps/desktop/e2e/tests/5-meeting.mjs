@@ -13,7 +13,7 @@ import { isShown, windowsOf } from '../win32.mjs'
 export const settings = { welcomed: true, closeToTray: true }
 
 export default async function ({ test, stack, gate, restart }) {
-  if (!stack.canListen) return console.log('  LEFT OUT  needs the speech model (npm run speech:install)')
+  if (!stack.canListen) return console.log('  LEFT OUT  needs the debug build and the speech model (npm run speech:install)')
   const folder = mkdtempSync(join(tmpdir(), 'quickassist-speech-'))
   const sound = join(folder, 'meeting.wav')
   const script = fileURLToPath(new URL('../../../../infrastructure/scripts/speak.ps1', import.meta.url))

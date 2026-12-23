@@ -25,7 +25,7 @@ export default async function ({ test, stack, restart }) {
   const sound = join(folder, 'meeting.wav')
   const script = fileURLToPath(new URL('../../../../infrastructure/scripts/speak.ps1', import.meta.url))
   if (stack.canListen) assert.equal(spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, sound]).status, 0)
-  let app = await restart({ sound, alone: true })
+  let app = await restart({ sound: stack.canListen ? sound : '', alone: true })
   let { bar } = app
   const button = (name) => bar.getByRole('button', { name })
   const press = async (action) => assert.equal(await win32('shortcut', { process: app.child.pid, number: NUMBER[action] }), true)

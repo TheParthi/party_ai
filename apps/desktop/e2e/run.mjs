@@ -4,12 +4,13 @@
 // Build the program first: npm run build:test
 import { readdirSync } from 'node:fs'
 import { startStack } from '../../extension/e2e/stack.mjs'
-import { clearProfile, openApp, writeSettings } from './app.mjs'
+import { clearProfile, openApp, takesRecording, writeSettings } from './app.mjs'
 import { startGate } from './gate.mjs'
 
 const only = process.argv[2] ?? ''
 const files = readdirSync(new URL('tests/', import.meta.url)).filter((name) => name.includes(only))
 const stack = await startStack({ port: 8296, providerPort: 8295, database: 'quickassist_test_desktop' })
+if (!takesRecording) stack.canListen = false
 const gate = await startGate(8294, 8296)
 let [passed, failed, leftOut] = [0, 0, 0]
 class LeftOut extends Error {}

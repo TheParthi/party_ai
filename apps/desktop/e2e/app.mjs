@@ -11,6 +11,8 @@ const PROFILE = 'browser-test'
 const PORT = 9333
 const target = fileURLToPath(new URL('../src-tauri/target/', import.meta.url))
 export const program = process.env.QA_PROGRAM || [join(target, 'debug/QuickAssist.exe'), join(target, 'release/QuickAssist.exe')].find(existsSync)
+/** Only a debug build takes a recording in place of the microphone. Any other would listen to whoever works at this computer. */
+export const takesRecording = /[\\/]target[\\/]debug[\\/]/.test(program ?? '')
 const identifier = `ai.quickassist.desktop.${PROFILE}`
 const folders = [join(process.env.APPDATA, identifier), join(process.env.LOCALAPPDATA, identifier)]
 const settingsFile = join(folders[0], 'settings.json')
@@ -48,6 +50,7 @@ export function writeSettings(settings) {
  */
 export async function openApp({ args = [], sound = '', alone = false } = {}) {
   mustBeOffScreen()
+  if (sound && !takesRecording) throw new Error('This program would use the real microphone. Listening is tested with the debug build only.')
   const env = { ...process.env, QUICKASSIST_PROFILE: PROFILE, QUICKASSIST_TEST_SOURCE: sourceFile, QUICKASSIST_TEST_SOUND: sound, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }
   const child = spawn(program, args, { env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
