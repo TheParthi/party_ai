@@ -29,6 +29,8 @@ class TokenResponse(ApiModel):
     token_type: Literal["bearer"] = "bearer"  # noqa: S105
     expires_in: int
     user: UserOut
+    csrf_token: str | None = None
+    """Only for the browser extension, which cannot read the cookie."""
 
 
 class SessionOut(ApiModel):

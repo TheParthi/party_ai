@@ -9,10 +9,11 @@ What protects the platform today, and what does not yet.
 | Passwords | Argon2id, 12 to 128 characters, rehashed when parameters change |
 | Sign-in errors | The same message and similar timing whether or not the account exists |
 | Guessing | 5 tries per account and address in 15 minutes, 50 per account in 15 minutes, 30 per address in 5 minutes |
-| Access token | 15 minutes, held in page memory only. It names the user and session, not the role |
+| Access token | 15 minutes, held in memory only. It names the user and session, not the role |
 | Refresh token | Random, single use, `HttpOnly` and `SameSite=Strict` cookie; the database holds a SHA-256 digest |
 | Token theft | A used refresh token presented again revokes its session. A 10-second window tolerates two tabs |
 | CSRF | Refresh needs an `X-CSRF-Token` header derived from the refresh token. Other routes use the Bearer header |
+| Extension | Uses a cookie of its own, see [authentication](../extension/authentication.md) and [extension security](extension-security.md) |
 | Ending a session | Checked in the database on every request, so logout, deactivation and role changes act at once |
 
 ## Authorization

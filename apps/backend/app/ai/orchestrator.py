@@ -45,7 +45,7 @@ from app.ai.streaming import StreamEvent, run_to_completion
 from app.ai.types import RoutePlan, Target, TextRequest
 from app.ai.usage import UsageDraft, UsageTracker
 from app.ai.validator import check_message
-from app.core.errors import AppError
+from app.core.errors import AppError, InvalidInputError
 from app.db.session import SessionFactory
 from app.models.enums import Currency, ErrorCategory, MessageAuthor, MessageStatus, TokenSource, UsageStatus
 from app.schemas.answers import Answer, Cost, StreamDelta, StreamDone, StreamError, StreamStart, TokenCounts
@@ -77,6 +77,7 @@ class Run:
     conversation_id: uuid.UUID
     settings: RuntimeSettings = field(default_factory=RuntimeSettings)
     plan: RoutePlan | None = None
+    question: str = ""
     history: Sequence[ChatMessage] = ()
     answer: AnswerBuilder = field(default_factory=AnswerBuilder)
     target: Target | None = None
@@ -198,14 +199,24 @@ class Orchestrator:
             run.settings = await RuntimeSettings.load(session)
             if not await ai_is_enabled(session):
                 raise AiDisabledError
-            check_message(request.message, run.settings)
+            run.question = request.message
             if request.conversation_id is not None:
                 await conversations.get(session, request.user_id, request.conversation_id)
+                extra = 2 if request.replace_last else 0
                 stored, _ = await conversations.messages(
-                    session, request.conversation_id, limit=run.settings.max_history_messages, offset=0
+                    session,
+                    request.conversation_id,
+                    limit=run.settings.max_history_messages + extra,
+                    offset=0,
                 )
+                if request.replace_last:
+                    if len(stored) < 2:
+                        raise InvalidInputError("This conversation has no answer to replace.")
+                    run.question = stored[-2].content
+                    stored = stored[:-2]
                 roles = {MessageAuthor.USER: MessageRole.USER, MessageAuthor.ASSISTANT: MessageRole.ASSISTANT}
                 run.history = [ChatMessage(roles[m.author], m.content) for m in stored]
+            check_message(run.question, run.settings)
             run.plan = await self._router.plan(
                 session, request.task_type, request.required_capabilities, run.settings
             )
@@ -219,7 +230,7 @@ class Orchestrator:
         for target in plan.targets:
             if target.provider_id in failed_providers:
                 continue
-            prompt = build_prompt(target, run.settings, run.history, run.request.message)
+            prompt = build_prompt(target, run.settings, run.history, run.question)
             if prompt is None:
                 continue
             run.target, run.prompt = target, prompt
@@ -412,11 +423,12 @@ class Orchestrator:
                 owner_id=run.request.user_id,
                 conversation_id=run.conversation_id,
                 is_new=run.request.conversation_id is None,
-                question=run.request.message,
+                question=run.question,
                 answer=run.answer.text,
                 answer_status=MessageStatus.COMPLETE if complete else MessageStatus.INCOMPLETE,
                 model_name=target.model_name,
                 request_id=run.draft.request_id,
+                replace_last=run.request.replace_last,
             )
         run.saved = run.message_id is not None
 

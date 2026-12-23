@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "@fontsource-variable/anek-latin/wdth.css";
+@import "@quickassist/ui/theme.css";
+@source "../../../packages/ui/src";
+
+/* Large type, as on the console's sign-in page. */
+@utility text-poster {
+  font-size: 2rem;
+  line-height: 1.04;
+  font-weight: 600;
+  font-stretch: 88%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Chrome adds a font and a size of its own to extension pages. Styles in a layer, as in theme.css, lose to it. */
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}

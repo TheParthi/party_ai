@@ -80,8 +80,21 @@ class StreamError(ApiModel):
     retryable: bool
 
 
+class StreamEvents(ApiModel):
+    """The stream is a sequence of Server-Sent Events. This lists the JSON data of each event by its name."""
+
+    start: StreamStart
+    delta: StreamDelta
+    done: StreamDone
+    error: StreamError
+
+
 class ConversationCreate(ApiInput):
     title: Annotated[str, StringConstraints(min_length=1, max_length=120)] = "New conversation"
+
+
+class ConversationUpdate(ApiInput):
+    title: Annotated[str, StringConstraints(min_length=1, max_length=120)]
 
 
 class ConversationOut(ApiModel):

@@ -6,10 +6,12 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const only = process.argv[2] // "backend" | "admin" | undefined
+const only = process.argv[2] // "backend" | "admin" | "extension" | undefined
 const py = (args, env) => ({ command: process.execPath, args: [join(root, 'infrastructure/scripts/py.mjs'), '-m', ...args], env })
 const node = (script, ...args) => ({ command: process.execPath, args: [join(root, 'infrastructure/scripts', script), ...args] })
-const admin = (script) => ({ command: `npm run --silent ${script} --workspace @quickassist/admin-panel`, args: [], shell: true })
+const workspace = (name, area) => (script) => ({ command: `npm run --silent ${script} --workspace @quickassist/${name}`, args: [], shell: true, area })
+const admin = workspace('admin-panel', 'admin')
+const extension = workspace('extension', 'extension')
 
 const integration = join(root, 'apps/backend/tests/integration')
 const files = existsSync(integration) ? readdirSync(integration).filter((f) => f.startsWith('test_')) : []
@@ -32,10 +34,14 @@ const checks = [
   { name: 'backend: format', ...py(['ruff', 'format', '--check', '.']), area: 'backend' },
   { name: 'backend: types', ...py(['mypy', 'app']), area: 'backend' },
   { name: 'shared types', ...node('generate-types.mjs', '--check') },
-  { name: 'admin: tests', ...admin('test'), area: 'admin' },
-  { name: 'admin: lint', ...admin('lint'), area: 'admin' },
-  { name: 'admin: types', ...admin('typecheck'), area: 'admin' },
-  { name: 'admin: build', ...admin('build'), area: 'admin' },
+  { name: 'admin: tests', ...admin('test') },
+  { name: 'admin: lint', ...admin('lint') },
+  { name: 'admin: types', ...admin('typecheck') },
+  { name: 'admin: build', ...admin('build') },
+  { name: 'extension: tests', ...extension('test') },
+  { name: 'extension: lint', ...extension('lint') },
+  { name: 'extension: types', ...extension('typecheck') },
+  { name: 'extension: build', ...extension('build') },
 ].filter((check) => (!only || check.area === only))
 
 const failed = []

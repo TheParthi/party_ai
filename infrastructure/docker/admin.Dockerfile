@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 COPY apps/admin-panel/package.json apps/admin-panel/
 COPY packages/shared-types/package.json packages/shared-types/
 COPY packages/shared-config/package.json packages/shared-config/
+COPY packages/ui/package.json packages/ui/
 RUN npm ci
 COPY packages packages
 COPY apps/admin-panel apps/admin-panel

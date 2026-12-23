@@ -14,6 +14,7 @@ from tests.integration.ai_support import (
     STREAM,
     Events,
     Platform,
+    answer,
     failure,
     parse_events,
 )
@@ -195,3 +196,34 @@ async def test_a_silent_provider_times_out(
     events = parse_events((await user.post(STREAM, json=QUESTION)).text)
     assert events[-1][0] == "error" and events[-1][1]["code"] == "ai_timeout"
     assert source.closed
+
+
+async def test_regenerate_replaces_the_last_answer(user: httpx.AsyncClient, platform: Platform) -> None:
+    platform.on(PRIMARY, answer("First."), answer("Second."), Events("Bet", "ter.").response(), failure(400))
+    one = (await user.post(ASK, json={"message": "One?"})).json()
+    conversation = f"/api/v1/conversations/{one['conversation_id']}"
+    await user.post(ASK, json={"message": "Two?", "conversation_id": one["conversation_id"]})
+
+    events = parse_events((await user.post(f"{conversation}/regenerate")).text)
+    assert "".join(data["text"] for name, data in events if name == "delta") == "Better."
+    sent = json.loads(platform.mock.calls.last.request.content)["messages"]
+    assert [m["content"] for m in sent[1:]] == ["One?", "First.", "Two?"]
+
+    async def stored() -> list[tuple[int, str]]:
+        return [(m["sequence"], m["content"]) for m in (await user.get(conversation)).json()["messages"]]
+
+    expected = [(1, "One?"), (2, "First."), (3, "Two?"), (4, "Better.")]
+    assert await stored() == expected
+    # A failure keeps the answer that was there.
+    assert (await user.post(f"{conversation}/regenerate")).status_code == 422
+    assert await stored() == expected
+    assert len(await platform.usage()) == 4
+
+
+async def test_regenerate_needs_an_answer_of_ones_own(
+    user: httpx.AsyncClient, admin: httpx.AsyncClient, platform: Platform
+) -> None:
+    empty = (await user.post("/api/v1/conversations", json={})).json()
+    path = f"/api/v1/conversations/{empty['id']}/regenerate"
+    assert (await user.post(path)).status_code == 422
+    assert (await admin.post(path)).status_code == 404

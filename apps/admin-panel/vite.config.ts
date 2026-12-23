@@ -7,7 +7,12 @@ const backend = process.env.QA_BACKEND_URL ?? 'http://127.0.0.1:8200'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    alias: {
+      '@/components/ui': fileURLToPath(new URL('../../packages/ui/src', import.meta.url)),
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
   // The panel calls /api on its own origin, so the refresh cookie stays same-site.
   server: { port: 5180, strictPort: true, proxy: { '/api': backend } },
   preview: { port: 5180, strictPort: true, proxy: { '/api': backend } },

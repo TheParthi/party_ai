@@ -7,22 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.model_registry import get_route, unusable_reason
 from app.ai.registry import ProviderRegistry
+from app.ai.router import ALWAYS_NEEDED, OPERATIONAL_TASKS
 from app.core.errors import InvalidInputError, NotFoundError
 from app.models import AiModel, ModelRoute, ModelRouteTarget
 from app.models.enums import Capability, TaskType
 from app.schemas.routing import RouteInput
 from app.services.audit import Actor, AuditAction, record
-
-OPERATIONAL_TASKS = {TaskType.GENERAL_TEXT}
-"""Task types whose processing exists. The others can be prepared but not switched on yet."""
-
-_ALWAYS_NEEDED = {
-    TaskType.GENERAL_TEXT: {Capability.TEXT_INPUT, Capability.TEXT_OUTPUT},
-    TaskType.CODING: {Capability.TEXT_INPUT, Capability.TEXT_OUTPUT},
-    TaskType.IMAGE: {Capability.IMAGE_INPUT, Capability.TEXT_OUTPUT},
-    TaskType.MEETING_STT: set[Capability](),
-    TaskType.RESUME: {Capability.TEXT_INPUT, Capability.TEXT_OUTPUT},
-}
 
 
 async def list_routes(session: AsyncSession) -> list[ModelRoute]:
@@ -30,11 +20,11 @@ async def list_routes(session: AsyncSession) -> list[ModelRoute]:
     return [routes[task] for task in TaskType if task in routes]
 
 
-def needed_capabilities(route: ModelRoute) -> set[Capability]:
-    return _ALWAYS_NEEDED[route.task_type] | {Capability(name) for name in route.required_capabilities}
+def needed_capabilities(route: ModelRoute) -> frozenset[Capability]:
+    return ALWAYS_NEEDED[route.task_type] | {Capability(name) for name in route.required_capabilities}
 
 
-def target_problem(model: AiModel, needed: set[Capability], registry: ProviderRegistry) -> str | None:
+def target_problem(model: AiModel, needed: frozenset[Capability], registry: ProviderRegistry) -> str | None:
     """Why requests on this route would skip the model, or ``None``."""
     if reason := unusable_reason(model, registry):
         return reason

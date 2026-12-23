@@ -549,6 +549,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/{conversation_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate
+         * @description Answer the last question again. The new answer replaces the old one, which stays if this fails.
+         */
+        post: operations["regenerate_api_v1_conversations__conversation_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assistant Config */
+        get: operations["assistant_config_api_v1_assistant_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations": {
         parameters: {
             query?: never;
@@ -564,7 +601,11 @@ export interface paths {
          * @description Start an empty conversation. Asking a question without one also creates it.
          */
         post: operations["create_api_v1_conversations_post"];
-        delete?: never;
+        /**
+         * Delete All Conversations
+         * @description Delete all of one's own conversations and their messages for good.
+         */
+        delete: operations["delete_all_conversations_api_v1_conversations_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -585,7 +626,8 @@ export interface paths {
         delete: operations["delete_conversation_api_v1_conversations__conversation_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename Conversation */
+        patch: operations["rename_conversation_api_v1_conversations__conversation_id__patch"];
         trace?: never;
     };
     "/api/v1/usage": {
@@ -822,6 +864,23 @@ export interface components {
             latency_ms: number;
             /** Answer */
             answer: string;
+        };
+        /**
+         * AssistantConfig
+         * @description What a client needs to know before it asks: what works and what the limits are.
+         */
+        AssistantConfig: {
+            /** Version */
+            version: string;
+            /** Ai Enabled */
+            ai_enabled: boolean;
+            /**
+             * Ready
+             * @description Task types with a usable model right now
+             */
+            ready: components["schemas"]["TaskType"][];
+            /** Max Message Chars */
+            max_message_chars: number;
         };
         /**
          * AuditAction
@@ -1069,6 +1128,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ConversationUpdate */
+        ConversationUpdate: {
+            /** Title */
+            title: string;
         };
         /** Cost */
         Cost: {
@@ -1833,12 +1897,95 @@ export interface components {
              */
             expires_at: string;
         };
+        /**
+         * StreamDelta
+         * @description Event `delta`: the next piece of the answer.
+         */
+        StreamDelta: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * StreamDone
+         * @description Event `done`: the answer is complete and saved.
+         */
+        StreamDone: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Conversation Id */
+            conversation_id: string | null;
+            /** Message Id */
+            message_id: string | null;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Used Fallback */
+            used_fallback: boolean;
+            finish_reason: components["schemas"]["FinishReason"];
+            tokens: components["schemas"]["TokenCounts"];
+            cost: components["schemas"]["Cost"];
+            /** Latency Ms */
+            latency_ms: number;
+        };
+        /**
+         * StreamError
+         * @description Event `error`: the answer stopped. No further events follow.
+         */
+        StreamError: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Retryable */
+            retryable: boolean;
+        };
+        /**
+         * StreamEvents
+         * @description The stream is a sequence of Server-Sent Events. This lists the JSON data of each event by its name.
+         */
+        StreamEvents: {
+            start: components["schemas"]["StreamStart"];
+            delta: components["schemas"]["StreamDelta"];
+            done: components["schemas"]["StreamDone"];
+            error: components["schemas"]["StreamError"];
+        };
+        /**
+         * StreamStart
+         * @description Event `start`: a model has begun to answer.
+         */
+        StreamStart: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Used Fallback */
+            used_fallback: boolean;
+        };
         /** SystemStatus */
         SystemStatus: {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.4.0
+             * @default 0.5.0
              */
             version: string;
             /**
@@ -1905,6 +2052,8 @@ export interface components {
             /** Expires In */
             expires_in: number;
             user: components["schemas"]["UserOut"];
+            /** Csrf Token */
+            csrf_token?: string | null;
         };
         /**
          * TokenSource
@@ -2134,7 +2283,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.4.0
+             * @default 0.5.0
              */
             version: string;
             /**
@@ -2193,7 +2342,10 @@ export interface operations {
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description `extension` for the browser extension */
+                "X-QA-Client"?: "web" | "extension";
+            };
             path?: never;
             cookie?: never;
         };
@@ -2238,6 +2390,8 @@ export interface operations {
             header?: {
                 /** @description The value of the qa_csrf cookie */
                 "X-CSRF-Token"?: string | null;
+                /** @description `extension` for the browser extension */
+                "X-QA-Client"?: "web" | "extension";
             };
             path?: never;
             cookie?: never;
@@ -2279,6 +2433,8 @@ export interface operations {
             header?: {
                 /** @description The value of the qa_csrf cookie */
                 "X-CSRF-Token"?: string | null;
+                /** @description `extension` for the browser extension */
+                "X-QA-Client"?: "web" | "extension";
             };
             path?: never;
             cookie?: never;
@@ -3577,7 +3733,7 @@ export interface operations {
                      *     event: done
                      *     data: {"finish_reason": "stop", "tokens": {…}, "cost": {…}, …}
                      */
-                    "text/event-stream": string;
+                    "text/event-stream": components["schemas"]["StreamEvents"];
                 };
             };
             /** @description Client Error */
@@ -3600,11 +3756,101 @@ export interface operations {
             };
         };
     };
+    regenerate_api_v1_conversations__conversation_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events `start`, `delta` (repeated), then `done` or `error`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example event: start
+                     *     data: {"request_id": "…", "conversation_id": "…", "provider": "…", "model": "…", "used_fallback": false}
+                     *
+                     *     event: delta
+                     *     data: {"text": "Dependency "}
+                     *
+                     *     event: done
+                     *     data: {"finish_reason": "stop", "tokens": {…}, "cost": {…}, …}
+                     */
+                    "text/event-stream": components["schemas"]["StreamEvents"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assistant_config_api_v1_assistant_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantConfig"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_conversations_api_v1_conversations_get: {
         parameters: {
             query?: {
                 limit?: number;
                 offset?: number;
+                /** @description Found in titles or messages */
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -3662,6 +3908,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConversationOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_all_conversations_api_v1_conversations_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {
@@ -3745,6 +4027,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_conversation_api_v1_conversations__conversation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
             };
             /** @description Client Error */
             "4XX": {

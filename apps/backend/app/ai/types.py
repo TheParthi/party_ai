@@ -58,6 +58,8 @@ class TextRequest:
     conversation_id: uuid.UUID | None
     streamed: bool
     task_type: TaskType = TaskType.GENERAL_TEXT
+    replace_last: bool = False
+    """Answer the conversation's last question again and replace its answer. ``message`` is not used."""
 
     @property
     def required_capabilities(self) -> frozenset[Capability]:

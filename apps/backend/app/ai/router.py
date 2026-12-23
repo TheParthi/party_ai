@@ -1,13 +1,38 @@
 """Chooses which models may serve a request, in priority order."""
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.errors import NoModelAvailableError
 from app.ai.model_registry import get_route, usable_targets
 from app.ai.registry import ProviderRegistry
 from app.ai.types import RoutePlan
+from app.models import ModelRoute
 from app.models.enums import Capability, TaskType
 from app.services.settings import RuntimeSettings
+
+OPERATIONAL_TASKS = {TaskType.GENERAL_TEXT}
+"""Task types whose processing exists. The others can be prepared but not switched on yet."""
+
+ALWAYS_NEEDED = {
+    TaskType.GENERAL_TEXT: frozenset({Capability.TEXT_INPUT, Capability.TEXT_OUTPUT}),
+    TaskType.CODING: frozenset({Capability.TEXT_INPUT, Capability.TEXT_OUTPUT}),
+    TaskType.IMAGE: frozenset({Capability.TEXT_INPUT, Capability.IMAGE_INPUT, Capability.TEXT_OUTPUT}),
+    TaskType.MEETING_STT: frozenset[Capability](),
+    TaskType.RESUME: frozenset({Capability.TEXT_INPUT, Capability.TEXT_OUTPUT}),
+}
+
+
+async def ready_tasks(session: AsyncSession, registry: ProviderRegistry) -> list[TaskType]:
+    """Task types that would find at least one model if a request arrived now."""
+    routes = (await session.scalars(select(ModelRoute).where(ModelRoute.is_enabled))).all()
+    found = set()
+    for route in routes:
+        needed = ALWAYS_NEEDED[route.task_type] | {Capability(name) for name in route.required_capabilities}
+        targets = await usable_targets(session, route.targets, registry)
+        if route.task_type in OPERATIONAL_TASKS and any(needed <= t.capabilities for t in targets):
+            found.add(route.task_type)
+    return [task for task in TaskType if task in found]
 
 
 class ModelRouter:

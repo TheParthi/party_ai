@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.ai.registry import ProviderRegistry
+from app.ai.router import OPERATIONAL_TASKS
 from app.api.deps import AdminPrincipal, DbDep, ProvidersDep
 from app.models import ModelRoute
 from app.models.enums import TaskType
@@ -14,7 +15,7 @@ def present(route: ModelRoute, registry: ProviderRegistry) -> RouteOut:
     needed = routing.needed_capabilities(route)
     return RouteOut(
         task_type=route.task_type,
-        is_available=route.task_type in routing.OPERATIONAL_TASKS,
+        is_available=route.task_type in OPERATIONAL_TASKS,
         is_enabled=route.is_enabled,
         timeout_seconds=route.timeout_seconds,
         max_retries=route.max_retries,

@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFoundError
@@ -33,11 +33,18 @@ async def get(session: AsyncSession, owner_id: uuid.UUID, conversation_id: uuid.
 
 
 async def list_for(
-    session: AsyncSession, owner_id: uuid.UUID, limit: int, offset: int
+    session: AsyncSession, owner_id: uuid.UUID, limit: int, offset: int, search: str = ""
 ) -> tuple[list[Conversation], int]:
-    mine = Conversation.user_id == owner_id
-    total = await session.scalar(select(func.count()).select_from(Conversation).where(mine)) or 0
-    query = select(Conversation).where(mine).order_by(Conversation.updated_at.desc(), Conversation.id)
+    """Newest first. ``search`` looks in titles and messages."""
+    wanted = [Conversation.user_id == owner_id]
+    if search:
+        in_messages = select(ConversationMessage.id).where(
+            ConversationMessage.conversation_id == Conversation.id,
+            ConversationMessage.content.icontains(search, autoescape=True),
+        )
+        wanted.append(or_(Conversation.title.icontains(search, autoescape=True), in_messages.exists()))
+    total = await session.scalar(select(func.count()).select_from(Conversation).where(*wanted)) or 0
+    query = select(Conversation).where(*wanted).order_by(Conversation.updated_at.desc(), Conversation.id)
     return list((await session.scalars(query.limit(limit).offset(offset))).all()), total
 
 
@@ -50,6 +57,22 @@ async def messages(
     query = select(ConversationMessage).where(here).order_by(ConversationMessage.sequence.desc())
     newest_first = (await session.scalars(query.limit(limit).offset(offset))).all()
     return list(reversed(newest_first)), total
+
+
+async def rename(
+    session: AsyncSession, owner_id: uuid.UUID, conversation_id: uuid.UUID, title: str
+) -> Conversation:
+    conversation = await get(session, owner_id, conversation_id)
+    conversation.title = title
+    await session.commit()
+    await session.refresh(conversation)
+    return conversation
+
+
+async def remove_all(session: AsyncSession, owner_id: uuid.UUID) -> None:
+    """Delete every conversation of this user for good."""
+    await session.execute(delete(Conversation).where(Conversation.user_id == owner_id))
+    await session.commit()
 
 
 async def remove(session: AsyncSession, owner_id: uuid.UUID, conversation_id: uuid.UUID) -> None:
@@ -71,8 +94,12 @@ async def save_exchange(
     answer_status: MessageStatus,
     model_name: str,
     request_id: uuid.UUID,
+    replace_last: bool = False,
 ) -> uuid.UUID | None:
-    """Store a question with its answer. Returns ``None`` if the conversation was deleted meanwhile."""
+    """Store a question with its answer, or put the answer in place of the last one.
+
+    Returns ``None`` if the conversation was deleted meanwhile.
+    """
     if is_new:
         session.add(Conversation(id=conversation_id, user_id=owner_id, title=title_from(question)))
         await session.flush()
@@ -81,30 +108,46 @@ async def save_exchange(
     conversation = await session.scalar(query.with_for_update())
     if conversation is None:
         return None
+    if replace_last:
+        await session.execute(
+            delete(ConversationMessage).where(
+                ConversationMessage.id
+                == select(ConversationMessage.id)
+                .where(
+                    ConversationMessage.conversation_id == conversation_id,
+                    ConversationMessage.author == MessageAuthor.ASSISTANT,
+                )
+                .order_by(ConversationMessage.sequence.desc())
+                .limit(1)
+                .scalar_subquery()
+            )
+        )
     last = await session.scalar(
         select(func.max(ConversationMessage.sequence)).where(
             ConversationMessage.conversation_id == conversation_id
         )
     )
-    first = (last or 0) + 1
+    next_free = (last or 0) + 1
     reply = ConversationMessage(
         id=uuid.uuid4(),
         conversation_id=conversation_id,
-        sequence=first + 1,
+        sequence=next_free if replace_last else next_free + 1,
         author=MessageAuthor.ASSISTANT,
         content=answer,
         status=answer_status,
         model_name=model_name,
         request_id=request_id,
     )
-    session.add_all(
-        [
+    if not replace_last:
+        session.add(
             ConversationMessage(
-                conversation_id=conversation_id, sequence=first, author=MessageAuthor.USER, content=question
-            ),
-            reply,
-        ]
-    )
+                conversation_id=conversation_id,
+                sequence=next_free,
+                author=MessageAuthor.USER,
+                content=question,
+            )
+        )
+    session.add(reply)
     conversation.updated_at = func.now()
     await session.execute(
         update(UsageRecord)

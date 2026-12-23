@@ -1,0 +1,54 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { restoreSession } from '@/api/session'
+import { receiveIntents, type Intent } from '@/shared/intents'
+import { chromeMock, TAB } from '@/test/chrome'
+import { config } from '@/test/render-panel'
+import { Server, signedInServer, USER } from '@/test/server'
+import { Popup } from './popup'
+
+let seen: Intent[]
+let close: ReturnType<typeof vi.spyOn>
+beforeEach(() => {
+  seen = []
+  receiveIntents(TAB.windowId, (intent) => seen.push(intent))
+  close = vi.spyOn(window, 'close').mockImplementation(() => undefined)
+})
+const select = (text: string) => chromeMock().scripting.executeScript.mockResolvedValue([{ result: { text, title: 'A page', url: TAB.url } }])
+
+it('opens the panel inside the click, then says what was asked for', async () => {
+  new Server()
+  select('')
+  await restoreSession()
+  render(<Popup />)
+  expect(await screen.findByText('Select text on the page first.')).toBeInTheDocument()
+  expect(screen.getByText('Not signed in')).toBeInTheDocument()
+  // Chrome refuses to open the panel after an await, so this must be true without waiting.
+  fireEvent.click(screen.getByRole('button', { name: /^Open the assistant/ }))
+  expect(chromeMock().sidePanel.open).toHaveBeenCalledWith({ windowId: TAB.windowId })
+  await waitFor(() => expect(close).toHaveBeenCalled())
+  expect(seen).toMatchObject([{ kind: 'open', mode: 'ask' }])
+})
+
+it('offers the text that is selected on the page', async () => {
+  new Server()
+  select('Some words')
+  await restoreSession()
+  render(<Popup />)
+  await screen.findByText('Some words')
+  fireEvent.click(screen.getByRole('button', { name: /^Ask about selected text/ }))
+  expect(chromeMock().sidePanel.open).toHaveBeenCalledOnce()
+  await waitFor(() => expect(seen).toMatchObject([{ kind: 'selection', action: 'ASK', selection: { text: 'Some words' } }]))
+})
+
+it('offers to capture only when the server can read images', async () => {
+  const server = (await signedInServer()).on('GET /assistant/config', config({ ready: ['GENERAL_TEXT', 'IMAGE'] }))
+  select('')
+  await restoreSession()
+  render(<Popup />)
+  expect(screen.getByText(USER.email)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Capture/ })).not.toBeInTheDocument()
+  fireEvent.click(await screen.findByRole('button', { name: /^Capture/ }))
+  expect(chromeMock().sidePanel.open).toHaveBeenCalledOnce()
+  expect(chromeMock().runtime.sendMessage).toHaveBeenCalledWith({ type: 'start-capture', tabId: TAB.id })
+  expect(server.sent('/assistant/config')).toHaveLength(1)
+})

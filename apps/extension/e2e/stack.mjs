@@ -1,0 +1,102 @@
+// Starts the real backend with a database of its own, the scripted provider, an administrator and a user.
+// Nothing of the development database is touched. `node e2e/stack.mjs` keeps it running for work on the UI.
+import { spawn, spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { startProvider } from './provider.mjs'
+
+const backend = fileURLToPath(new URL('../../backend', import.meta.url))
+const python = [join(backend, '.venv/Scripts/python.exe'), join(backend, '.venv/bin/python')].find(existsSync)
+
+export async function startStack({ port = 8298, providerPort = 8299, database = 'quickassist_test_browser', script } = {}) {
+  const configured = process.env.DATABASE_URL ?? readFileSync(join(backend, '../../.env'), 'utf8').match(/^DATABASE_URL=(.+)$/m)[1].trim()
+  const url = configured.replace(/\/[^/?]+(\?|$)/, `/${database}$1`)
+  const password = randomBytes(15).toString('base64url')
+  const env = {
+    ...process.env,
+    ENVIRONMENT: 'development',
+    DATABASE_URL: url,
+    JWT_SECRET: randomBytes(32).toString('hex'),
+    CREDENTIAL_ENCRYPTION_KEYS: `test:${randomBytes(32).toString('base64')}`,
+    PROVIDER_ALLOW_PRIVATE_URLS: 'true',
+    COOKIE_SECURE: 'false',
+    LOG_LEVEL: 'WARNING',
+    QA_ADMIN_PASSWORD: password,
+  }
+  const run = (...args) => {
+    const result = spawnSync(python, args, { cwd: backend, env, encoding: 'utf8' })
+    if (result.status !== 0) throw new Error(`${args.join(' ')}\n${result.stderr}`)
+  }
+  run('-c', 'import asyncio, os; from tests.conftest import recreate_database; asyncio.run(recreate_database(os.environ["DATABASE_URL"]))')
+  run('-m', 'alembic', 'upgrade', 'head')
+  run('-m', 'app.cli', 'create-admin', '--email', 'admin@example.com', '--name', 'Test Admin')
+
+  const provider = await startProvider(providerPort, script)
+  const server = spawn(python, ['-m', 'app.cli', 'serve', '--host', '127.0.0.1', '--port', String(port)], { cwd: backend, env, stdio: ['ignore', 'pipe', 'pipe'] })
+  process.on('exit', () => server.kill())
+  let log = ''
+  for (const stream of [server.stdout, server.stderr]) stream.on('data', (data) => (log += data))
+  const origin = `http://localhost:${port}`
+  for (let i = 0; ; i += 1) {
+    if (await fetch(`${origin}/api/v1/health`).then((r) => r.ok, () => false)) break
+    if (i === 100) throw new Error(`The backend did not start.\n${log}`)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+  }
+
+  const client = async (email, secret) => {
+    let token
+    const call = async (method, path, body) => {
+      const response = await fetch(`${origin}/api/v1${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+        body: body && JSON.stringify(body),
+      })
+      const text = await response.text()
+      if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${text}`)
+      return text ? JSON.parse(text) : null
+    }
+    token = (await call('POST', '/auth/login', { email, password: secret })).access_token
+    return call
+  }
+  const admin = await client('admin@example.com', password)
+  const user = { email: 'asha@example.com', full_name: 'Asha Rao', password: `User-${password}` }
+  await admin('POST', '/users', user)
+  const { id } = await admin('POST', '/providers', { name: 'Scripted', provider_type: 'openai_compatible', base_url: `http://127.0.0.1:${providerPort}/v1` })
+  const providerKey = randomBytes(16).toString('hex')
+  await admin('POST', `/providers/${id}/credentials`, { api_key: providerKey })
+  await admin('POST', `/providers/${id}/test`)
+  await admin('POST', `/providers/${id}/enable`)
+  const model = await admin('POST', '/models', {
+    provider_id: id,
+    model_identifier: 'test-model',
+    display_name: 'Test model',
+    supports_image_input: true,
+  })
+  await admin('POST', `/models/${model.id}/validate`)
+  await admin('PATCH', `/models/${model.id}`, { is_enabled: true })
+  for (const { task_type, is_available } of await admin('GET', '/routing')) {
+    if (is_available) await admin('PUT', `/routing/${task_type}`, { is_enabled: true, model_ids: [model.id] })
+  }
+  return {
+    origin,
+    admin,
+    user,
+    password,
+    provider,
+    providerKey,
+    client,
+    log: () => log,
+    stop: () => {
+      server.kill()
+      provider.close()
+    },
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const stack = await startStack()
+  console.log(`Backend ${stack.origin}\nUser    ${stack.user.email}  ${stack.user.password}\nAdmin   admin@example.com  ${stack.password}`)
+  process.on('SIGINT', () => stack.stop() || process.exit())
+}

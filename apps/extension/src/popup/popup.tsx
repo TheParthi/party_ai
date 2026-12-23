@@ -1,0 +1,154 @@
+/** The menu behind the toolbar icon. Small on purpose: it has to be there the moment the icon is clicked. */
+import { useEffect, useState, type ReactNode } from 'react'
+import { Code, Crop, Settings, TextSelect, type LucideIcon } from 'lucide-react'
+import { Button } from '@ui/button'
+import { cn } from '@ui/lib/utils'
+import { api } from '@/api/client'
+import { useSession, type SessionState } from '@/api/session'
+import { Highlight } from '@/shared/highlight'
+import { sendIntent, type IntentBody, type SelectedText } from '@/shared/intents'
+import { logError } from '@/shared/log'
+import { sendToBackground } from '@/shared/messages'
+import { lastReady, rememberReady, type AssistantConfig } from '@/shared/ready'
+import { Keys, useShortcuts } from '@/shared/shortcuts'
+import { activeTab, readSelection } from '@/shared/tabs'
+
+type Page = { tab: chrome.tabs.Tab; selection: SelectedText | null; problem: string | null }
+
+/** Opening the popup counts as a click on the toolbar, which lets us read this page's selection. */
+function usePage() {
+  const [page, setPage] = useState<Page | null>(null)
+  useEffect(() => {
+    void activeTab()
+      .then(async (tab) => {
+        setPage({ tab, selection: null, problem: null })
+        const found = await readSelection(tab).catch((error: Error) => error.message)
+        if (typeof found === 'string') setPage({ tab, selection: null, problem: found })
+        else setPage({ tab, selection: found.text ? found : null, problem: found.text ? null : 'Select text on the page first.' })
+      })
+      .catch((error) => logError('popup', error))
+  }, [])
+  return page
+}
+
+function useReady(signedIn: boolean) {
+  const [ready, setReady] = useState(lastReady)
+  useEffect(() => {
+    if (!signedIn) return
+    api.get<AssistantConfig>('/assistant/config').then(
+      (config) => {
+        rememberReady(config.ready)
+        setReady(config.ready)
+      },
+      (error) => logError('popup', error),
+    )
+  }, [signedIn])
+  return ready
+}
+
+/** Chrome opens the panel only while it handles the click, so nothing may be awaited before `open`. */
+function leave(windowId: number, send: () => Promise<unknown>) {
+  const opened = chrome.sidePanel.open({ windowId })
+  void Promise.allSettled([opened, send()]).then(() => window.close())
+}
+
+export function Popup() {
+  const page = usePage()
+  const session = useSession()
+  const keys = useShortcuts()
+  const ready = useReady(session.status === 'signed-in')
+  const selection = page?.selection ?? null
+  const windowId = page?.tab.windowId
+
+  const go = (body: IntentBody) => () => {
+    if (windowId !== undefined) leave(windowId, () => sendIntent(windowId, body))
+  }
+  const capture = () => {
+    if (page) leave(page.tab.windowId, () => sendToBackground({ type: 'start-capture', tabId: page.tab.id! }))
+  }
+
+  return (
+    <main className="w-75 bg-sheet">
+      <header className="flex items-center gap-2 px-4 pt-3.5 pb-3">
+        <img src="./icons/32.png" alt="" className="size-6" />
+        <h1 className="font-semibold">QuickAssist AI</h1>
+      </header>
+      <div className="px-3 pb-2">
+        <Button variant={selection ? 'secondary' : 'primary'} className="w-full justify-between px-3" disabled={!page} onClick={go({ kind: 'open', mode: 'ask' })}>
+          Open the assistant
+          {keys['open-assistant'] && <KeyHint>{keys['open-assistant']}</KeyHint>}
+        </Button>
+      </div>
+      <div className="border-b px-1 pb-2">
+        <Row
+          icon={TextSelect}
+          keys={keys['ask-selection']}
+          disabled={!selection}
+          onClick={selection ? go({ kind: 'selection', action: 'ASK', selection }) : undefined}
+          note={selection ? <Highlight text={selection.text} className="mt-0.5 line-clamp-2" /> : page?.problem}
+        >
+          Ask about selected text
+        </Row>
+        {ready.includes('IMAGE') && (
+          <Row icon={Crop} keys={keys['capture-region']} disabled={!page} onClick={capture}>
+            Capture part of the page
+          </Row>
+        )}
+        <Row icon={Code} keys={keys['open-coding']} disabled={!page} onClick={go({ kind: 'open', mode: 'code' })}>
+          Code
+        </Row>
+      </div>
+      <footer className="flex items-center gap-2 py-1.5 pr-1.5 pl-4">
+        <p className="min-w-0 flex-1 truncate text-xs text-muted">{describe(session)}</p>
+        <Button variant="ghost" size="sm" disabled={!page} onClick={go({ kind: 'settings' })}>
+          <Settings aria-hidden />
+          Settings
+        </Button>
+      </footer>
+    </main>
+  )
+}
+
+function describe(session: SessionState) {
+  switch (session.status) {
+    case 'signed-in':
+      return session.user.email
+    case 'signed-out':
+      return 'Not signed in'
+    case 'unreachable':
+      return 'The server does not answer'
+    case 'restoring':
+      return 'Checking your sign-in'
+  }
+}
+
+const KeyHint = ({ children }: { children: string }) => <span className="font-normal opacity-80">{<Keys>{children}</Keys>}</span>
+
+type RowProps = {
+  icon: LucideIcon
+  keys?: string
+  note?: ReactNode
+  disabled?: boolean
+  onClick?: () => void
+  children: ReactNode
+}
+
+function Row({ icon: Icon, keys, note, disabled, onClick, children }: RowProps) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex min-h-10 w-full items-start gap-3 rounded-control px-3 py-2 text-left text-sm hover:bg-sunken focus-visible:-outline-offset-2 disabled:cursor-default disabled:hover:bg-transparent pointer-coarse:min-h-11"
+    >
+      <Icon aria-hidden className="mt-0.75 size-4 shrink-0 text-muted" />
+      <span className="min-w-0 flex-1">
+        <span className={cn('flex items-baseline justify-between gap-2', disabled && 'text-muted')}>
+          {children}
+          {keys && !disabled && <KeyHint>{keys}</KeyHint>}
+        </span>
+        {note && <span className="block text-xs text-muted">{note}</span>}
+      </span>
+    </button>
+  )
+}

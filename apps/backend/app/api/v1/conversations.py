@@ -6,7 +6,13 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentPrincipal, DbDep
-from app.schemas.answers import ConversationCreate, ConversationDetail, ConversationOut, MessageOut
+from app.schemas.answers import (
+    ConversationCreate,
+    ConversationDetail,
+    ConversationOut,
+    ConversationUpdate,
+    MessageOut,
+)
 from app.schemas.common import Page
 from app.services import conversations
 
@@ -25,8 +31,9 @@ async def list_conversations(
     db: DbDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     offset: Annotated[int, Query(ge=0)] = 0,
+    search: Annotated[str, Query(max_length=200, description="Found in titles or messages")] = "",
 ) -> Page[ConversationOut]:
-    items, total = await conversations.list_for(db, principal.user.id, limit, offset)
+    items, total = await conversations.list_for(db, principal.user.id, limit, offset, search.strip())
     return Page(
         items=[ConversationOut.model_validate(c) for c in items], total=total, limit=limit, offset=offset
     )
@@ -47,6 +54,20 @@ async def get_conversation(
         messages=[MessageOut.model_validate(m) for m in found],
         total_messages=total,
     )
+
+
+@router.patch("/{conversation_id}")
+async def rename_conversation(
+    conversation_id: uuid.UUID, body: ConversationUpdate, principal: CurrentPrincipal, db: DbDep
+) -> ConversationOut:
+    renamed = await conversations.rename(db, principal.user.id, conversation_id, body.title)
+    return ConversationOut.model_validate(renamed)
+
+
+@router.delete("", status_code=204)
+async def delete_all_conversations(principal: CurrentPrincipal, db: DbDep) -> None:
+    """Delete all of one's own conversations and their messages for good."""
+    await conversations.remove_all(db, principal.user.id)
 
 
 @router.delete("/{conversation_id}", status_code=204)

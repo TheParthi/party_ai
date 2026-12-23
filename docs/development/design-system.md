@@ -81,6 +81,42 @@ Meter, SegmentBar, FactList, PageHeader, Section (`split` for forms and facts), 
 `src/lib`: `api` (requests), `session` (sign-in state), `forms` (server errors to fields), `format`
 (money, numbers, dates), `use-list-params` (filters in the URL).
 
+## Extension panel
+
+The side panel and the toolbar popup (`apps/extension/src/panel`, `src/popup`) use the same tokens and components.
+
+- **Product:** a strip 320 to 480px wide beside the page a person is reading. Its job: ask about that page without
+  leaving it.
+- **Personality:** attentive, brief, exact. Not chatty, not a mascot, not "AI magic".
+- **Concept:** notes in the margin. What you take from the page is marked with the highlighter; the question is a
+  heading and the answer is the note under it. No bubbles and no avatars, so an answer has the full width.
+- **The one bold thing:** the highlighter. Text taken from the page is marigold while it waits for your question. Once
+  sent it becomes a quiet quote. The colour keeps its meaning, "act here".
+- **Voice:** an empty conversation asks one question in large type, a different one for each mode ("What are you
+  reading?"), as the console's sign-in page does.
+- **Colour:** the tokens above. Code adds two inks, `--code-text` and `--code-value`; keywords are bold and comments
+  muted. State colours are never used in code.
+- **Motion:** 150 ms answers to an action, and the block at the end of an answer that is being written.
+
+```
+frame   Why does count stay alive?      [+] [=]    title, new conversation, menu
+sheet   Why does count stay alive?                 question: semibold
+        Because the inner function...              answer: full width
+        Test model              [copy] [again]
+frame   [ Ask ][ Text ][ Image ][ Code ]           tabs belong to the field, not to the conversation
+sheet   |highlighted text          x|
+        [Explain] [Summarize] [Translate]
+        [ Ask about this text       [Send] ]
+```
+
+- **Tabs sit on the field** because a mode changes how you ask. The conversation above stays the same one.
+- **Considered and rejected:** tabs at the top (they suggest four separate conversations), chat bubbles (they take a
+  quarter of a narrow panel), a brand header (Chrome already shows the name above the panel), suggested prompts.
+- **Width:** 320px is the design width. Wide code and tables scroll in their own box. Buttons may wrap; tabs do not.
+- **Escape** closes a menu or dialog, then a view, then the panel. It leaves the panel open while an answer is being
+  written or a question is waiting to be sent.
+- **A new mode** is one entry in `panel/modes/registry.ts` and one file that renders `<Composer>`.
+
 ## References studied
 
 Vercel spend management and Google Cloud spend caps (say plainly what stops at the limit, admit estimates),

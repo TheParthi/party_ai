@@ -2,7 +2,10 @@
   "extends": "@quickassist/shared-config/tsconfig.web.json",
   "compilerOptions": {
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/components/ui/*": ["../../packages/ui/src/*"],
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src", "vite.config.ts"]
 }

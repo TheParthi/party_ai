@@ -210,3 +210,35 @@ async def test_tokens_and_passwords_are_not_stored_in_clear(
         password_hash = (await session.scalars(select(User.password_hash))).one()
     assert user.cookies["qa_refresh"].encode() not in stored
     assert password_hash.startswith("$argon2id$")
+
+
+EXTENSION = {"X-QA-Client": "extension"}
+
+
+async def test_the_extension_has_a_session_of_its_own(app: FastAPI, make_user: MakeUser) -> None:
+    """Both clients can be signed in from one browser, which shares cookies between them."""
+    await make_user("root@example.com", RoleName.SUPER_ADMIN)
+    await make_user("ana@example.com")
+    async with http_client(app) as browser:
+        await sign_in(browser, "root@example.com")
+        login = {"email": "ana@example.com", "password": PASSWORD}
+        response = await browser.post("/api/v1/auth/login", json=login, headers=EXTENSION)
+        body = response.json()
+        cookie = response.headers["set-cookie"]
+        assert "qa_ext_refresh=" in cookie and "HttpOnly" in cookie and "samesite=strict" in cookie.lower()
+        assert browser.cookies["qa_ext_refresh"] not in response.text
+
+        # Without its CSRF token the extension's cookie is useless.
+        assert (await browser.post("/api/v1/auth/refresh", headers=EXTENSION)).status_code == 403
+        csrf = {**EXTENSION, "X-CSRF-Token": body["csrf_token"]}
+        renewed = await browser.post("/api/v1/auth/refresh", headers=csrf)
+        assert renewed.json()["user"]["email"] == "ana@example.com"
+        assert renewed.json()["csrf_token"] != body["csrf_token"]
+
+        csrf["X-CSRF-Token"] = renewed.json()["csrf_token"]
+        assert (await browser.post("/api/v1/auth/logout", headers=csrf)).status_code == 204
+        assert "qa_ext_refresh" not in browser.cookies
+        panel = {"X-CSRF-Token": browser.cookies["qa_csrf"]}
+        response = await browser.post("/api/v1/auth/refresh", headers=panel)
+        assert response.json()["user"]["email"] == "root@example.com"
+        assert response.json()["csrf_token"] is None

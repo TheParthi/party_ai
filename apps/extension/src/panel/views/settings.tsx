@@ -1,0 +1,159 @@
+import { useState, type ReactNode } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Button } from '@ui/button'
+import { ConfirmDialog } from '@ui/confirm-dialog'
+import { RadioCards, type RadioCardOption } from '@ui/radio-cards'
+import { api } from '@/api/client'
+import { signOut, updateCurrentUser, useCurrentUser, type CurrentUser } from '@/api/session'
+import type { Theme } from '@/api/theme'
+import { Keys, useShortcuts, type Command } from '@/shared/shortcuts'
+import { chat } from '../chat'
+import { ViewPage } from '../header'
+import { CONVERSATIONS, queryClient } from '../query'
+import { SelectionButtonSites } from './selection-button-sites'
+import { ServerAddress } from './server-address'
+
+export default function SettingsView() {
+  return (
+    <ViewPage title="Settings">
+      <Part title="Account">
+        <Account />
+      </Part>
+      <Part title="Appearance">
+        <Appearance />
+      </Part>
+      <Part title="Button on selected text">
+        <SelectionButtonSites />
+      </Part>
+      <Part title="Shortcuts">
+        <Shortcuts />
+      </Part>
+      <Part title="Server">
+        <ServerAddress hint="Chrome will ask for your permission to contact it. You are then signed out here." />
+      </Part>
+      <Part title="Privacy">
+        <Privacy />
+      </Part>
+    </ViewPage>
+  )
+}
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-3 border-t py-5 first:border-0 first:pt-0">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Account() {
+  const user = useCurrentUser()
+  const leaving = useMutation({ mutationFn: signOut, onError: (error) => toast.error(error.message) })
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <p className="min-w-0 flex-1 wrap-anywhere">
+        <span className="block font-medium">{user.full_name}</span>
+        <span className="block text-muted">{user.email}</span>
+      </p>
+      <Button size="sm" pending={leaving.isPending} onClick={() => leaving.mutate()}>
+        Sign out
+      </Button>
+    </div>
+  )
+}
+
+const THEMES: RadioCardOption<Theme>[] = [
+  { value: 'SYSTEM', label: 'Same as device' },
+  { value: 'LIGHT', label: 'Light' },
+  { value: 'DARK', label: 'Dark' },
+]
+
+function Appearance() {
+  const user = useCurrentUser()
+  const change = useMutation({
+    mutationFn: (theme: Theme) => api.patch<CurrentUser>('/auth/me', { theme }),
+    onMutate: async (theme) => {
+      await updateCurrentUser({ ...user, theme })
+      return user
+    },
+    onSuccess: updateCurrentUser,
+    onError: (_error, _theme, before) => {
+      if (before) void updateCurrentUser(before)
+      toast.error('The theme could not be saved. Try again.')
+    },
+  })
+  return <RadioCards label="Appearance" value={user.theme} onValueChange={(theme) => change.mutate(theme)} options={THEMES} />
+}
+
+const COMMANDS: { command: Command; label: string }[] = [
+  { command: 'open-assistant', label: 'Open the assistant' },
+  { command: 'ask-selection', label: 'Ask about the selected text' },
+  { command: 'capture-region', label: 'Capture part of the page' },
+  { command: 'open-coding', label: 'Open Code' },
+]
+
+function Shortcuts() {
+  const keys = useShortcuts()
+  const missing = COMMANDS.some(({ command }) => keys[command] === '')
+  return (
+    <>
+      <dl className="text-sm">
+        {COMMANDS.map(({ command, label }) => (
+          <Shortcut key={command} label={label}>
+            {keys[command] ? <Keys>{keys[command]}</Keys> : keys[command] === '' ? 'Not set' : null}
+          </Shortcut>
+        ))}
+        <Shortcut label="New line in a question">
+          <Keys>Shift+Enter</Keys>
+        </Shortcut>
+      </dl>
+      {missing && (
+        <p className="text-sm text-muted">A shortcut stays unset when another extension already uses its keys. Choose others in Chrome.</p>
+      )}
+      <Button size="sm" onClick={() => void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}>
+        Open Chrome's shortcut settings
+      </Button>
+    </>
+  )
+}
+
+function Shortcut({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b py-2 last:border-0">
+      <dt>{label}</dt>
+      <dd className="shrink-0 text-muted">{children}</dd>
+    </div>
+  )
+}
+
+function Privacy() {
+  const [asking, setAsking] = useState(false)
+  async function removeAll() {
+    await api.delete('/conversations')
+    chat.startNew()
+    toast.success('All conversations deleted')
+    void queryClient.invalidateQueries({ queryKey: CONVERSATIONS })
+  }
+  return (
+    <>
+      <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-muted">
+        <li>Nothing leaves a page until you press a button or a shortcut that sends it.</li>
+        <li>Your questions and the answers are stored on your server. The server passes them to its AI provider to answer.</li>
+        <li>Your password and the provider's keys are never stored in this extension.</li>
+      </ul>
+      <Button size="sm" variant="danger-outline" onClick={() => setAsking(true)}>
+        Delete all conversations
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Delete all conversations?"
+        description="All your questions and answers are removed from your server. This cannot be undone."
+        confirmLabel="Delete all"
+        onConfirm={removeAll}
+      />
+    </>
+  )
+}

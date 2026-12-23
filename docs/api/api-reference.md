@@ -39,15 +39,22 @@ and the rules that a schema cannot express.
 | `GET`, `PATCH /auth/me` | User | Own profile; change name and theme |
 | `POST /auth/change-password` | User | Signs out the account's other sessions |
 
+With `X-QA-Client: extension`, login, refresh and logout use the cookie `qa_ext_refresh`, and the CSRF token comes in the
+body as `csrf_token`. See [the extension's sign-in](../extension/authentication.md).
+
 ## Answers and conversations
 
 | Endpoint | Access | Notes |
 |---|---|---|
 | `POST /answer/text` | User | Complete answer, or events with `"stream": true` |
 | `POST /answer/text/stream` | User | Always events |
-| `GET`, `POST /conversations` | User | Own conversations, *paged*; start an empty one |
+| `POST /conversations/{id}/regenerate` | User | Answers the last question again, as events. The old answer stays if this fails |
+| `GET /assistant/config` | User | Which kinds of question work now, and the limits. Names no provider or model |
+| `GET`, `POST /conversations` | User | Own conversations, *paged*, with `search` in titles and messages; start an empty one |
 | `GET /conversations/{id}` | User | With messages, *paged*, oldest first |
+| `PATCH /conversations/{id}` | User | Rename |
 | `DELETE /conversations/{id}` | User | Usage records stay, without the link |
+| `DELETE /conversations` | User | Deletes all of one's own conversations |
 
 ```sh
 curl http://localhost:8200/api/v1/answer/text \

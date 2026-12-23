@@ -1,0 +1,158 @@
+/* An answer. Children sit directly in .answer, so the space between parts is set here once. */
+:root {
+  --code-text: #0b5a78;
+  --code-value: #7a4a00;
+}
+.dark {
+  --code-text: #8fcbe3;
+  --code-value: #f0c879;
+}
+
+.answer {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  > * + *,
+  :is(li, blockquote) > * + * {
+    margin-top: 0.75em;
+  }
+  :is(li) > :is(ul, ol) {
+    margin-top: 0.25em;
+  }
+  :is(h3, h4, h5) {
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  h3 {
+    font-size: var(--text-lg);
+  }
+  h4 {
+    font-size: var(--text-base);
+  }
+  > * + :is(h3, h4, h5) {
+    margin-top: 1.25em;
+  }
+  > :is(h3, h4, h5) + * {
+    margin-top: 0.4em;
+  }
+  :is(ul, ol) {
+    padding-left: 1.4em;
+  }
+  ul {
+    list-style: disc;
+  }
+  ol {
+    list-style: decimal;
+  }
+  li + li {
+    margin-top: 0.25em;
+  }
+  li::marker {
+    color: var(--muted);
+  }
+  li:has(> input) {
+    list-style: none;
+    margin-left: -1.4em;
+  }
+  a {
+    text-decoration: underline;
+    text-decoration-color: var(--control);
+    text-underline-offset: 0.18em;
+  }
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+  blockquote {
+    padding: 0.6em 0.85em;
+    border-radius: var(--radius-control);
+    background: var(--sunken);
+  }
+  code {
+    font-family: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+    font-size: 0.875em;
+    /* => and != must look the way they are typed. */
+    font-variant-ligatures: none;
+  }
+  :not(pre) > code {
+    padding: 0.1em 0.3em;
+    border-radius: 4px;
+    background: var(--sunken);
+  }
+  blockquote :not(pre) > code {
+    background: var(--rule);
+  }
+  pre {
+    overflow-x: auto;
+    padding: 0.7rem 0.85rem;
+    line-height: 1.5;
+    overflow-wrap: normal;
+    tab-size: 2;
+  }
+  table {
+    min-width: 100%;
+    overflow-wrap: normal;
+  }
+  :is(th, td) {
+    min-width: 4.5rem;
+    max-width: 18rem;
+    padding: 0.4rem 0.75rem 0.4rem 0;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+  }
+  :is(th, td)[style*="right"] {
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    font-weight: 600;
+  }
+}
+
+/* The end of an answer that is still being written. */
+.writing::after,
+.answer[data-live] > :is(p, h3, h4, h5):last-child::after,
+.answer[data-live] > :is(ul, ol):last-child > li:last-child:not(:has(> *))::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.2em;
+  vertical-align: -0.12em;
+  background: var(--signal);
+}
+.writing::after {
+  margin-left: 0;
+  animation: wait 1.1s ease-in-out infinite alternate;
+}
+@keyframes wait {
+  from {
+    opacity: 0.35;
+  }
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--muted);
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-title,
+.hljs-section {
+  font-weight: 600;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition {
+  color: var(--code-text);
+}
+.hljs-number,
+.hljs-literal,
+.hljs-built_in,
+.hljs-type,
+.hljs-meta,
+.hljs-attr,
+.hljs-variable,
+.hljs-symbol {
+  color: var(--code-value);
+}

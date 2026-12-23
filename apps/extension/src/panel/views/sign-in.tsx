@@ -1,0 +1,83 @@
+import { useState, type FormEvent } from 'react'
+import { Button } from '@ui/button'
+import { Field, FormError } from '@ui/field'
+import { Input, PasswordInput } from '@ui/input'
+import { formatWait } from '@ui/lib/format'
+import { Notice } from '@ui/states'
+import { ApiError } from '@/api/client'
+import { signIn } from '@/api/session'
+import { ServerAddress } from './server-address'
+
+type Problems = { email?: string; password?: string; form?: string }
+
+function explain(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Something went wrong in the extension. Close the panel and open it again.'
+  if (error.status === 429 && error.retryAfter) return `Too many sign-in attempts. Try again in ${formatWait(error.retryAfter)}.`
+  if (error.status === 0) return 'The server could not be reached. Check that it is running and that the address below is right.'
+  return error.message
+}
+
+export function SignIn({ expired }: { expired: boolean }) {
+  const [problems, setProblems] = useState<Problems>({})
+  const [pending, setPending] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const values = new FormData(form)
+    const email = (values.get('email') as string).trim()
+    const password = values.get('password') as string
+    const found: Problems = {
+      email: /^\S+@\S+$/.test(email) ? undefined : 'Enter your email address, such as name@example.com.',
+      password: password ? undefined : 'Enter your password.',
+    }
+    setProblems(found)
+    const wrong = found.email ? 'email' : found.password ? 'password' : null
+    if (wrong) return form.querySelector<HTMLInputElement>(`[name=${wrong}]`)?.focus()
+    setPending(true)
+    try {
+      await signIn({ email, password })
+    } catch (error) {
+      setProblems({ form: explain(error) })
+      setPending(false)
+    }
+  }
+
+  return (
+    <main className="flex min-h-dvh flex-col bg-sheet">
+      <div className="bg-signal px-5 pt-14 pb-5 text-signal-ink">
+        <p className="text-poster">
+          What are you reading?
+          <br />
+          What does it mean?
+        </p>
+      </div>
+      <div className="flex flex-1 flex-col gap-6 px-5 py-6">
+        <div className="space-y-5">
+          <h1 className="text-xl font-semibold">Sign in to QuickAssist</h1>
+          {expired && (
+            <Notice tone="warning">
+              <span role="status">Your session ended. Sign in again to continue where you were.</span>
+            </Notice>
+          )}
+          <form onSubmit={submit} noValidate className="space-y-4">
+            <Field label="Email" error={problems.email}>
+              {(control) => <Input {...control} name="email" type="email" autoComplete="username" autoFocus />}
+            </Field>
+            <Field label="Password" error={problems.password}>
+              {(control) => <PasswordInput {...control} name="password" autoComplete="current-password" />}
+            </Field>
+            <FormError message={problems.form} />
+            <Button type="submit" variant="primary" pending={pending} className="w-full">
+              Sign in
+            </Button>
+          </form>
+          <p className="text-sm text-muted">Your administrator creates your account. There is no sign-up.</p>
+        </div>
+        <div className="mt-auto border-t pt-4">
+          <ServerAddress hint="Your administrator can tell you. Chrome will ask for your permission to contact it." />
+        </div>
+      </div>
+    </main>
+  )
+}

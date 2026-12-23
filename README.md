@@ -1,15 +1,16 @@
 # QuickAssist AI
 
-QuickAssist AI answers text questions with AI models from providers you choose. This repository holds the
-backend and the admin panel, where administrators:
+QuickAssist AI is an assistant in the side panel of Chrome. It answers questions, also about text selected on a page,
+with AI models from providers you choose. Your own backend holds the conversations and the provider keys.
+
+This repository holds the Chrome extension, the backend, and the admin panel, where administrators:
 
 - add AI providers and their keys, which are encrypted and never shown again
 - choose which model answers and which ones take over when it fails
 - limit spending for everybody, for each user and for one request, or turn AI off at once
 - see what was used and what it cost, manage users, and read the audit log
 
-There is no app for end users yet: questions reach the backend through its API. The Chrome extension and the
-local companion are reserved folders without code.
+The local companion is a reserved folder without code.
 
 ## How it fits together
 
@@ -17,6 +18,8 @@ local companion are reserved folders without code.
 |---|---|
 | `apps/backend` | FastAPI, SQLAlchemy, PostgreSQL. Sign-in, administration, AI orchestration |
 | `apps/admin-panel` | React, TypeScript, Vite, Tailwind |
+| `apps/extension` | The Chrome extension: side panel, popup, page scripts |
+| `packages/ui` | Components and theme shared by the panel and the extension |
 | `packages/shared-types` | TypeScript types generated from the backend's API |
 | `packages/shared-config` | Shared TypeScript configuration |
 | `infrastructure` | Dockerfiles and the scripts behind the `npm run` commands |
@@ -52,13 +55,10 @@ provider keys cannot be read.
 1. **AI Providers:** add Gemini, OpenAI or a compatible server, enter its key, test it and turn it on.
 2. **AI Models:** add a model with its current price and turn it on.
 3. **Model Routing:** choose the model that answers first, turn on "Answer text questions" and save.
-4. Send a question with an access token from `POST /api/v1/auth/login`:
+4. **Extension:** `npm run build:extension`, then load `apps/extension/dist` in `chrome://extensions` as described in
+   [the installation guide](docs/extension/chrome-installation.md). Click the icon, sign in and ask.
 
-```sh
-curl http://localhost:8200/api/v1/answer/text \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"message": "What is a database?"}'
-```
+Everything the extension does is also available through the [API](docs/api/api-reference.md).
 
 The limit starts at ₹500 a month for everybody. Change it under Usage & Billing, and set a limit at the
 provider as well.
@@ -67,7 +67,8 @@ provider as well.
 
 ```sh
 npm run check           # everything: tests, lint, types, build, secret scan
-npm run check backend   # or: admin
+npm run check backend   # or: admin, extension
+npm run test:browser    # the extension in a real Chromium, with the real backend
 npm run test            # also: lint, typecheck, build
 ```
 
@@ -79,7 +80,8 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | Topic | Documents |
 |---|---|
 | Architecture | [System](docs/architecture/system-architecture.md), [database](docs/architecture/database-schema.md), [AI orchestration](docs/architecture/ai-orchestration.md) |
-| Security | [Design and limitations](docs/security/security-design.md), [provider keys](docs/security/provider-credential-management.md) |
+| Extension | [Architecture](docs/extension/extension-architecture.md), [installation](docs/extension/chrome-installation.md), [permissions](docs/extension/permissions.md), [sign-in](docs/extension/authentication.md) |
+| Security | [Design and limitations](docs/security/security-design.md), [extension](docs/security/extension-security.md), [provider keys](docs/security/provider-credential-management.md) |
 | API | [Reference](docs/api/api-reference.md) |
 | Development | [Local development](docs/development/local-development.md), [troubleshooting](docs/development/troubleshooting.md), [design system](docs/development/design-system.md) |
 | Status | [Phase completion report](docs/PHASE_COMPLETION_REPORT.md) |

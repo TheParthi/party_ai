@@ -1,0 +1,99 @@
+import { lazy, memo, Suspense, useState } from 'react'
+import { RotateCw, TriangleAlert } from 'lucide-react'
+import { Button } from '@ui/button'
+import { cn } from '@ui/lib/utils'
+import type { ChatMessage } from '../chat'
+import { readQuestion } from '../compose'
+import { regenerate } from '../workspace'
+import { CopyButton } from './copy-button'
+
+const Markdown = lazy(() => import('./markdown'))
+
+/** Messages keep their identity while another one changes, so finished ones are not drawn again. */
+export const Message = memo(function Message(props: { message: ChatMessage; last: boolean; idle: boolean }) {
+  return props.message.author === 'USER' ? <Question message={props.message} /> : <Answer {...props} />
+})
+
+/** A question is the heading of its answer. */
+function Question({ message }: { message: ChatMessage }) {
+  const { text, quote } = readQuestion(message.content)
+  return (
+    <li className="space-y-2 border-t pt-4 first:border-0 first:pt-0">
+      <span className="sr-only">You asked:</span>
+      <Folded className={cn('whitespace-pre-wrap', text.length < 200 && 'font-semibold')} lines="line-clamp-[8]" long={text.length > 500}>
+        {text}
+      </Folded>
+      {quote && (
+        <blockquote className="rounded-control bg-sunken px-3 py-2 text-sm text-muted">
+          <Folded className="whitespace-pre-line" lines="line-clamp-2" long={quote.length > 90}>
+            {quote}
+          </Folded>
+        </blockquote>
+      )}
+    </li>
+  )
+}
+
+function Folded(props: { children: string; className: string; lines: string; long: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="text-sm">
+      <p className={cn('wrap-anywhere', props.className, props.long && !open && props.lines)}>{props.children}</p>
+      {props.long && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="touch-link text-ink underline underline-offset-2">
+          {open ? 'Show less' : 'Show all'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Answer({ message, last, idle }: { message: ChatMessage; last: boolean; idle: boolean }) {
+  const { content, status, modelName } = message
+  const live = status === 'STREAMING'
+  if (status === 'WAITING' || (live && !content)) {
+    return (
+      <li className="flex items-center gap-2 text-sm text-muted">
+        <span aria-hidden className="writing" />
+        Waiting for the answer
+      </li>
+    )
+  }
+  return (
+    <li className="space-y-2">
+      <span className="sr-only">QuickAssist answered:</span>
+      <Suspense fallback={<div className="text-sm whitespace-pre-wrap wrap-anywhere">{content}</div>}>
+        <Markdown text={content} live={live} />
+      </Suspense>
+      {!live && (
+        <footer className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
+          <div className="min-w-0 flex-1">
+            {status === 'INCOMPLETE' && (
+              <p className="flex items-center gap-1.5 text-ink">
+                <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />
+                Stopped before the end
+              </p>
+            )}
+            {modelName && <p className="truncate">{modelName}</p>}
+          </div>
+          <div className="-mr-2 flex">
+            <CopyButton label="Copy the answer" text={() => content} />
+            {last && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="size-8"
+                aria-label="Write the answer again"
+                title="Write the answer again"
+                disabled={!idle}
+                onClick={() => void regenerate()}
+              >
+                <RotateCw aria-hidden />
+              </Button>
+            )}
+          </div>
+        </footer>
+      )}
+    </li>
+  )
+}

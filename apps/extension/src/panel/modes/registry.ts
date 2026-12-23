@@ -1,0 +1,69 @@
+/**
+ * The ways to ask. A mode is one entry here and one component that renders `<Composer>`; the panel, the shortcuts
+ * and the empty conversation need nothing else.
+ */
+import { lazy, type ComponentType } from 'react'
+import { Code, Image, MessageCircleQuestion, TextSelect, type LucideIcon } from 'lucide-react'
+import type { Mode } from '@/shared/intents'
+import type { TaskType } from '@/shared/ready'
+
+/** `limit` is the longest message the server accepts. */
+export type ModeProps = { limit: number }
+
+export type ModeDefinition = {
+  id: Mode
+  label: string
+  icon: LucideIcon
+  /** The server must have a model for this task. */
+  task: TaskType
+  /** Fills an empty conversation. */
+  opening: string
+  about: string
+  /** Shown in place of the question field when the server is not ready for this mode. */
+  missing: string
+  /** Missing until the mode is built; it then counts as not set up. */
+  Component?: ComponentType<ModeProps>
+}
+
+export const MODES: ModeDefinition[] = [
+  {
+    id: 'ask',
+    label: 'Ask',
+    icon: MessageCircleQuestion,
+    task: 'GENERAL_TEXT',
+    opening: 'What do you want to know?',
+    about: 'Ask anything, then keep asking. Each answer remembers the conversation so far.',
+    missing: 'Questions are not set up on this server yet.',
+    Component: lazy(() => import('./ask')),
+  },
+  {
+    id: 'text',
+    label: 'Text',
+    icon: TextSelect,
+    task: 'GENERAL_TEXT',
+    opening: 'What are you reading?',
+    about: 'Take the text you selected on the page, or paste some. Then have it explained, summarized or translated, or ask your own question.',
+    missing: 'Questions about text are not set up on this server yet.',
+    Component: lazy(() => import('./text')),
+  },
+  {
+    id: 'image',
+    label: 'Image',
+    icon: Image,
+    task: 'IMAGE',
+    opening: 'What are you looking at?',
+    about: 'For charts, screenshots and diagrams: ask about a picture, or about part of the page as a picture.',
+    missing: 'Image questions are not set up on this server yet.',
+  },
+  {
+    id: 'code',
+    label: 'Code',
+    icon: Code,
+    task: 'CODING',
+    opening: 'What should the code do?',
+    about: 'For programming problems: a solution, and why it works.',
+    missing: 'Code questions are not set up on this server yet.',
+  },
+]
+
+export const modeOf = (id: Mode) => MODES.find((mode) => mode.id === id)!

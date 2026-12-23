@@ -10,7 +10,9 @@
 | Apply migrations | `npm run db:migrate` |
 | Backend with reload | `npm run dev:backend` |
 | Admin panel | `npm run dev:admin` |
-| All checks | `npm run check`, or `npm run check backend` / `npm run check admin` |
+| Extension, rebuilt after every change | `npm run dev:extension` |
+| All checks | `npm run check`, or `npm run check backend` / `admin` / `extension` |
+| Browser tests of the extension | `npm run test:browser` |
 | Regenerate shared API types | `npm run types:generate` |
 | Everything in containers | `docker compose --profile full up -d --build` |
 

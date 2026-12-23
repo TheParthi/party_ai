@@ -1,5 +1,8 @@
 """AI answers. Any signed-in user may ask."""
 
+import uuid
+from typing import Any
+
 from fastapi import APIRouter
 from starlette.responses import Response
 
@@ -7,19 +10,20 @@ from app.ai.streaming import EventStreamResponse
 from app.ai.types import TextRequest
 from app.api.deps import CurrentPrincipal, DbDep, OrchestratorDep, SessionsDep
 from app.core import rate_limit
-from app.schemas.answers import Answer, TextQuestion
+from app.schemas.answers import Answer, StreamEvents, TextQuestion
 from app.services.settings import RuntimeSettings
 
-router = APIRouter(prefix="/answer", tags=["answers"])
+router = APIRouter(tags=["answers"])
 
 _STREAM_EXAMPLE = (
     'event: start\ndata: {"request_id": "…", "conversation_id": "…", "provider": "…", "model": "…", '
     '"used_fallback": false}\n\nevent: delta\ndata: {"text": "Dependency "}\n\n'
     'event: done\ndata: {"finish_reason": "stop", "tokens": {…}, "cost": {…}, …}\n\n'
 )
-_STREAM_RESPONSE = {
+_STREAM_RESPONSE: dict[str, Any] = {
+    "model": StreamEvents,
     "description": "Events `start`, `delta` (repeated), then `done` or `error`.",
-    "content": {"text/event-stream": {"schema": {"type": "string"}, "example": _STREAM_EXAMPLE}},
+    "content": {"text/event-stream": {"example": _STREAM_EXAMPLE}},
 }
 
 
@@ -38,7 +42,7 @@ def _request(principal: CurrentPrincipal, body: TextQuestion, streamed: bool) ->
     return TextRequest(principal.user.id, body.message, body.conversation_id, streamed)
 
 
-@router.post("/text", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
+@router.post("/answer/text", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
 async def answer_text(
     body: TextQuestion,
     principal: CurrentPrincipal,
@@ -54,7 +58,10 @@ async def answer_text(
 
 
 @router.post(
-    "/text/stream", status_code=200, response_class=EventStreamResponse, responses={200: _STREAM_RESPONSE}
+    "/answer/text/stream",
+    status_code=200,
+    response_class=EventStreamResponse,
+    responses={200: _STREAM_RESPONSE},
 )
 async def stream_text(
     body: TextQuestion,
@@ -70,3 +77,22 @@ async def stream_text(
     """
     await _limit(principal, db, sessions)
     return EventStreamResponse(*await orchestrator.stream(_request(principal, body, True)))
+
+
+@router.post(
+    "/conversations/{conversation_id}/regenerate",
+    status_code=200,
+    response_class=EventStreamResponse,
+    responses={200: _STREAM_RESPONSE},
+)
+async def regenerate(
+    conversation_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+) -> Response:
+    """Answer the last question again. The new answer replaces the old one, which stays if this fails."""
+    await _limit(principal, db, sessions)
+    request = TextRequest(principal.user.id, "", conversation_id, streamed=True, replace_last=True)
+    return EventStreamResponse(*await orchestrator.stream(request))
