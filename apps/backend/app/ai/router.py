@@ -41,6 +41,12 @@ async def ready_tasks(session: AsyncSession, registry: ProviderRegistry) -> list
     return list(await ready_targets(session, registry))
 
 
+FIRST_TEXT_SECONDS = 15
+FIRST_CODE_SECONDS = 30
+"""A silent model gives way to the next one after this time, unless the route has a time of its own.
+Models for code usually think before the first word."""
+
+
 class ModelRouter:
     def __init__(self, registry: ProviderRegistry) -> None:
         self._registry = registry
@@ -64,9 +70,14 @@ class ModelRouter:
         ]
         if not targets:
             raise NoModelAvailableError
+        patience = FIRST_CODE_SECONDS if task_type is TaskType.CODING else FIRST_TEXT_SECONDS
         return RoutePlan(
             task_type=task_type,
             targets=targets,
             timeout_seconds=route.timeout_seconds or settings.request_timeout_seconds,
             max_retries=settings.max_retries if route.max_retries is None else route.max_retries,
+            first_text_seconds=route.timeout_seconds or min(settings.request_timeout_seconds, patience),
+            retries_before_fallback=(
+                min(settings.max_retries, 1) if route.max_retries is None else route.max_retries
+            ),
         )

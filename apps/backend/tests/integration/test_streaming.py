@@ -1,10 +1,12 @@
 import asyncio
 import json
+import time
 from collections.abc import Awaitable, Callable
 from decimal import Decimal
 from typing import Any
 
 import httpx
+import pytest
 from fastapi import FastAPI
 
 from tests.integration.ai_support import (
@@ -196,6 +198,42 @@ async def test_a_silent_provider_times_out(
     events = parse_events((await user.post(STREAM, json=QUESTION)).text)
     assert events[-1][0] == "error" and events[-1][1]["code"] == "ai_timeout"
     assert source.closed
+
+
+async def test_a_silent_model_gives_way_to_the_next_one(
+    user: httpx.AsyncClient, platform: Platform, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Silent(Events):
+        async def __aiter__(self) -> Any:
+            await asyncio.sleep(30)
+            yield b""
+
+    monkeypatch.setattr("app.ai.router.FIRST_TEXT_SECONDS", 0.2)
+    source = Silent()
+    platform.on(PRIMARY, source.response())
+    platform.on(BACKUP, Events("From backup").response())
+    started = time.perf_counter()
+    events = parse_events((await user.post(STREAM, json=QUESTION)).text)
+    assert events[0][1]["provider"] == "Backup" and events[-1][0] == "done"
+    assert time.perf_counter() - started < 5 and source.closed
+    attempts = (await platform.last_usage()).attempts
+    assert [a["error"] for a in attempts] == ["TIMEOUT", None]
+
+
+async def test_a_model_that_has_begun_may_take_its_time(
+    user: httpx.AsyncClient, platform: Platform, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Slow(Events):
+        async def __aiter__(self) -> Any:
+            yield self._event({"choices": [{"delta": {"content": "Because "}}]})
+            await asyncio.sleep(1)
+            async for event in super().__aiter__():
+                yield event
+
+    monkeypatch.setattr("app.ai.router.FIRST_TEXT_SECONDS", 0.5)
+    platform.on(PRIMARY, Slow("of scattering.").response())
+    events = parse_events((await user.post(STREAM, json=QUESTION)).text)
+    assert (events[0][1]["provider"], events[-1][0]) == ("Primary", "done")
 
 
 async def test_regenerate_replaces_the_last_answer(user: httpx.AsyncClient, platform: Platform) -> None:

@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 import pytest
 
+from app.ai.adapters.anthropic import AnthropicAdapter
 from app.ai.adapters.base import (
     ChatMessage,
     FinishReason,
@@ -20,6 +21,7 @@ from app.ai.adapters.base import (
     TokenUsage,
 )
 from app.ai.adapters.gemini import GeminiAdapter
+from app.ai.adapters.hosted import GrokAdapter, GroqAdapter, OpenRouterAdapter
 from app.ai.adapters.openai import OpenAIAdapter, OpenAICompatibleAdapter
 from app.models.enums import ErrorCategory
 
@@ -57,6 +59,18 @@ OPENAI_INVALID_KEY = {
         "code": "invalid_api_key",
     }
 }
+
+GROK_INVALID_KEY = {
+    "code": "invalid-argument",
+    "error": "Incorrect API key provided. You can obtain an API key from https://console.x.ai.",
+}
+
+
+def claude_error(kind: str, **more: Any) -> dict[str, Any]:
+    return {"type": "error", "error": {"type": kind, "message": "x", **more}}
+
+
+CLAUDE_SPEND_LIMIT = claude_error("rate_limit_error", details={"error_code": "enforced_spend_limit_reached"})
 
 
 class Server:
@@ -274,6 +288,134 @@ async def test_error_inside_an_openai_stream() -> None:
     assert caught.value.category is ErrorCategory.PROVIDER_UNAVAILABLE and caught.value.may_be_billed
 
 
+# --- Claude ----------------------------------------------------------------------------------
+
+
+async def test_claude_generate() -> None:
+    usage = {"input_tokens": 10, "cache_read_input_tokens": 5, "output_tokens": 7}
+    content = [{"type": "thinking", "thinking": "", "signature": "x"}, {"type": "text", "text": "Because."}]
+    server = Server(body={"content": content, "stop_reason": "end_turn", "usage": usage})
+    result = await AnthropicAdapter().generate(server.context(), REQUEST)
+    assert (result.text, result.finish_reason) == ("Because.", FinishReason.STOP)
+    assert result.usage == TokenUsage(15, 7)
+    assert server.request is not None
+    assert server.request.url == "https://llm.test/v1/messages"
+    assert server.request.headers["x-api-key"] == KEY
+    assert server.request.headers["anthropic-version"] == "2026-10-21"
+    assert "authorization" not in server.request.headers
+    assert server.sent == {
+        "model": "model-a",
+        "max_tokens": 50,
+        "system": "Be brief.",
+        "messages": [
+            {"role": "user", "content": "Hi"},
+            {"role": "assistant", "content": "Hello"},
+            {"role": "user", "content": "Why?"},
+        ],
+    }
+
+
+async def test_claude_gets_a_picture() -> None:
+    server = Server(body={"content": [], "stop_reason": "refusal"})
+    picture = ChatMessage(MessageRole.USER, "What is it?", (ImageData("image/png", b"abc"),))
+    result = await AnthropicAdapter().generate(server.context(), GenerationRequest("m", [picture], 50))
+    assert result.finish_reason is FinishReason.CONTENT_FILTER and result.usage is None
+    source = {"type": "base64", "media_type": "image/png", "data": "YWJj"}
+    assert server.sent["messages"][0]["content"] == [
+        {"type": "image", "source": source},
+        {"type": "text", "text": "What is it?"},
+    ]
+    assert "system" not in server.sent
+
+
+def claude_events(*after: Any) -> bytes:
+    def delta(**value: Any) -> dict[str, Any]:
+        return {"type": "content_block_delta", "index": 0, "delta": value}
+
+    return sse(
+        {"type": "message_start", "message": {"usage": {"input_tokens": 9, "output_tokens": 1}}},
+        {"type": "ping"},
+        delta(type="thinking_delta", thinking="secret thoughts"),
+        delta(type="text_delta", text="Be"),
+        delta(type="text_delta", text="cause"),
+        *after,
+    )
+
+
+async def test_claude_stream() -> None:
+    end = {"type": "message_delta", "delta": {"stop_reason": "max_tokens"}, "usage": {"output_tokens": 15}}
+    server = Server(raw=claude_events(end, {"type": "message_stop"}))
+    chunks = await collect(AnthropicAdapter(), server)
+    assert "".join(c.text for c in chunks) == "Because"
+    assert [c.usage for c in chunks if c.usage] == [TokenUsage(9, 15)]
+    assert chunks[-1].finish_reason is FinishReason.LENGTH
+    assert server.sent["stream"] is True
+
+
+async def test_error_inside_a_claude_stream() -> None:
+    broken = {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}
+    with pytest.raises(ProviderError) as caught:
+        await collect(AnthropicAdapter(), Server(raw=claude_events(broken)))
+    assert caught.value.category is ErrorCategory.PROVIDER_UNAVAILABLE and caught.value.may_be_billed
+
+
+async def test_claude_models() -> None:
+    model = {"id": "claude-a", "display_name": "Claude A", "max_input_tokens": 1000, "max_tokens": 100}
+    server = Server(body={"data": [model], "has_more": False, "last_id": "claude-a"})
+    (found,) = await AnthropicAdapter().list_models(server.context())
+    assert (found.display_name, found.context_window, found.max_output_tokens) == ("Claude A", 1000, 100)
+    missing = Server(404, {"type": "error", "error": {"type": "not_found_error"}})
+    assert await AnthropicAdapter().find_model(missing.context(), "claude-b") is None
+
+
+# --- Grok, Groq and OpenRouter ---------------------------------------------------------------
+
+
+async def test_grok_bills_thinking_that_only_the_total_contains() -> None:
+    choice = {"message": {"content": "Hi"}, "finish_reason": "stop"}
+    counts = {"prompt_tokens": 32, "completion_tokens": 9, "total_tokens": 151}
+    server = Server(body={"choices": [choice], "usage": counts})
+    result = await GrokAdapter().generate(server.context(), REQUEST)
+    assert result.usage == TokenUsage(32, 119)
+
+
+@pytest.mark.parametrize(
+    ("adapter", "model", "limits"),
+    [
+        (GrokAdapter(), {"id": "m", "context_length": 9}, (9, None)),
+        (GroqAdapter(), {"id": "m", "context_window": 9, "max_completion_tokens": 5}, (9, 5)),
+        (
+            OpenRouterAdapter(),
+            {"id": "m", "context_length": 9, "top_provider": {"max_completion_tokens": 5}},
+            (9, 5),
+        ),
+    ],
+)
+async def test_hosted_services_tell_their_limits(
+    adapter: ProviderAdapter, model: dict[str, Any], limits: tuple[int, int | None]
+) -> None:
+    (found,) = await adapter.list_models(Server(body={"data": [model]}).context())
+    assert (found.context_window, found.max_output_tokens) == limits
+
+
+async def test_openrouter_checks_the_key_and_not_the_public_list() -> None:
+    server = Server(body={"data": {"label": "x"}})
+    await OpenRouterAdapter().verify_connection(server.context())
+    assert server.request is not None and server.request.url == "https://llm.test/v1/key"
+
+
+def test_a_key_of_another_service_is_noticed() -> None:
+    right = {
+        AnthropicAdapter: "sk-ant-x",
+        GrokAdapter: "xai-x",
+        GroqAdapter: "gsk_x",
+        OpenRouterAdapter: "sk-or-x",
+    }
+    for adapter, key in right.items():
+        assert adapter().check_key_format(key) is None
+        assert adapter().check_key_format("AIza-x") is not None
+
+
 # --- Errors ----------------------------------------------------------------------------------
 
 
@@ -294,6 +436,17 @@ async def test_error_inside_an_openai_stream() -> None:
         (OpenAIAdapter(), 429, {"error": {"type": "insufficient_quota"}}, ErrorCategory.QUOTA_EXHAUSTED),
         (OpenAIAdapter(), 500, "not an object", ErrorCategory.PROVIDER_UNAVAILABLE),
         (OpenAIAdapter(), 302, None, ErrorCategory.UNKNOWN),
+        (AnthropicAdapter(), 401, claude_error("authentication_error"), ErrorCategory.INVALID_CREDENTIAL),
+        (AnthropicAdapter(), 402, claude_error("billing_error"), ErrorCategory.QUOTA_EXHAUSTED),
+        (AnthropicAdapter(), 429, claude_error("rate_limit_error"), ErrorCategory.RATE_LIMITED),
+        (AnthropicAdapter(), 429, CLAUDE_SPEND_LIMIT, ErrorCategory.QUOTA_EXHAUSTED),
+        (AnthropicAdapter(), 529, claude_error("overloaded_error"), ErrorCategory.PROVIDER_UNAVAILABLE),
+        (AnthropicAdapter(), 502, None, ErrorCategory.PROVIDER_UNAVAILABLE),
+        (GrokAdapter(), 400, GROK_INVALID_KEY, ErrorCategory.INVALID_CREDENTIAL),
+        (GrokAdapter(), 400, {"code": "x", "error": "Something else"}, ErrorCategory.INVALID_REQUEST),
+        (GroqAdapter(), 401, OPENAI_INVALID_KEY, ErrorCategory.INVALID_CREDENTIAL),
+        (OpenRouterAdapter(), 401, {"error": {"code": 401}}, ErrorCategory.INVALID_CREDENTIAL),
+        (OpenRouterAdapter(), 402, {"error": {"code": 402}}, ErrorCategory.QUOTA_EXHAUSTED),
     ],
 )
 async def test_errors_are_normalized(

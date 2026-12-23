@@ -41,7 +41,7 @@ def error_code(response: httpx.Response) -> str:
 
 async def test_provider_types_describe_what_exists(admin: httpx.AsyncClient) -> None:
     types = {t["type"]: t for t in (await admin.get(f"{API}/provider-types")).json()}
-    assert set(types) == {"gemini", "openai", "openai_compatible"}
+    assert set(types) == {"gemini", "openai", "anthropic", "xai", "groq", "openrouter", "openai_compatible"}
     assert types["openai_compatible"]["default_base_url"] is None
     assert "IMAGE_INPUT" in types["gemini"]["capabilities"]
 

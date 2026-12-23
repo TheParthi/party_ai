@@ -205,7 +205,7 @@ export function RouteForm({ route, models, settings }: Props) {
         <Field
           label="Wait at most"
           optional
-          hint={`Empty uses the system default, ${settings.request_timeout_seconds} seconds.`}
+          hint={`Empty uses the system default, ${settings.request_timeout_seconds} seconds. A silent model then gives way to the next one after 15 seconds, or 30 for programming.`}
           error={seconds === undefined ? 'Enter a whole number from 1 to 300.' : undefined}
         >
           {(control) => (
@@ -222,7 +222,7 @@ export function RouteForm({ route, models, settings }: Props) {
         <Field
           label="Extra tries for each model"
           optional
-          hint={`After a temporary error. Empty uses the system default, ${settings.max_retries}.`}
+          hint={`After a temporary error. Empty uses the system default, ${settings.max_retries}, but at most 1 while another model is left.`}
           error={tries === undefined ? 'Enter a whole number from 0 to 5.' : undefined}
         >
           {(control) => (

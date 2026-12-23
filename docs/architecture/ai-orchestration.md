@@ -59,14 +59,24 @@ without a schema change.
 
 | Error category | Same model again | Next model |
 |---|---|---|
-| `NETWORK`, `PROVIDER_UNAVAILABLE`, `RATE_LIMITED` | Yes, up to `max_retries`, unless it may already have been billed | Yes |
+| `NETWORK`, `PROVIDER_UNAVAILABLE` | Once while another model is left, up to `max_retries` for the last one. Never when it may already have been billed | Yes |
+| `RATE_LIMITED` | Only the last model, up to `max_retries` | Yes, at once |
 | `TIMEOUT` | No, it may have been billed | Yes |
 | `INVALID_CREDENTIAL`, `QUOTA_EXHAUSTED` | No | Yes, but not to another model of the same provider |
 | `UNAUTHORIZED`, `UNSUPPORTED_MODEL`, `UNKNOWN` | No | Yes |
 | `INVALID_REQUEST`, `CONTENT_BLOCKED` | No | No. Another model would only be a way around the refusal |
 
 Delays start between 0.25 and 0.5 seconds and double. A provider's `Retry-After` is followed up to 8
-seconds; a longer one moves to the next model at once.
+seconds; a longer one ends the tries with this model.
+
+While another model is left, a streamed answer must begin within 15 seconds (30 for programming), or the next
+model is asked. The silent one may still be billed, so its whole reserve counts. A model that has begun gets
+the full timeout for every piece. Numbers set for the route (time, extra tries) replace all of these.
+
+A model that failed for a passing reason goes behind the others: 30 seconds after a network error, a failure
+of the service or a rate limit without `Retry-After`, 60 seconds after a timeout, at most 10 minutes. So the
+next question does not wait for it again. It is still asked when no other model answers, and one good answer
+gives it its place back. This is kept in the memory of the server and is not stored.
 
 Once text has been sent to the client there is no retry and no fallback, because half an answer from one
 model must not continue with another.

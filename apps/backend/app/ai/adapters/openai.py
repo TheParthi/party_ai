@@ -94,6 +94,16 @@ class OpenAIAdapter(ProviderAdapter):
     def check_key_format(self, api_key: str) -> str | None:
         return None if api_key.startswith("sk-") else "OpenAI keys start with sk-."
 
+    def parse_error(self, status: int, body: Any, headers: httpx.Headers) -> ProviderError:
+        return _parse_error(status, body, headers)
+
+    def usage(self, body: dict[str, Any]) -> TokenUsage | None:
+        return _usage(body)
+
+    def describe(self, model: dict[str, Any]) -> DiscoveredModel:
+        """OpenAI returns names only: no limits, capabilities or prices."""
+        return DiscoveredModel(identifier=str(model["id"]), display_name=str(model["id"]))
+
     @staticmethod
     def _headers(context: ProviderContext) -> dict[str, str]:
         return {"Authorization": f"Bearer {context.api_key}"}
@@ -102,16 +112,15 @@ class OpenAIAdapter(ProviderAdapter):
         await self.list_models(context)
 
     async def list_models(self, context: ProviderContext) -> list[DiscoveredModel]:
-        """The API returns names only: no limits, capabilities or prices."""
         body = await request_json(
             context,
             "GET",
             f"{context.base_url}/models",
             headers=self._headers(context),
-            parse_error=_parse_error,
+            parse_error=self.parse_error,
         )
-        names = [str(m["id"]) for m in body.get("data") or [] if isinstance(m, dict) and m.get("id")]
-        return [DiscoveredModel(identifier=name, display_name=name) for name in sorted(names)]
+        found = [self.describe(m) for m in body.get("data") or [] if isinstance(m, dict) and m.get("id")]
+        return sorted(found, key=lambda model: model.identifier)
 
     async def find_model(self, context: ProviderContext, identifier: str) -> DiscoveredModel | None:
         return next((m for m in await self.list_models(context) if m.identifier == identifier), None)
@@ -146,9 +155,9 @@ class OpenAIAdapter(ProviderAdapter):
             f"{context.base_url}/chat/completions",
             headers=self._headers(context),
             body=self._body(request),
-            parse_error=_parse_error,
+            parse_error=self.parse_error,
         )
-        usage = _usage(body)
+        usage = self.usage(body)
         choice = next(iter(body.get("choices") or []), None)
         if choice is None:
             raise ProviderError(ErrorCategory.UNKNOWN, may_be_billed=True, usage=usage)
@@ -166,14 +175,14 @@ class OpenAIAdapter(ProviderAdapter):
             f"{context.base_url}/chat/completions",
             headers=self._headers(context),
             body=body,
-            parse_error=_parse_error,
+            parse_error=self.parse_error,
         ) as events:
             async for data in events:
                 if data == "[DONE]":
                     return
                 event = decode_event(data)
                 if event.get("error"):
-                    error = _parse_error(500, event, httpx.Headers())
+                    error = self.parse_error(500, event, httpx.Headers())
                     error.may_be_billed = True
                     raise error
                 # The chunk that carries the usage has no choices.
@@ -182,7 +191,7 @@ class OpenAIAdapter(ProviderAdapter):
                 yield StreamChunk(
                     delta.get("content") or delta.get("refusal") or "",
                     _finish_reason(choice.get("finish_reason")),
-                    _usage(event),
+                    self.usage(event),
                 )
 
 

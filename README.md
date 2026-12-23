@@ -55,7 +55,7 @@ provider keys cannot be read.
 
 ## Get the first answer
 
-1. **AI Providers:** add Gemini, OpenAI or a compatible server, enter its key, test it and turn it on.
+1. **AI Providers:** add Gemini, OpenAI, Claude, Grok, Groq, OpenRouter or a compatible server, enter its key, test it and turn it on.
 2. **AI Models:** add a model with its current price and turn it on.
 3. **Model Routing:** choose the model that answers first, turn on "Answer text questions" and save. For pictures, do the
    same under Images with a model that accepts them, and for code under Coding.

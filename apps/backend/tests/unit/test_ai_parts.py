@@ -205,6 +205,12 @@ def test_retries_are_limited_and_respect_the_provider() -> None:
     assert manager.delay_before_retry(maybe_paid, 0) is None
 
 
+def test_a_busy_model_is_not_waited_for_when_another_is_left() -> None:
+    manager = RetryManager(max_retries=2, another_model_left=True)
+    assert manager.delay_before_retry(ProviderError(ErrorCategory.RATE_LIMITED, retry_after=1), 0) is None
+    assert manager.delay_before_retry(ProviderError(ErrorCategory.NETWORK), 0) is not None
+
+
 def test_fallback_rules() -> None:
     refused = {c for c in ErrorCategory if not RetryManager.may_fall_back(ProviderError(c))}
     assert refused == {ErrorCategory.INVALID_REQUEST, ErrorCategory.CONTENT_BLOCKED}

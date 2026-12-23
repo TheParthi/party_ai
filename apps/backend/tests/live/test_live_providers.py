@@ -5,6 +5,7 @@ A provider is tested only when its credentials are in the environment, because a
 
     LIVE_GEMINI_API_KEY      LIVE_GEMINI_MODEL      for example gemini-2.5-flash-lite
     LIVE_OPENAI_API_KEY      LIVE_OPENAI_MODEL
+    LIVE_CLAUDE_API_KEY      LIVE_CLAUDE_MODEL      and the same with GROK, GROQ and OPENROUTER
     LIVE_COMPATIBLE_API_KEY  LIVE_COMPATIBLE_MODEL  LIVE_COMPATIBLE_URL   any OpenAI-compatible server
 
 The picture tests also need LIVE_GEMINI_VISION=1, LIVE_OPENAI_VISION=1 or LIVE_COMPATIBLE_VISION=1, because
@@ -24,9 +25,21 @@ from tests.live import pictures
 
 pytestmark = pytest.mark.live
 
-PROVIDERS = {"gemini": "GEMINI", "openai": "OPENAI", "openai_compatible": "COMPATIBLE"}
+PROVIDERS = {
+    "gemini": "GEMINI",
+    "openai": "OPENAI",
+    "anthropic": "CLAUDE",
+    "xai": "GROK",
+    "groq": "GROQ",
+    "openrouter": "OPENROUTER",
+    "openai_compatible": "COMPATIBLE",
+}
 TIMEOUT = int(os.environ.get("LIVE_TIMEOUT_SECONDS", "60"))
-REFUSED = "sk-this-key-is-not-valid-0000"
+REFUSED = {
+    "anthropic": "sk-ant-not-valid-0000",
+    "xai": "xai-not-valid-0000",
+    "groq": "gsk_not-valid-0000",
+} | {"openrouter": "sk-or-not-valid-0000"}
 
 
 def configured(provider_type: str) -> dict[str, str]:
@@ -59,7 +72,12 @@ async def test_complete_flow(app: FastAPI, super_admin: httpx.AsyncClient, provi
     path = f"/providers/{provider['id']}"
 
     # A key the provider refuses is recognised as exactly that.
-    await call("POST", f"{path}/credentials", {"api_key": REFUSED}, 201)
+    await call(
+        "POST",
+        f"{path}/credentials",
+        {"api_key": REFUSED.get(provider_type, "sk-this-key-is-not-valid-0000")},
+        201,
+    )
     refused = await call("POST", f"{path}/test")
     assert (refused["ok"], refused["error_category"]) == (False, "INVALID_CREDENTIAL")
 

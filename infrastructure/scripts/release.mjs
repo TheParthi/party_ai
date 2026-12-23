@@ -28,7 +28,7 @@ const built = join(root, 'apps', 'extension', 'dist-release')
 run(process.execPath, ['scripts/build.mjs'], { cwd: join(root, 'apps', 'extension'), env: { ...process.env, QA_OUT_DIR: 'dist-release' } })
 const manifest = JSON.parse(readFileSync(join(built, 'manifest.json'), 'utf8'))
 if (manifest.version !== version) throw new Error(`The extension says ${manifest.version}, the project ${version}`)
-const secret = /AIza[\w-]{35}|\bAQ\.[\w-]{30,}|\bsk-[\w-]{32,}|PRIVATE KEY-----/
+const secret = /AIza[\w-]{35}|\bAQ\.[\w-]{30,}|\bsk-[\w-]{32,}|\bxai-\w{32,}|\bgsk_\w{32,}|PRIVATE KEY-----/
 for (const file of filesIn(built)) {
   if (file.endsWith('.map')) throw new Error(`${relative(built, file)} is only for developers`)
   if (secret.test(readFileSync(file, 'latin1'))) throw new Error(`${relative(built, file)} looks like it contains a key`)

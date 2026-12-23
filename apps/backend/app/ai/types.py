@@ -51,6 +51,9 @@ class RoutePlan:
     targets: list[Target]
     timeout_seconds: int
     max_retries: int
+    first_text_seconds: float
+    """How long a model may stay silent while another one is left."""
+    retries_before_fallback: int
 
 
 @dataclass(frozen=True)

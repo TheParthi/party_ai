@@ -187,7 +187,8 @@ On the development servers, also:
 
 ## Not verified
 
-- **Answers, streaming and token counts from Gemini and OpenAI.** Their adapters are tested against simulated
+- **Answers, streaming and token counts from Gemini, OpenAI, Claude, Grok, Groq and OpenRouter.** Each was contacted with a
+  wrong key, which was recognised as such. Their adapters are tested against simulated
   responses only. To verify one, run the [live test](development/local-development.md#tests-against-a-real-provider) with a key.
 - Pressing Chrome's own right-click menu, shortcuts and permission dialog. The code behind them is tested; Chrome
   does not let a test press them.

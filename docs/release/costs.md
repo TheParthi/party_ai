@@ -32,6 +32,8 @@ used elsewhere. For every provider:
 |---|---|
 | Google Gemini | The billing and spending pages of Google AI Studio, and Cloud Billing of the project. A Cloud Billing budget by itself only sends alerts |
 | OpenAI | Limits and billing in the settings of the organization and the project |
+| Claude, Grok | Their consoles. A subscription to the chat app does not pay for the API |
+| Groq, OpenRouter | The limits page of the account. Without bought credit, OpenRouter allows 50 requests a day to its `:free` models (December 2026) |
 | Others with the same API as OpenAI | Their billing page. A server of your own has no bill, only a computer |
 
 These pages change. Read there whether a limit stops requests or only warns.
@@ -40,3 +42,26 @@ These pages change. Read there whether a limit stops requests or only warns.
 
 Clients do not know which one you use. Changing the key, the model or the provider needs no new version of the extension or the program. When a free tier is
 used up, the next model of the route answers.
+
+### A free and fast line-up
+
+Prices, limits and names as the providers published them in December 2026. They change: press Sync models and use what is listed there.
+The answers of these models have not been compared by this project.
+
+| Order | Text and meetings | Pictures | Programming |
+|---|---|---|---|
+| 1 | Groq `openai/gpt-oss-120b` | Gemini `gemini-3.5-flash-lite` | Groq `openai/gpt-oss-120b` |
+| 2 | Gemini `gemini-3.5-flash-lite` | Groq `qwen/qwen3.8-27b` (at most 3 pictures) | Gemini `gemini-3.5-flash-lite` |
+| 3 | Groq `openai/gpt-oss-20b` | OpenRouter `google/gemma-4-31b-it:free` | OpenRouter `z-ai/glm-5.3:free` |
+| 4 | OpenRouter `google/gemma-4-31b-it:free` | Claude `claude-haiku-5-5` (paid) | Claude `claude-haiku-5-5` (paid) |
+| 5 | Claude `claude-haiku-5-5` (paid) | | |
+
+- Groq, free tier: 10 requests a minute, 100 a day and 200,000 tokens a day for each model. No card is needed.
+- OpenRouter, `:free` models: 20 a minute and 50 a day together, 1,000 a day once 10 credits have been bought.
+- Gemini: the free limits are shown in AI Studio. Google may use what is sent on the free tier to improve its products, so send nothing confidential.
+- Claude: $0.10 for a million tokens read and $0.50 written, up to 100,000 tokens in one question. It answers only when all the free ones cannot.
+- Speech becomes text on your own server, without a provider and without cost.
+
+How the order is followed, and how fast: [retry and fallback](../architecture/ai-orchestration.md#retry-and-fallback).
+
+Models that think count their thoughts as output. If answers of such a model stop early, raise the maximum answer length under System Configuration.

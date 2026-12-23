@@ -7,7 +7,9 @@ from decimal import Decimal
 
 import httpx
 import pytest
+from sqlalchemy import update
 
+from app.models import ModelRoute
 from tests.integration.ai_support import ASK, BACKUP, KEYS, PRIMARY, Platform, answer, failure
 
 QUESTION = {"message": "Explain Java dependency injection with an example."}
@@ -34,21 +36,53 @@ async def test_answer_is_complete_and_recorded(user: httpx.AsyncClient, platform
 
 
 async def test_temporary_error_is_retried(user: httpx.AsyncClient, platform: Platform) -> None:
-    primary = platform.on(PRIMARY, failure(503), httpx.ConnectError("x"), answer())
+    primary = platform.on(PRIMARY, failure(503), answer())
     backup = platform.on(BACKUP, answer("from backup"))
     body = (await user.post(ASK, json=QUESTION)).json()
-    assert (body["provider"], primary.call_count, backup.call_count) == ("Primary", 3, 0)
+    assert (body["provider"], primary.call_count, backup.call_count) == ("Primary", 2, 0)
     attempts = (await platform.last_usage()).attempts
-    assert [a["error"] for a in attempts] == ["PROVIDER_UNAVAILABLE", "NETWORK", None]
+    assert [a["error"] for a in attempts] == ["PROVIDER_UNAVAILABLE", None]
+
+
+async def test_the_last_model_gets_every_try(user: httpx.AsyncClient, platform: Platform) -> None:
+    platform.on(PRIMARY, failure(401, "invalid_api_key"))
+    backup = platform.on(BACKUP, failure(503), httpx.ConnectError("x"), answer("at last"))
+    assert (await user.post(ASK, json=QUESTION)).json()["answer"] == "at last"
+    assert backup.call_count == 3
+
+
+async def test_a_number_of_tries_set_for_the_route_is_followed(
+    user: httpx.AsyncClient, platform: Platform
+) -> None:
+    async with platform.sessions.begin() as session:
+        await session.execute(update(ModelRoute).values(max_retries=2))
+    primary = platform.on(PRIMARY, failure(503), httpx.ConnectError("x"), answer())
+    assert (await user.post(ASK, json=QUESTION)).json()["provider"] == "Primary"
+    assert primary.call_count == 3
+
+
+async def test_a_model_that_just_failed_goes_behind_the_others(
+    user: httpx.AsyncClient, platform: Platform
+) -> None:
+    primary = platform.on(PRIMARY, failure(429, "rate_limit_exceeded", retry_after="5"), answer("primary"))
+    backup = platform.on(BACKUP, answer("backup"), answer("backup"), failure(401, "invalid_api_key"))
+    for _ in range(2):
+        assert (await user.post(ASK, json=QUESTION)).json()["answer"] == "backup"
+    assert (primary.call_count, backup.call_count) == (1, 2)
+    # It is still there when the others cannot answer, and then has its first place again.
+    for _ in range(2):
+        assert (await user.post(ASK, json=QUESTION)).json()["answer"] == "primary"
+    assert (primary.call_count, backup.call_count) == (3, 3)
 
 
 @pytest.mark.parametrize(
     ("reply", "calls", "category"),
     [
-        (failure(503), 3, "PROVIDER_UNAVAILABLE"),
+        (failure(503), 2, "PROVIDER_UNAVAILABLE"),
         (failure(401, "invalid_api_key"), 1, "INVALID_CREDENTIAL"),
         (failure(404, "model_not_found"), 1, "UNSUPPORTED_MODEL"),
         (failure(429, "insufficient_quota"), 1, "QUOTA_EXHAUSTED"),
+        (failure(429, "rate_limit_exceeded", retry_after="3"), 1, "RATE_LIMITED"),
         (failure(429, "rate_limit_exceeded", retry_after="120"), 1, "RATE_LIMITED"),
         (httpx.ReadTimeout("slow"), 1, "TIMEOUT"),
     ],

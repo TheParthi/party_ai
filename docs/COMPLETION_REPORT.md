@@ -93,7 +93,7 @@ Nothing was removed: [reference](api/api-reference.md).
 
 ## 15 and 16. Models and providers
 
-Any model of Google Gemini, OpenAI, or a server with OpenAI's API. An administrator enters provider, key, model, price and route; the provider confirms that
+Any model of Google Gemini, OpenAI, Anthropic Claude, xAI Grok, Groq, OpenRouter, or a server with OpenAI's API. An administrator enters provider, key, model, price and route; the provider confirms that
 the model exists. Pictures need a model that accepts them. Speech: Parakeet 110M (English, tested) and 0.6B v3 (25 European languages, not tested).
 Keys and models can change without new clients.
 

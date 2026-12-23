@@ -43,7 +43,7 @@ from app.ai.errors import (
 from app.ai.normalizer import AnswerBuilder
 from app.ai.pricing import CostEstimator
 from app.ai.prompts import HISTORY_CATEGORY, Ask, Brief, Turn, request_line, write_brief
-from app.ai.retry import RetryManager
+from app.ai.retry import RestingModels, RetryManager
 from app.ai.router import ModelRouter
 from app.ai.streaming import StreamEvent, run_to_completion
 from app.ai.types import AiRequest, RoutePlan, Target
@@ -156,6 +156,7 @@ class Orchestrator:
         self._router = ModelRouter(providers.registry)
         self._budget = BudgetManager(sessions)
         self._usage = UsageTracker(sessions)
+        self._resting = RestingModels()
         self._background: dict[uuid.UUID, asyncio.Task[None]] = {}
         """Conversations whose history is being shortened."""
 
@@ -298,13 +299,13 @@ class Orchestrator:
         return replace(ask, images=found)
 
     async def _attempt_targets(self, run: Run, plan: RoutePlan) -> AsyncGenerator[str]:
-        retries = RetryManager(plan.max_retries)
         failed_providers: set[uuid.UUID] = set()
         last_error: ProviderError | None = None
         price_missing = False
         brief = run.brief
         assert brief is not None  # noqa: S101  (written by _prepare)
-        for target in plan.targets:
+        order = self._resting.in_order(plan.targets)
+        for place, target in enumerate(order, start=1):
             if target.provider_id in failed_providers:
                 continue
             prompt = build_prompt(target, run.settings, run.history, brief, run.summary)
@@ -324,12 +325,17 @@ class Orchestrator:
                 run.settings,
                 timedelta(seconds=MAX_REQUEST_SECONDS + 60),
             )
+            others_left = any(other.provider_id not in failed_providers for other in order[place:])
+            tries = plan.retries_before_fallback if others_left else plan.max_retries
+            retries = RetryManager(tries, another_model_left=others_left)
+            patience = plan.first_text_seconds if others_left else None
             error: ProviderError | None = None
-            for retry in range(plan.max_retries + 1):
+            for retry in range(tries + 1):
                 try:
-                    async with contextlib.aclosing(self._call(run, target, prompt, plan)) as pieces:
+                    async with contextlib.aclosing(self._call(run, target, prompt, plan, patience)) as pieces:
                         async for text in pieces:
                             yield text
+                    self._resting.answered(target)
                     return
                 except ProviderError as exc:
                     error = last_error = exc
@@ -339,6 +345,8 @@ class Orchestrator:
                 if delay is None or delay >= run.seconds_left:
                     break
                 await asyncio.sleep(delay)
+            if error:
+                self._resting.failed(target, error)
             if error is None or not retries.may_fall_back(error) or run.seconds_left <= 1:
                 break
             if retries.affects_whole_provider(error):
@@ -347,7 +355,9 @@ class Orchestrator:
             raise UnpricedModelError if price_missing else MessageTooLongError
         raise GenerationFailedError(last_error)
 
-    async def _call(self, run: Run, target: Target, prompt: Prompt, plan: RoutePlan) -> AsyncGenerator[str]:
+    async def _call(
+        self, run: Run, target: Target, prompt: Prompt, plan: RoutePlan, patience: float | None
+    ) -> AsyncGenerator[str]:
         """One call to one provider, noted in the attempts whatever happens."""
         run.answer = answer = AnswerBuilder()
         started = time.perf_counter()
@@ -355,7 +365,7 @@ class Orchestrator:
         outcome: str | None = "INTERRUPTED"
         run.in_flight = True
         try:
-            async with contextlib.aclosing(self._chunks(run, target, prompt, plan)) as chunks:
+            async with contextlib.aclosing(self._chunks(run, target, prompt, plan, patience)) as chunks:
                 async for chunk in chunks:
                     answer.add(chunk)
                     if chunk.text:
@@ -397,9 +407,13 @@ class Orchestrator:
                 )
 
     async def _chunks(
-        self, run: Run, target: Target, prompt: Prompt, plan: RoutePlan
+        self, run: Run, target: Target, prompt: Prompt, plan: RoutePlan, patience: float | None
     ) -> AsyncGenerator[StreamChunk]:
-        """Call the adapter with a time limit on every wait."""
+        """Call the adapter with a time limit on every wait, and with ``patience`` for the first text.
+
+        A complete answer has no first text to wait for, so it always gets the whole time.
+        """
+        started = time.perf_counter()
         limit = min(plan.timeout_seconds, max(run.seconds_left, 0.1))
         try:
             adapter = self._providers.adapter_for(target.provider_type)
@@ -421,8 +435,11 @@ class Orchestrator:
         chunks: AsyncIterator[StreamChunk] = adapter.stream(context, prompt.request)
         try:
             while True:
+                wait = min(plan.timeout_seconds, max(run.seconds_left, 0.1))
+                if patience is not None and not run.answer.parts:
+                    wait = min(wait, max(started + patience - time.perf_counter(), 0))
                 try:
-                    async with asyncio.timeout(min(plan.timeout_seconds, max(run.seconds_left, 0.1))):
+                    async with asyncio.timeout(wait):
                         chunk = await anext(chunks)
                 except StopAsyncIteration:
                     return
