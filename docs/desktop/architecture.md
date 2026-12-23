@@ -42,6 +42,9 @@ The user presses Capture. Our windows go out of the way and each monitor gets a 
 confirms an area do the layers disappear and does Rust read exactly that area. The picture goes to the preview, never to disk, and is sent with the
 question only. Escape at any time takes nothing.
 
+From the bar, and unless the user has turned it off, drawing the area is the confirmation: letting go of the mouse takes the picture and sends it (`at_once` in
+`capture.rs`, `answer` in the intent). The layer says so. A capture in a question field always waits to be sent.
+
 An area layer appears only when it can react to Escape.
 
 Instead of drawing, the user can click a window. Rust tells the layers only where windows are, not what they are called or contain. A window

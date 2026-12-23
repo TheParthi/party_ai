@@ -4,14 +4,14 @@
 // Build the program first: npm run build:test
 import { readdirSync } from 'node:fs'
 import { startStack } from '../../extension/e2e/stack.mjs'
-import { clearProfile, openApp, takesRecording, writeSettings } from './app.mjs'
+import { clearProfile, database, openApp, ports, takesRecording, writeSettings } from './app.mjs'
 import { startGate } from './gate.mjs'
 
 const only = process.argv[2] ?? ''
 const files = readdirSync(new URL('tests/', import.meta.url)).filter((name) => name.includes(only))
-const stack = await startStack({ port: 8296, providerPort: 8295, database: 'quickassist_test_desktop' })
+const stack = await startStack({ port: ports.backend, providerPort: ports.provider, database })
 if (!takesRecording) stack.canListen = false
-const gate = await startGate(8294, 8296)
+const gate = await startGate(ports.gate, ports.backend)
 let [passed, failed, leftOut] = [0, 0, 0]
 class LeftOut extends Error {}
 
@@ -47,7 +47,7 @@ for (const file of files) {
     throw new LeftOut(why)
   }
   try {
-    clearProfile()
+    await clearProfile()
     writeSettings({ backendUrl: gate.origin, ...settings })
     await suite({ test, stack, gate, app: await start(), start, restart, current: () => app })
     await test('nothing went wrong unseen', () => {
@@ -63,7 +63,7 @@ for (const file of files) {
     // The session of the test must not stay in Credential Manager.
     await app?.invoke(app.page, 'session_forget').catch(() => undefined)
     await app?.close().catch(() => undefined)
-    clearProfile()
+    await clearProfile()
     gate.open()
   }
 }

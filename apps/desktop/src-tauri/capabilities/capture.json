@@ -10,6 +10,7 @@
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "allow-capture-ready",
+    "allow-capture-mode",
     "allow-capture-take",
     "allow-capture-cancel"
   ]

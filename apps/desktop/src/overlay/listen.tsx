@@ -17,11 +17,12 @@ import { CardHeader, SizedCard } from './answer'
 import { CapsOf } from './caps'
 
 export function Listen() {
-  const { status, lines } = useMeeting()
+  const { status, lines, questions, current } = useMeeting()
+  const isProgram = questions.find(({ key }) => key === current)?.suggestion?.text.includes('```')
   const [again, setAgain] = useState(false)
   if (status === 'off' && (again || lines.length === 0)) return <Before onStart={() => setAgain(false)} onBack={lines.length ? () => setAgain(false) : undefined} />
   return (
-    <SizedCard label="Conversation">
+    <SizedCard label="Conversation" size={isProgram ? 'code' : 'text'}>
       <CardHeader title="Conversation" />
       <Problem />
       <SuggestionPane wide={false} />

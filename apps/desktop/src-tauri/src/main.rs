@@ -113,6 +113,7 @@ fn main() {
             capture::capture_start,
             capture::capture_cancel,
             capture::capture_ready,
+            capture::capture_mode,
             capture::capture_take,
             capture::capture_picture,
             clipboard::clipboard_text,

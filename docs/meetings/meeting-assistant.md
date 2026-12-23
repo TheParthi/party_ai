@@ -39,7 +39,8 @@ from the page of the meeting, so a new design of Meet or Teams cannot break it. 
 
 Press **Listen** in the bar or its shortcut (Ctrl+3), choose what to listen to and confirm that the others know. **Meeting** in the full window does the same. It hears everything the computer plays, so it does not matter which program the meeting is in. Close what the
 meeting should not contain, such as music. The bar shows "Listening" with the time and cannot be hidden completely meanwhile; the title of the window and the tray icon say it too. The
-same shortcut stops it. In the bar, answers are suggested to each question by themselves unless you turn that off before starting.
+same shortcut stops it. In the bar, answers are suggested to each question by themselves unless you turn that off before starting, and the newest question is shown as soon as no other answer is being written.
+**Ctrl+Enter** answers what the others said last, also when it was not recognized as a question. Ctrl+Shift+Left and Right go through the questions. A programming question gets a program, in a larger window.
 
 ### The Teams application
 

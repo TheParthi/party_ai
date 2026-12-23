@@ -12,7 +12,7 @@ use serde::Serialize;
 use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager, State};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-use windows::Win32::UI::Input::KeyboardAndMouse::{MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey};
+use windows::Win32::UI::Input::KeyboardAndMouse::{HOT_KEY_MODIFIERS, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DispatchMessageW, GetMessageW, HWND_MESSAGE, MSG, PostMessageW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP,
     WM_HOTKEY,
@@ -38,15 +38,28 @@ const ACTIONS: &[(&str, Option<&str>)] = &[
     ("hide", Some("Ctrl+1")),
     ("restore", None),
     (CANCEL, Some("Esc")),
-    ("clear", None),
+    ("clear", Some("Ctrl+5")),
     ("listen", Some("Ctrl+3")),
     ("pause", None),
     (SEND, Some("Ctrl+Enter")),
+    ("result", Some("Ctrl+4")),
+    ("move_left", Some("Ctrl+Alt+Left")),
+    ("move_right", Some("Ctrl+Alt+Right")),
+    ("move_up", Some("Ctrl+Alt+Up")),
+    ("move_down", Some("Ctrl+Alt+Down")),
+    ("scroll_up", Some("Ctrl+Shift+Up")),
+    ("scroll_down", Some("Ctrl+Shift+Down")),
+    ("previous", Some("Ctrl+Shift+Left")),
+    ("next", Some("Ctrl+Shift+Right")),
 ];
-/// Only taken from other programs while a picture waits to be sent, because many of them send messages with it.
+/// Only taken from other programs while a picture waits to be sent, or while it listens, because many send messages with it.
 const SEND: &str = "send";
 /// Only taken from other programs while an answer is being written, so it may be a single key such as Esc.
 const CANCEL: &str = "cancel";
+/// Only taken from other programs while an answer is open, because many of them select text with these keys.
+const READING: &[&str] = &["scroll_up", "scroll_down", "previous", "next"];
+/// Go on for as long as the keys are held.
+const HELD: &[&str] = &["move_left", "move_right", "move_up", "move_down", "scroll_up", "scroll_down"];
 const TAKEN: &str = "Another program already uses these keys. Choose others.";
 
 fn position(action: &str) -> Result<usize, String> {
@@ -88,7 +101,8 @@ fn wanted(settings: &Settings, state: &Now) -> Vec<(i32, Keys)> {
     }
     let has_a_use = |action: &str| match action {
         CANCEL => state.writing || state.trying,
-        SEND => state.waiting || state.trying,
+        SEND => state.waiting || state.hearing || state.trying,
+        _ if READING.contains(&action) => state.reading || state.trying,
         _ => true,
     };
     ACTIONS
@@ -112,6 +126,10 @@ struct Now {
     writing: bool,
     /// A picture waits there to be sent.
     waiting: bool,
+    /// An answer is open.
+    reading: bool,
+    /// It listens, and the last thing said can be answered.
+    hearing: bool,
     /// Actions whose keys Windows did not give us.
     taken: HashMap<&'static str, &'static str>,
 }
@@ -162,7 +180,7 @@ impl Shortcuts {
                                 }
                                 let mut failed = Vec::new();
                                 for (number, keys) in order {
-                                    match RegisterHotKey(Some(window), number, keys.modifiers | MOD_NOREPEAT, keys.code) {
+                                    match RegisterHotKey(Some(window), number, keys.modifiers | repeating(number), keys.code) {
                                         Ok(()) => held.push(number),
                                         Err(_) => failed.push(number),
                                     }
@@ -209,6 +227,10 @@ impl Shortcuts {
     }
 }
 
+fn repeating(number: i32) -> HOT_KEY_MODIFIERS {
+    if HELD.contains(&ACTIONS[number as usize].0) { HOT_KEY_MODIFIERS(0) } else { MOD_NOREPEAT }
+}
+
 fn pressed(app: &AppHandle, action: &'static str) {
     if app.state::<Shortcuts>().now.lock().unwrap().trying {
         let _ = app.emit("shortcut-tried", action);
@@ -244,7 +266,9 @@ async fn run(app: &AppHandle, action: &str) {
             if let Err(message) = panel::create(app).map_err(|error| error.to_string()) {
                 return own::report(app, &message);
             }
-            if let Err(message) = capture::start(app, panel::PANEL).await {
+            // Beside a picture that waits, another one is wanted for the same question.
+            let at_once = !app.state::<Shortcuts>().now.lock().unwrap().waiting;
+            if let Err(message) = capture::start(app, panel::PANEL, at_once).await {
                 panel::show(app, true);
                 panel::tell(app, json!({ "kind": "problem", "message": message }));
             }
@@ -253,6 +277,21 @@ async fn run(app: &AppHandle, action: &str) {
         "listen" | "pause" | SEND => {
             panel::show(app, false);
             panel::tell(app, json!({ "kind": action }));
+        }
+        "result" => {
+            // Pressed while the bar is hidden, it can only mean that the answer is wanted.
+            let show = !panel::is_shown(app);
+            panel::show(app, false);
+            panel::tell(app, json!({ "kind": "result", "show": show }));
+        }
+        "move_left" => panel::nudge(app, (-1, 0)),
+        "move_right" => panel::nudge(app, (1, 0)),
+        "move_up" => panel::nudge(app, (0, -1)),
+        "move_down" => panel::nudge(app, (0, 1)),
+        "scroll_up" | "previous" | "scroll_down" | "next" => {
+            let kind = if action.starts_with("scroll") { "scroll" } else { "step" };
+            let by = if matches!(action, "scroll_up" | "previous") { -1 } else { 1 };
+            panel::tell(app, json!({ "kind": kind, "by": by }));
         }
         CANCEL => panel::tell(app, json!({ "kind": "stop" })),
         "clear" => panel::tell(app, json!({ "kind": "clear" })),
@@ -380,10 +419,19 @@ pub async fn shortcuts_mode(app: AppHandle, store: State<'_, Store>, recording: 
 
 /// Told by the quick panel, so that some keys are taken from other programs only while they have a use.
 #[tauri::command]
-pub async fn panel_state(app: AppHandle, store: State<'_, Store>, writing: bool, waiting: bool) -> Result<(), String> {
+pub async fn panel_state(
+    app: AppHandle,
+    store: State<'_, Store>,
+    writing: bool,
+    waiting: bool,
+    reading: bool,
+    hearing: bool,
+) -> Result<(), String> {
     app.state::<Shortcuts>().change(&store.get(), |now| {
         now.writing = writing;
         now.waiting = waiting;
+        now.reading = reading;
+        now.hearing = hearing;
     });
     Ok(())
 }
@@ -416,6 +464,15 @@ mod tests {
     fn sending_is_taken_only_while_a_picture_waits() {
         assert!(!names(&on(), &Now::default()).contains(&"send"));
         assert!(names(&on(), &Now { waiting: true, ..Default::default() }).contains(&"send"));
+    }
+
+    #[test]
+    fn keys_that_select_text_are_taken_only_while_an_answer_is_open() {
+        let idle = names(&on(), &Now::default());
+        assert!(idle.contains(&"move_left") && !READING.iter().any(|action| idle.contains(action)));
+        let open = names(&on(), &Now { reading: true, ..Default::default() });
+        assert!(READING.iter().all(|action| open.contains(action)));
+        assert!(names(&on(), &Now { hearing: true, ..Default::default() }).contains(&SEND));
     }
 
     #[test]

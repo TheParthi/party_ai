@@ -30,6 +30,8 @@ pub struct Settings {
     pub shortcuts: BTreeMap<String, Shortcut>,
     /// Copy the selection in programs that do not give it out in another way.
     pub copy_selection: bool,
+    /// A picture captured from the bar is answered as soon as it is taken. Otherwise it waits there.
+    pub answer_captures: bool,
     /// Middle of the upper edge of the bar, in pixels of the whole desktop. `None` is the top of the screen.
     pub bar_place: Option<(i32, i32)>,
     /// How solid the bar and its cards are, in percent.
@@ -69,6 +71,7 @@ impl Default for Settings {
             shortcuts_on: false,
             shortcuts: BTreeMap::new(),
             copy_selection: true,
+            answer_captures: true,
             bar_place: None,
             opacity: 95,
             bar_theme: BarTheme::Dark,

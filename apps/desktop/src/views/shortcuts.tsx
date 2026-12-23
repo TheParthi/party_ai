@@ -30,7 +30,16 @@ const LABELS: Record<Action, string> = {
   clear: 'New conversation',
   listen: 'Start or stop listening',
   pause: 'Pause or resume listening',
-  send: 'Send the captured picture, while one waits',
+  send: 'Send the captured picture, or answer what was just said',
+  result: 'Hide or show the answer',
+  move_left: 'Move the bar left',
+  move_right: 'Move the bar right',
+  move_up: 'Move the bar up',
+  move_down: 'Move the bar down',
+  scroll_up: 'Scroll the answer up, while one is open',
+  scroll_down: 'Scroll the answer down, while one is open',
+  previous: 'Earlier answer, while one is open',
+  next: 'Later answer, while one is open',
 }
 
 /** A message of the Rust part, with the name of the other action in it. */

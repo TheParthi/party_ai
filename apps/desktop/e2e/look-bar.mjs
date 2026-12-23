@@ -3,22 +3,22 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startStack } from '../../extension/e2e/stack.mjs'
-import { clearProfile, openApp, pause, until, writeSettings } from './app.mjs'
+import { clearProfile, database, openApp, pause, ports, until, writeSettings } from './app.mjs'
 import { quickPanel } from './win32.mjs'
 
 const folder = process.argv[2]
 mkdirSync(folder, { recursive: true })
-const stack = await startStack({ port: 8296, providerPort: 8295, database: 'quickassist_test_desktop' })
-clearProfile()
+const stack = await startStack({ port: ports.backend, providerPort: ports.provider, database })
+await clearProfile()
 // Keys that no keyboard has are registered: these pictures must not take any from the user.
-const FAR = { answer: 13, explain: 14, summarize: 15, rewrite: 16, translate: 17, capture: 18, open: 19, hide: 20, listen: 21, send: 22, cancel: 23 }
-writeSettings({ backendUrl: stack.origin, welcomed: true, shortcutsOn: true, shortcuts: Object.fromEntries(Object.entries(FAR).map(([action, key]) => [action, { keys: `Ctrl+Alt+Shift+F${key}`, enabled: true }])) })
+const FAR = { answer: 13, explain: 14, summarize: 15, rewrite: 16, translate: 17, capture: 18, open: 19, hide: 20, listen: 21, send: 22, cancel: 23, result: 24 }
+writeSettings({ backendUrl: stack.origin, welcomed: true, shortcutsOn: true, shortcuts: Object.fromEntries([...['clear', 'move_left', 'move_right', 'move_up', 'move_down', 'scroll_up', 'scroll_down', 'previous', 'next'].map((action) => [action, { keys: null, enabled: false }]), ...Object.entries(FAR).map(([action, key]) => [action, { keys: `Ctrl+Alt+Shift+F${key}`, enabled: true }])]) })
 const app = await openApp({ sound: process.argv[3] ?? '' })
 const bar = await app.windowNamed('panel')
 bar.setDefaultTimeout(5_000)
 // The pictures show the keys that people really have.
 const rows = await app.invoke(bar, 'shortcuts_get')
-const shown = { ...rows, actions: rows.actions.map((row) => ({ ...row, keys: row.default, warning: null, problem: null })) }
+const shown = { ...rows, actions: rows.actions.map((row) => ({ ...row, keys: row.default, enabled: true, warning: null, problem: null })) }
 const showKeys = () => bar.evaluate((payload) => window.__TAURI_INTERNALS__.invoke('plugin:event|emit', { event: 'shortcuts-changed', payload }), shown)
 const step = async (name, action) => {
   try {
@@ -84,8 +84,19 @@ try {
       await bar.keyboard.press('Enter')
       await button('Write the answer again').waitFor()
     })
+    await step(`${mode}-code`, async () => {
+      if (await button('More ways to ask').count()) await button('More ways to ask').click()
+      await tab('Code')
+      await bar.getByRole('textbox').first().fill('Explain closures with an example.')
+      await bar.keyboard.press('Enter')
+      await bar.locator('.answer pre').first().waitFor()
+      await button('Write the answer again').waitFor()
+    })
     await step(`${mode}-picture`, async () => {
+      await button('More ways to ask').click()
       await tab('Image')
+      // The field of the mode before has a button for files too.
+      await bar.getByPlaceholder('Add a picture, then ask about it').waitFor()
       await bar.locator('input[type=file]').setInputFiles(picture)
       await bar.getByRole('button', { name: /^Remove/ }).waitFor()
       await button('Close').click()
@@ -113,7 +124,7 @@ try {
   console.log('console:', app.log.join('\n') || 'nothing')
   await app.invoke(bar, 'session_forget').catch(() => undefined)
   await app.close()
-  clearProfile()
+  await clearProfile()
   stack.stop()
 }
 process.exit(0)

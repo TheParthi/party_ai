@@ -11,13 +11,13 @@ import { pause, readSettings, until } from '../app.mjs'
 import { answered, openMenu, signInBar } from '../steps.mjs'
 import { barShown, isShown, quickPanel, win32 } from '../win32.mjs'
 
-const NUMBER = { capture: 7, hide: 10, listen: 14, pause: 15, send: 16 }
+const NUMBER = { capture: 7, hide: 10, listen: 14, pause: 15, send: 16, result: 17, move_down: 21 }
 const far = (key) => ({ keys: `Ctrl+Alt+Shift+F${key}`, enabled: true })
 const none = { keys: null, enabled: false }
 export const settings = {
   welcomed: true,
   shortcutsOn: true,
-  shortcuts: { answer: none, explain: none, summarize: none, rewrite: none, translate: none, open: none, cancel: none, capture: far(13), hide: far(14), listen: far(15), send: far(16) },
+  shortcuts: { answer: none, explain: none, summarize: none, rewrite: none, translate: none, open: none, cancel: none, capture: far(13), hide: far(14), listen: far(15), send: far(16), result: far(17), clear: none, move_down: far(18), ...Object.fromEntries(['move_left', 'move_right', 'move_up', 'scroll_up', 'scroll_down', 'previous', 'next'].map((action) => [action, none])) },
 }
 
 export default async function ({ test, stack, restart }) {
@@ -114,6 +114,35 @@ export default async function ({ test, stack, restart }) {
       await state('Waiting for input')
     })
 
+    await test('letting go of the mouse is enough, and nothing has to be confirmed', async () => {
+      const before = stack.provider.requests.length
+      await press('capture')
+      const layer = await app.windowNamed('capture-0')
+      await until(async () => !(await barShown(app)), 'the bar to be out of the way')
+      await pause(300)
+      await layer.mouse.move(100, 120)
+      await layer.mouse.down()
+      await layer.mouse.move(500, 320, { steps: 5 })
+      await pause(200)
+      assert.equal(await barShown(app), false, 'nothing is taken while the mouse is held')
+      await layer.mouse.up()
+      await until(() => barShown(app), 'the bar')
+      if (process.env.QA_HIDDEN_DESKTOP) {
+        // Windows gives no picture of a hidden desktop. That it was asked for one shows that letting go was enough.
+        await bar.getByText('Windows did not allow a picture of the screen.').waitFor()
+        assert.equal(stack.provider.requests.length, before)
+      } else {
+        await answered(bar)
+        assert.equal(stack.provider.requests.length, before + 1)
+      }
+      await press('result')
+      await bar.locator('.card').waitFor({ state: 'detached' })
+      await fits()
+      await press('result')
+      await bar.locator('.card').waitFor()
+      await button('Close').click()
+    })
+
     if (stack.canListen) {
       await test('listening asks first, then the same keys start it', async () => {
         await press('listen')
@@ -145,6 +174,20 @@ export default async function ({ test, stack, restart }) {
         await button('Close').click()
       })
     }
+
+    await test('a shortcut moves the bar, and it stays on the screen', async () => {
+      const { x, y } = await quickPanel(app)
+      await press('move_down')
+      await until(async () => (await quickPanel(app)).y > y + 20, 'the bar to move down')
+      assert.ok(Math.abs((await quickPanel(app)).x - x) <= 1)
+      const height = await bar.evaluate(() => screen.availTop + screen.availHeight)
+      for (let step = 0; step < 40; step += 1) await press('move_down')
+      await pause(300)
+      const low = await quickPanel(app)
+      assert.ok(low.y + low.height <= height + 1, `${low.y + low.height} is below ${height}`)
+      await app.invoke(bar, 'panel_home')
+      await until(async () => (await quickPanel(app)).y === y, 'it to go back')
+    })
 
     await test('its place is kept, and it can go back to the top', async () => {
       const { handle, width, height, y: top } = await quickPanel(app)

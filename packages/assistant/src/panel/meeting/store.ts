@@ -229,8 +229,8 @@ export class Meeting {
     const position = this.state.questions.filter((question) => question.line === line).length
     const question = { key: `${line}.${position}`, line, text: event.text, category: event.category, start: event.start + this.offset, suggestion: null, seen: false }
     this.set({ questions: [...this.state.questions, question].slice(-MAX_QUESTIONS) })
-    // Never in place of the one on screen: the user may be reading it aloud, or about to press its button.
-    if (!this.state.current) this.show(question.key)
+    // Never in place of one whose answer is still being written, or whose button the user is about to press.
+    if (!this.state.current || (this.state.auto && !this.writing)) this.show(question.key)
     if (this.state.auto && !this.isOff) this.queue.push(question.key)
     this.next()
   }
@@ -247,6 +247,16 @@ export class Meeting {
     if (known) return this.show(known.key)
     const question: Question = { key: line.key, line: line.key, text: line.text, category: 'GENERAL', start: line.start, suggestion: null, seen: true }
     this.set({ questions: [...this.state.questions, question].slice(-MAX_QUESTIONS), current: question.key })
+  }
+
+  /** Answers what the others said last, also when it was not recognized as a question. */
+  answerNow = () => {
+    const { lines, sources } = this.state
+    const line = lines.findLast(({ source }) => source === 'MEETING' || !sources.includes('MEETING'))
+    if (!line) return
+    this.choose(line)
+    const question = this.state.questions.find(({ key }) => key === this.state.current)
+    if (question && !question.suggestion) void this.suggest(question.key)
   }
 
   /** Asks for an answer to one question, or for another one. */

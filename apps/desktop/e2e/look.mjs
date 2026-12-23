@@ -7,7 +7,7 @@ import { clearProfile, openApp, writeSettings } from './app.mjs'
 const folder = process.argv[2]
 mkdirSync(folder, { recursive: true })
 const stack = await startStack({ port: 8296, providerPort: 8295, database: 'quickassist_test_desktop' })
-clearProfile()
+await clearProfile()
 // The bar has pictures of its own, look-bar.mjs. No keys are registered: these pictures must not take any from the user.
 const ACTIONS = ['answer', 'explain', 'summarize', 'rewrite', 'translate', 'solve', 'debug', 'capture', 'analyse', 'open', 'hide', 'restore', 'cancel', 'clear', 'listen', 'pause', 'send']
 writeSettings({ backendUrl: stack.origin, shortcutsOn: false, shortcuts: Object.fromEntries(ACTIONS.map((action) => [action, { keys: null, enabled: false }])) })
@@ -67,7 +67,7 @@ try {
 } finally {
   console.log('console:', app.log.join('\n') || 'nothing')
   await app.close()
-  clearProfile()
+  await clearProfile()
   stack.stop()
 }
 process.exit(0)

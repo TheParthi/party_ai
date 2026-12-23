@@ -37,7 +37,7 @@ const starts = async () => {
 
 let failure
 try {
-  clearProfile()
+  await clearProfile()
   await step('installs for this user, without administrator rights', () => {
     execFileSync(setup, ['/S'])
     assert.deepEqual([existsSync(program), existsSync(join(folder, 'WebView2Loader.dll')), existsSync(join(folder, 'uninstall.exe'))], [true, true, true])
@@ -73,6 +73,6 @@ try {
 } catch (error) {
   failure ??= error
 }
-clearProfile()
+await clearProfile()
 if (failure) console.log(`  FAIL  ${failure.stack}`)
 process.exit(failure ? 1 : 0)

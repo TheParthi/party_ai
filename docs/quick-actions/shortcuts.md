@@ -13,7 +13,12 @@ time under Settings, **Edit shortcuts**.
 | Hide or show | Ctrl+1 |
 | Capture part of the screen | Ctrl+2 |
 | Listen, stop listening | Ctrl+3 |
-| Send the captured picture | Ctrl+Enter, only while a picture waits |
+| Hide or show the answer | Ctrl+4 |
+| New conversation | Ctrl+5 |
+| Move the bar | Ctrl+Alt+arrows. They can be held |
+| Scroll the answer | Ctrl+Shift+Up, Down, only while an answer is open. They can be held |
+| Earlier, later answer; while listening, the question before or after | Ctrl+Shift+Left, Right, only while an answer is open |
+| Send the captured picture, or answer what the others said last | Ctrl+Enter, only while a picture waits or it listens |
 | Answer the selected question | Ctrl+Shift+A |
 | Explain, Summarize, Rewrite, Translate the selected text | Ctrl+Shift+E, S, R, T |
 | Write a program, Find the problem in the selected code | None |
@@ -21,7 +26,6 @@ time under Settings, **Edit shortcuts**.
 | Ask a question | Ctrl+Shift+Space |
 | Show again, pause listening | None |
 | Stop the answer | Esc, only while an answer is being written |
-| New conversation | None |
 
 Every action can get other keys or be switched off. **Try the shortcuts** shows a tick for each one you press and does nothing else.
 **Reset all keys** restores the table above. Everything is kept in the settings file of the program.
@@ -77,17 +81,20 @@ without taking the keyboard from the program you work in. Drag it to another pla
 | In the bar | Effect |
 |---|---|
 | "Waiting for input", "Picture ready", "Listening" | What it is doing. Pressing it opens or closes the menu |
-| Capture | Dims the screen. Mark an area or click a window, then confirm. The picture waits in the bar |
-| Send picture | Sends the waiting picture, and the answer opens below the bar. Nothing is sent before |
+| Capture | Dims the screen. Drag over the question: **letting go of the mouse sends it**, and the answer opens below the bar. A click takes the whole window under the mouse. Esc before that sends nothing. The keyboard returns to the program you were in |
+| Send | Only when a picture waits: with **Answer captures at once** turned off in More settings, or after a capture in the answer window. **Add** then takes another one for the same question |
 | Listen | Asks whether the others know, then shows what is said and suggests answers. See [meetings](../meetings/meeting-assistant.md) |
 
 | In the menu | Content |
 |---|---|
 | Home | The four main actions with their keys, and all shortcuts |
-| Settings | Light, dark or as Windows; opacity from 80 to 100 percent; language, kind of question, programming language; an additional prompt of up to 1,500 characters. **More settings**: length, level, order, style of code, start with Windows, place of the bar |
+| Settings | Light, dark or as Windows; opacity from 80 to 100 percent; language, kind of question, programming language; an additional prompt of up to 1,500 characters. **More settings**: answer captures at once, length, level, order, style of code, start with Windows, place of the bar |
 | Plans | Your spending limits and what you have used. QuickAssist sells nothing: an administrator sets limits |
 | Profile | Your account, the full window, deleting pictures and conversations, the server, signing out |
 | The button at the right | Ends QuickAssist |
+
+**The answer** opens in a window below the bar. It is larger when it contains a program, and each of the two sizes is remembered when you drag its corner. The line under
+the answer takes a follow-up question about it; the plus sign beside it opens all ways to ask. Every capture and every selected question starts a new conversation.
 
 **Hide / show** makes the bar and everything below it disappear, and brings it back as it was. An answer that is being written goes on
 meanwhile. The icon near the clock does the same. While QuickAssist listens, a small sign with the time stays on the screen, so that nobody forgets it.

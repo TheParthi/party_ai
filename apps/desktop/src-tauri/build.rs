@@ -18,6 +18,7 @@ const COMMANDS: &[&str] = &[
     "capture_start",
     "capture_cancel",
     "capture_ready",
+    "capture_mode",
     "capture_take",
     "capture_picture",
     "clipboard_text",

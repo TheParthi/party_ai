@@ -16,7 +16,7 @@ export const USER: Schema<'UserOut'> = {
   last_login_at: null,
 }
 const CONFIG: Schema<'AssistantConfig'> = {
-  version: '0.13.0',
+  version: '0.14.0',
   ai_enabled: true,
   ready: ['GENERAL_TEXT', 'IMAGE', 'CODING'],
   max_message_chars: 1_000,
@@ -46,9 +46,10 @@ export class Rust {
     microphone: null,
     shortcutsOn: false,
     copySelection: true,
+    answerCaptures: true,
     opacity: 95,
     barTheme: 'DARK',
-    version: '0.13.0',
+    version: '0.14.0',
   }
   auth: { accessToken: string; user: typeof USER } | null = { accessToken: 'session-1', user: USER }
   calls: { command: string; args: Record<string, unknown> }[] = []

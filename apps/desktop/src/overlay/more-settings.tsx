@@ -9,7 +9,7 @@ import { Named } from './settings-tab'
 export function MoreSettings() {
   const { response_style, code_level, code_order, code_style, detect_programming_language } = useCurrentUser().preferences
   const { mutate } = usePreference()
-  const { startMinimized } = useSettings()
+  const { startMinimized, answerCaptures } = useSettings()
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-x-2.5 gap-y-4">
@@ -24,6 +24,9 @@ export function MoreSettings() {
           {(id) => <Select id={id} value={code_style ?? ''} onValueChange={(style) => mutate({ code_style: style || null })} options={CODE_STYLES} emptyLabel="Usual style" />}
         </Named>
       </div>
+      <SwitchRow title="Answer captures at once" checked={answerCaptures} onChange={(on) => void changeSettings({ answerCaptures: on })}>
+        Letting go of the mouse sends what you marked. Turn it off to look at the picture first, or to send several together.
+      </SwitchRow>
       <SwitchRow title="Follow the problem" checked={detect_programming_language} onChange={(on) => mutate({ detect_programming_language: on })}>
         When a problem names a programming language, the answer uses that one.
       </SwitchRow>

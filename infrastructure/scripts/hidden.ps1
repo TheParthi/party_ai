@@ -14,7 +14,7 @@ public static class Hidden {
   [DllImport("kernel32")] static extern uint WaitForSingleObject(IntPtr handle, uint time);
   [DllImport("kernel32")] static extern bool GetExitCodeProcess(IntPtr handle, out int code);
   public static int Run(string line, string folder) {
-    string name = "quickassist-tests";
+    string name = "quickassist-tests" + Environment.GetEnvironmentVariable("QA_SLOT");
     if (CreateDesktopW(name, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero) == IntPtr.Zero) throw new Win32Exception();
     var startup = new Startup { desktop = name, flags = 0x100, input = GetStdHandle(-10), output = GetStdHandle(-11), error = GetStdHandle(-12) };
     startup.cb = Marshal.SizeOf(startup);

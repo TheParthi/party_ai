@@ -18,12 +18,13 @@ use windows::Win32::Graphics::Gdi::{
     DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SRCCOPY, SelectObject,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GWL_EXSTYLE, GetClassNameW, GetWindowLongPtrW, GetWindowRect, GetWindowTextLengthW, IsIconic, IsWindowVisible,
+    EnumWindows, GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowTextLengthW, IsIconic, IsWindowVisible, SetForegroundWindow,
     WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
 };
 use windows::core::BOOL;
 
 use crate::panel;
+use crate::settings::Store;
 use crate::windows::{self as own, bring_forward, builder};
 
 const LAYER: &str = "capture-";
@@ -50,6 +51,10 @@ struct Attempt {
     id: u32,
     /// The window that asked, and gets the picture.
     window: String,
+    /// The picture is taken when the mouse is let go, and answered without another press.
+    at_once: bool,
+    /// The window that had the keyboard, as a number so that it can be shared.
+    keyboard: isize,
     /// Windows of ours that were in the way.
     hidden: Vec<String>,
 }
@@ -206,42 +211,49 @@ fn restore(app: &AppHandle, attempt: &Attempt) {
             own::show_quietly(&window);
         }
     }
-    if let Some(window) = app.get_webview_window(&attempt.window) {
+    if attempt.at_once {
+        panel::show(app, false);
+        // SAFETY: a window that is gone by now is refused by Windows, and nothing happens.
+        let _ = unsafe { SetForegroundWindow(HWND(attempt.keyboard as *mut _)) };
+    } else if let Some(window) = app.get_webview_window(&attempt.window) {
         bring_forward(&window);
     }
 }
 
-fn tell(app: &AppHandle, attempt: &Attempt, intent: Value) {
-    if attempt.window == panel::PANEL {
+fn tell(app: &AppHandle, window: &str, intent: Value) {
+    if window == panel::PANEL {
         return panel::tell(app, intent);
     }
-    let _ = app.emit_to(attempt.window.as_str(), "intent", intent);
+    let _ = app.emit_to(window, "intent", intent);
 }
 
 pub fn cancel(app: &AppHandle, id: Option<u32>) {
     if let Some(attempt) = finish(app, &app.state::<Capture>(), id) {
         restore(app, &attempt);
-        tell(app, &attempt, json!({ "kind": "capture-cancelled" }));
+        tell(app, &attempt.window, json!({ "kind": "capture-cancelled" }));
     }
 }
 
-/// Covers every monitor. The result reaches `window` as an intent.
-pub async fn start(app: &AppHandle, window: &str) -> Result<u32, String> {
+/// Covers every monitor. The result reaches `window` as an intent. Only the bar answers `at_once`, and only if the user wants it.
+pub async fn start(app: &AppHandle, window: &str, at_once: bool) -> Result<u32, String> {
     let capture = app.state::<Capture>();
+    let at_once = at_once && window == panel::PANEL && app.state::<Store>().get().answer_captures;
+    // SAFETY: only asks which window it is.
+    let keyboard = unsafe { GetForegroundWindow() }.0 as isize;
     let id = capture.next.fetch_add(1, Ordering::Relaxed) + 1;
     {
         let mut current = capture.current.lock().unwrap();
         if current.is_some() {
             return Err("An area is being chosen already.".into());
         }
-        *current = Some(Attempt { id, window: window.into(), hidden: Vec::new() });
+        *current = Some(Attempt { id, window: window.into(), at_once, keyboard, hidden: Vec::new() });
     }
     let covered = cover(app, &capture).await;
     if let Err(error) = covered {
         cancel(app, Some(id));
         return Err(format!("The screen could not be covered for choosing an area. {error}"));
     }
-    tell(app, &Attempt { id, window: window.into(), hidden: Vec::new() }, json!({ "kind": "capturing", "capture": id }));
+    tell(app, window, json!({ "kind": "capturing", "capture": id }));
     Ok(id)
 }
 
@@ -287,8 +299,8 @@ fn place(layer: &WebviewWindow, position: PhysicalPosition<i32>, size: PhysicalS
 }
 
 #[tauri::command]
-pub async fn capture_start(app: AppHandle, window: WebviewWindow) -> Result<u32, String> {
-    start(&app, window.label()).await
+pub async fn capture_start(app: AppHandle, window: WebviewWindow, at_once: bool) -> Result<u32, String> {
+    start(&app, window.label(), at_once).await
 }
 
 fn place_of(window: &WebviewWindow) -> Result<Area, String> {
@@ -316,6 +328,12 @@ pub async fn capture_ready(window: WebviewWindow, capture: State<'_, Capture>) -
     }
     let monitor = place_of(&window)?;
     Ok(capture.windows.lock().unwrap().iter().filter_map(|other| part_on(monitor, *other)).collect())
+}
+
+/// Whether letting go of the mouse is enough. The layer asks before it appears, because it says so to the user.
+#[tauri::command]
+pub async fn capture_mode(capture: State<'_, Capture>) -> Result<bool, String> {
+    Ok(capture.current.lock().unwrap().as_ref().is_some_and(|attempt| attempt.at_once))
 }
 
 #[tauri::command]
@@ -352,11 +370,11 @@ pub async fn capture_take(
             *capture.picture.lock().unwrap() = Some((attempt.id, picture));
             tell(
                 &app,
-                &attempt,
-                json!({ "kind": "captured", "capture": attempt.id, "width": area.width, "height": area.height }),
+                &attempt.window,
+                json!({ "kind": "captured", "capture": attempt.id, "width": area.width, "height": area.height, "answer": attempt.at_once }),
             );
         }
-        Err(message) => tell(&app, &attempt, json!({ "kind": "problem", "message": message })),
+        Err(message) => tell(&app, &attempt.window, json!({ "kind": "problem", "message": message })),
     }
     Ok(())
 }

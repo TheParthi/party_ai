@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { pause, program, readSettings, until } from '../app.mjs'
+import { PROFILE, pause, program, readSettings, until } from '../app.mjs'
 import { answered, ask, go, openMenu, signIn, signInBar } from '../steps.mjs'
 import { barShown, isShown, mainWindow, win32 } from '../win32.mjs'
 
 export const settings = {}
-const stored = () => execFileSync('cmdkey', ['/list'], { encoding: 'utf8' }).includes('ai.quickassist.desktop.browser-test/session')
+const stored = () => execFileSync('cmdkey', ['/list'], { encoding: 'utf8' }).includes(`ai.quickassist.desktop.${PROFILE}/session`)
 /** Asks the large window to close, as the button in its title bar does. */
 const pressClose = async (app) => win32('close', { handle: (await mainWindow(app)).handle })
 /** The exit code, or a word when the program does not end. */
@@ -59,7 +59,7 @@ export default async function ({ test, stack, gate, app: first, restart, current
     await go(page, 'Settings')
     await page.getByRole('switch', { name: /Start without a window/ }).click()
     await until(() => readSettings().startMinimized, 'the setting on disk')
-    assert.deepEqual(Object.keys(readSettings()).sort(), ['backendUrl', 'barPlace', 'barTheme', 'closeToTray', 'copySelection', 'microphone', 'opacity', 'shortcuts', 'shortcutsOn', 'startMinimized', 'welcomed'])
+    assert.deepEqual(Object.keys(readSettings()).sort(), ['answerCaptures', 'backendUrl', 'barPlace', 'barTheme', 'closeToTray', 'copySelection', 'microphone', 'opacity', 'shortcuts', 'shortcutsOn', 'startMinimized', 'welcomed'])
     await page.getByRole('switch', { name: /Start without a window/ }).click()
     await until(() => !readSettings().startMinimized, 'the setting on disk')
   })
@@ -68,7 +68,7 @@ export default async function ({ test, stack, gate, app: first, restart, current
     const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
     const entry = () => {
       try {
-        return execFileSync('reg', ['query', key, '/v', 'QuickAssist AI (browser-test)'], { encoding: 'utf8', stdio: 'pipe' })
+        return execFileSync('reg', ['query', key, '/v', `QuickAssist AI (${PROFILE})`], { encoding: 'utf8', stdio: 'pipe' })
       } catch {
         return ''
       }
@@ -127,7 +127,7 @@ export default async function ({ test, stack, gate, app: first, restart, current
     await until(async () => !(await isShown(app)), 'the window to hide')
     assert.equal(readSettings().closeToTray, true)
     assert.equal(app.child.exitCode, null)
-    const second = spawn(program, [], { env: { ...process.env, QUICKASSIST_PROFILE: 'browser-test' }, stdio: 'ignore' })
+    const second = spawn(program, [], { env: { ...process.env, QUICKASSIST_PROFILE: PROFILE }, stdio: 'ignore' })
     await until(() => second.exitCode === 0, 'the second start to hand over')
     await until(() => barShown(app), 'the bar')
     // Now it hides without asking.

@@ -494,6 +494,40 @@ html.bar:not(.dark) [role="switch"][data-state="checked"] > span {
   border-radius: 13px;
   background: var(--lift);
 }
+.bar .follow-up {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  background: var(--lift);
+}
+.bar .follow-up:has(textarea:focus-visible) {
+  outline: 2px solid var(--ink);
+}
+.bar .follow-up textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 25dvh;
+  padding: 6px;
+  field-sizing: content;
+  resize: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  line-height: 22px;
+}
+.bar .follow-up textarea::placeholder {
+  color: var(--muted);
+}
+/* Code uses the whole card, however wide it is made. Lines of prose stay readable. */
+.bar .card .max-w-3xl {
+  max-width: none;
+}
+.bar .card .answer > :is(p, ul, ol, blockquote) {
+  max-width: 82ch;
+}
 .bar .glass [role="tablist"][aria-label="Way to ask"] {
   gap: 2px;
   padding-bottom: 6px;

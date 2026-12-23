@@ -7,8 +7,12 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { mustBeOffScreen } from '../../../infrastructure/scripts/off-screen.mjs'
 
-const PROFILE = 'browser-test'
-const PORT = 9333
+/** QA_SLOT=1 (to 9) uses another profile, other ports, another database and another hidden desktop, so that runs can go on side by side. */
+const slot = Number(process.env.QA_SLOT ?? 0)
+export const ports = { gate: 8294 + 10 * slot, provider: 8295 + 10 * slot, backend: 8296 + 10 * slot }
+export const database = `quickassist_test_desktop${slot ? `_${slot}` : ''}`
+export const PROFILE = `browser-test${slot ? `-${slot}` : ''}`
+const PORT = 9333 + slot
 const target = fileURLToPath(new URL('../src-tauri/target/', import.meta.url))
 export const program = process.env.QA_PROGRAM || [join(target, 'debug/QuickAssist.exe'), join(target, 'release/QuickAssist.exe')].find(existsSync)
 /** Only a debug build takes a recording in place of the microphone. Any other would listen to whoever works at this computer. */
@@ -35,8 +39,9 @@ export async function until(check, what, timeout = 10_000) {
   }
 }
 
-export function clearProfile() {
-  for (const folder of folders) rmSync(folder, { recursive: true, force: true, maxRetries: 30, retryDelay: 300 })
+/** WebView2 can hold its files for some seconds after the program has ended, and Node does not wait for every kind of refusal. */
+export async function clearProfile() {
+  for (const folder of folders) await until(() => (rmSync(folder, { recursive: true, force: true }), true), `${folder} to be deleted`, 30_000)
 }
 export const readSettings = () => JSON.parse(readFileSync(settingsFile, 'utf8'))
 export function writeSettings(settings) {

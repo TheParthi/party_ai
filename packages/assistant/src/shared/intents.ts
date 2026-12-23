@@ -27,7 +27,8 @@ export type IntentBody =
   | { kind: 'selection'; action: SelectionAction; selection: SelectedText }
   /** The user is choosing an area. `capture` cancels it: the tab in Chrome, the attempt in Windows. */
   | { kind: 'capturing'; capture: number }
-  | { kind: 'image'; image: CapturedImage }
+  /** With `answer` the user has asked for the answer by taking the picture. */
+  | { kind: 'image'; image: CapturedImage; answer?: boolean }
   | { kind: 'capture-cancelled' }
   /** Have the pictures explained that wait beside the question field. */
   | { kind: 'analyse' }

@@ -68,7 +68,8 @@ export type Platform = {
   /** Where a button takes text from. `read` throws an error whose message can be shown. */
   textSource: { label: string; kind: 'SELECTION' | 'PASTED'; read: () => Promise<SelectedText> }
   readPage?: (limit: number) => Promise<PageText>
-  capture: { start: () => Promise<void>; cancel: (id: number) => void }
+  /** `atOnce` answers the picture without another press, where the user wants that. */
+  capture: { start: (atOnce?: boolean) => Promise<void>; cancel: (id: number) => void }
   /** Hears a meeting. Missing where that is not possible. */
   listener?: Listener
   /** What the user asked for outside the assistant's own window. Returns a function that stops listening. */

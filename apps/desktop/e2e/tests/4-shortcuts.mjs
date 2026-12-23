@@ -13,7 +13,7 @@ import { answered, go, signIn } from '../steps.mjs'
 import { isShown, quickPanel, win32, windowsOf } from '../win32.mjs'
 
 /** In the order of `ACTIONS` in shortcuts.rs. */
-const ACTIONS = ['answer', 'explain', 'summarize', 'rewrite', 'translate', 'solve', 'debug', 'capture', 'analyse', 'open', 'hide', 'restore', 'cancel', 'clear', 'listen', 'pause', 'send']
+const ACTIONS = ['answer', 'explain', 'summarize', 'rewrite', 'translate', 'solve', 'debug', 'capture', 'analyse', 'open', 'hide', 'restore', 'cancel', 'clear', 'listen', 'pause', 'send', 'result', 'move_left', 'move_right', 'move_up', 'move_down', 'scroll_up', 'scroll_down', 'previous', 'next']
 const shortcuts = Object.fromEntries(ACTIONS.map((action, at) => [action, { keys: at < 12 ? `Ctrl+Alt+Shift+F${13 + at}` : null, enabled: true }]))
 export const settings = { welcomed: true, startMinimized: true, shortcutsOn: true, shortcuts }
 

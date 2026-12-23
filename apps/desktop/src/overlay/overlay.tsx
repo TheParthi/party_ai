@@ -78,15 +78,19 @@ function SignedIn() {
 function useAnswers() {
   const { activity } = useChat()
   const { pictures } = useWorkspace()
+  const { card, tucked } = useBar()
+  const hearing = useMeeting().status !== 'off'
+  const reading = !tucked && (card === 'answer' || card === 'listen')
   const writing = activity === 'waiting' || activity === 'streaming'
   const waiting = !writing && pictures.some(({ isSent }) => !isSent)
   useEffect(() => {
     if (activity === 'waiting' && getBar().card !== 'answer') openCard('answer')
   }, [activity])
   useEffect(() => {
-    void native.panelState({ writing, waiting })
-    return () => void native.panelState({ writing: false, waiting: false })
-  }, [writing, waiting])
+    void native.panelState({ writing, waiting, reading, hearing })
+  }, [writing, waiting, reading, hearing])
+  // Signed out: nothing of it has a use.
+  useEffect(() => () => void native.panelState({ writing: false, waiting: false, reading: false, hearing: false }), [])
 }
 
 /** Listening that broke off says why, also when the bar was small. */

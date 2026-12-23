@@ -18,6 +18,8 @@ pub const PANEL: &str = "panel";
 pub const TITLE: &str = "QuickAssist AI – Quick panel";
 /// Between the bar and the upper edge of the screen.
 const GAP: f64 = 6.0;
+/// How far a shortcut moves the bar.
+const STEP: f64 = 40.0;
 
 #[derive(Default)]
 pub struct Bar {
@@ -86,6 +88,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             let state = owner.state::<Panel>();
             let mut bar = state.lock().unwrap();
             if bar.is_sized && bar.put_at != Some((*x, *y)) {
+                bar.put_at = Some((*x, *y));
                 bar.anchor = Some((x + bar.size.0 / 2, *y));
             }
         }
@@ -111,6 +114,20 @@ fn place(app: &AppHandle, window: &WebviewWindow) {
     let _ = unsafe { SetWindowPos(HWND(handle.0), Some(HWND_TOPMOST), x, y, size.0, size.1, SWP_NOACTIVATE) };
 }
 
+/// Moves the bar one step, and never off its screen. `remember_place` keeps it when the bar is hidden or the program ends.
+pub fn nudge(app: &AppHandle, (right, down): (i32, i32)) {
+    let Some(window) = app.get_webview_window(PANEL).filter(|_| is_shown(app)) else { return };
+    let step = (STEP * window.scale_factor().unwrap_or(1.0)) as i32;
+    {
+        let state = app.state::<Panel>();
+        let mut bar = state.lock().unwrap();
+        let Some((x, y)) = bar.put_at else { return };
+        // From where the window is, and not from the anchor, which can lie further out than the screen lets the window go.
+        bar.anchor = Some((x + bar.size.0 / 2 + right * step, y + down * step));
+    }
+    place(app, &window);
+}
+
 pub fn remember_place(app: &AppHandle) {
     let anchor = app.state::<Panel>().lock().unwrap().anchor;
     let store = app.state::<Store>();
@@ -126,7 +143,7 @@ pub fn hide(app: &AppHandle) {
     }
 }
 
-fn is_shown(app: &AppHandle) -> bool {
+pub fn is_shown(app: &AppHandle) -> bool {
     app.get_webview_window(PANEL).is_some_and(|window| window.is_visible().unwrap_or(false))
 }
 

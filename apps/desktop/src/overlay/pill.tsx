@@ -89,14 +89,14 @@ function LastAnswer() {
   const { card } = useBar()
   if (isBlank(chat) || card === 'answer') return null
   return (
-    <Chip icon={<MessageSquareText aria-hidden />} onClick={() => openCard('answer')}>
+    <Chip action="result" icon={<MessageSquareText aria-hidden />} onClick={() => openCard('answer')}>
       Answer
     </Chip>
   )
 }
 
 function Listening({ tucked, count }: { tucked: boolean; count: number }) {
-  const { status, startedAt } = useMeeting()
+  const { status, startedAt, lines } = useMeeting()
   const paused = status === 'paused'
   const words = { starting: 'Starting to listen', listening: 'Listening', interrupted: 'Reconnecting', paused: 'Paused', off: '' }[status]
   return (
@@ -120,9 +120,16 @@ function Listening({ tucked, count }: { tucked: boolean; count: number }) {
               {count === 1 ? 'Send picture' : `Send ${count} pictures`}
             </Chip>
           ) : (
-            <Chip action="capture" onClick={capture}>
-              Capture
-            </Chip>
+            <>
+              {lines.length > 0 && (
+                <Chip action="send" onClick={send}>
+                  Answer
+                </Chip>
+              )}
+              <Chip action="capture" onClick={capture}>
+                Capture
+              </Chip>
+            </>
           )}
         </>
       )}

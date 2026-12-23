@@ -1,22 +1,30 @@
 /** The card below the pill with the conversation and the field for a question. */
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { Maximize2, SquarePen, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize2, SquarePen, X } from 'lucide-react'
 import { useChat } from '@/panel/chat'
-import { ComposerDock } from '@/panel/composer/dock'
 import { Conversation } from '@/panel/conversation/conversation'
 import { isBlank, titleOf } from '@/panel/header'
 import { useMeeting } from '@/panel/meeting/store'
 import { startNew } from '@/panel/workspace'
 import { native } from '~/native'
-import { getBar, inBounds, openCard, resizeCard, useBar, type Card } from './store'
+import { step } from './actions'
+import { Ask, hasCode } from './follow-up'
+import { getBar, inBounds, openCard, resizeCard, useBar, type Card, type Size } from './store'
 import { useDrag } from './use-fit'
 
 export function Answer() {
   const chat = useChat()
   const { conversationId, activity } = chat
+  const busy = activity !== 'idle'
   return (
-    <SizedCard label="Answer">
+    <SizedCard label="Answer" size={hasCode(chat.messages) ? 'code' : 'text'}>
       <CardHeader title={titleOf(chat)}>
+        <button type="button" className="round" aria-label="Earlier answer" title="Earlier answer" disabled={busy} onClick={() => void step(-1)}>
+          <ChevronLeft aria-hidden />
+        </button>
+        <button type="button" className="round" aria-label="Later answer" title="Later answer" disabled={busy || !conversationId} onClick={() => void step(1)}>
+          <ChevronRight aria-hidden />
+        </button>
         <button type="button" className="round" aria-label="New conversation" title="New conversation" disabled={isBlank(chat)} onClick={startNew}>
           <SquarePen aria-hidden />
         </button>
@@ -26,14 +34,14 @@ export function Answer() {
           aria-label="Open in the full window"
           title="Open in the full window"
           // It is stored once the answer is there.
-          disabled={!conversationId || activity !== 'idle'}
+          disabled={!conversationId || busy}
           onClick={() => (openCard(null), void native.expandPanel(conversationId))}
         >
           <Maximize2 aria-hidden />
         </button>
       </CardHeader>
       <Conversation />
-      <ComposerDock />
+      <Ask />
     </SizedCard>
   )
 }
@@ -67,20 +75,19 @@ export function CardHeader({ title, children }: { title: string; children?: Reac
   )
 }
 
-export function SizedCard({ label, children }: { label: string; children: ReactNode }) {
-  const bar = useBar()
-  const { width, height } = inBounds(bar)
+export function SizedCard({ label, size = 'text', children }: { label: string; size?: Size; children: ReactNode }) {
+  const { width, height } = inBounds(useBar().sizes[size])
   return (
     <section aria-label={label} className="glass card relative" style={{ width, height }}>
       {children}
-      <Grip />
+      <Grip size={size} />
     </section>
   )
 }
 
 const STEP = 40
 
-function Grip() {
+function Grip({ size }: { size: Size }) {
   const from = useRef<{ x: number; y: number; width: number; height: number } | null>(null)
   const keys: Record<string, [number, number]> = { ArrowRight: [STEP, 0], ArrowLeft: [-STEP, 0], ArrowDown: [0, STEP], ArrowUp: [0, -STEP] }
   return (
@@ -94,17 +101,17 @@ function Grip() {
         const change = keys[event.key]
         if (!change) return
         event.preventDefault()
-        const { width, height } = inBounds(getBar())
-        resizeCard({ width: width + change[0], height: height + change[1] })
+        const { width, height } = inBounds(getBar().sizes[size])
+        resizeCard(size, { width: width + change[0], height: height + change[1] })
       }}
       onPointerDown={(event: PointerEvent<HTMLElement>) => {
         event.currentTarget.setPointerCapture(event.pointerId)
-        from.current = { x: event.screenX, y: event.screenY, ...inBounds(getBar()) }
+        from.current = { x: event.screenX, y: event.screenY, ...inBounds(getBar().sizes[size]) }
       }}
       onPointerMove={(event: PointerEvent) => {
         const start = from.current
         // The card grows to both sides of its middle, so the corner stays below the pointer.
-        if (start) resizeCard({ width: start.width + 2 * (event.screenX - start.x), height: start.height + event.screenY - start.y })
+        if (start) resizeCard(size, { width: start.width + 2 * (event.screenX - start.x), height: start.height + event.screenY - start.y })
       }}
       onPointerUp={() => {
         from.current = null

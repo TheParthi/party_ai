@@ -32,7 +32,8 @@ export default async function ({ test, stack, app }) {
     await page.getByText('Sentence number 2.').waitFor()
     await page.getByRole('button', { name: 'Stop' }).click()
     await page.getByRole('button', { name: 'Stop' }).waitFor({ state: 'detached' })
-    await until(async () => (await last()).status === 'CANCELLED', 'the record of the stopped answer')
+    // Not only the newest record: the clock of the database can jump a little, which changes their order.
+    await until(async () => (await stack.admin('GET', '/usage?limit=20')).items.some(({ status }) => status === 'CANCELLED'), 'the record of the stopped answer')
   })
 
   await test('Paste takes the text on the clipboard, and only when it is pressed', async () => {

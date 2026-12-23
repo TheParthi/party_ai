@@ -184,16 +184,19 @@ export async function scanFile(file: File) {
   }
 }
 
+/** Says whether the picture now waits beside the question field. */
 async function addCapture(image: CapturedImage, wantedBy: 'image' | 'code') {
   const owner = person
   const blob = await (await fetch(image.dataUrl)).blob()
   try {
     const ready = await prepareImage(blob, image.name, imageLimits().megabytes)
-    if (owner !== person) return
+    if (owner !== person) return false
     if (wantedBy === 'code') startScan(ready)
     else attach([ready], true)
+    return wantedBy === 'image'
   } catch (error) {
     update({ notice: (error as Error).message, retaking: null })
+    return false
   }
 }
 
@@ -201,10 +204,10 @@ export const removePicture = (id: string) =>
   update({ pictures: state.pictures.filter((picture) => picture.id !== id), focusQuestion: true })
 
 /** Lets the user choose an area, for a new picture or in place of an earlier one. */
-export async function choosePart(retaking: string | null = null, captureFor: 'image' | 'code' = 'image') {
+export async function choosePart(retaking: string | null = null, captureFor: 'image' | 'code' = 'image', atOnce = false) {
   try {
     update({ notice: null, retaking, captureFor })
-    await platform.capture.start()
+    await platform.capture.start(atOnce)
   } catch (error) {
     update({ notice: (error as Error).message, ...NO_CAPTURE })
   }
@@ -217,8 +220,8 @@ export function stopChoosing() {
   platform.capture.cancel(choosing)
 }
 
-/** Something the user did outside the panel. */
-export function takeIntent(intent: Intent) {
+/** Something the user did outside the panel. For a picture, the promise says whether it can be asked about now. */
+export function takeIntent(intent: Intent): void | Promise<boolean> {
   const here = { view: 'chat', notice: null, focusQuestion: true } as const
   switch (intent.kind) {
     case 'open':
@@ -231,9 +234,11 @@ export function takeIntent(intent: Intent) {
       return update({ view: 'chat', notice: intent.message, ...NO_CAPTURE })
     case 'capturing':
       return update({ ...here, mode: state.captureFor, choosing: intent.capture })
-    case 'image':
-      void addCapture(intent.image, state.captureFor)
-      return update({ ...here, mode: state.captureFor, choosing: null, captureFor: 'image' })
+    case 'image': {
+      const added = addCapture(intent.image, state.captureFor)
+      update({ ...here, mode: state.captureFor, choosing: null, captureFor: 'image' })
+      return added
+    }
     case 'capture-cancelled':
       return update(NO_CAPTURE)
     case 'selection': {

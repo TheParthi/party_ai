@@ -18,6 +18,8 @@ export type Settings = {
   microphone: string | null
   shortcutsOn: boolean
   copySelection: boolean
+  /** A picture captured from the bar is answered as soon as it is taken. */
+  answerCaptures: boolean
   /** In percent. */
   opacity: number
   /** Of the bar only. The large window follows the account. */
@@ -44,6 +46,15 @@ export type Action =
   | 'listen'
   | 'pause'
   | 'send'
+  | 'result'
+  | 'move_left'
+  | 'move_right'
+  | 'move_up'
+  | 'move_down'
+  | 'scroll_up'
+  | 'scroll_down'
+  | 'previous'
+  | 'next'
 export type Shortcut = {
   action: Action
   keys: string | null
@@ -59,10 +70,10 @@ export type Microphone = { id: string; name: string; isDefault: boolean }
 export type PlainResponse = { status: number; headers: Record<string, string>; body: string }
 /** Shares of the layer, from 0 to 1. */
 export type Drawn = { x: number; y: number; width: number; height: number }
-/** What only the bar understands. `tuck` makes it small, and large again. */
-export type BarIntent = { kind: 'listen' | 'pause' | 'send' | 'tuck' }
+/** What only the bar understands. `tuck` makes it small, and large again. `result` hides or shows the answer; `show` only shows it. */
+export type BarIntent = { kind: 'listen' | 'pause' | 'send' | 'tuck' } | { kind: 'result'; show: boolean } | { kind: 'scroll' | 'step'; by: 1 | -1 }
 /** The picture itself is fetched once, by the window that asked for it. */
-type NativeIntent = IntentBody | BarIntent | { kind: 'captured'; capture: number; width: number; height: number }
+type NativeIntent = IntentBody | BarIntent | { kind: 'captured'; capture: number; width: number; height: number; answer: boolean }
 
 export const native = {
   settings: () => invoke<Settings>('settings_get'),
@@ -81,7 +92,9 @@ export const native = {
   forget: () => invoke<void>('session_forget'),
   setBackend: (origin: string) => invoke<void>('session_set_backend', { origin }),
 
-  startCapture: () => invoke<number>('capture_start'),
+  /** `atOnce` answers the picture without another press, if the user has left that on. */
+  startCapture: (atOnce: boolean) => invoke<number>('capture_start', { atOnce }),
+  captureMode: () => invoke<boolean>('capture_mode'),
   cancelCapture: (id: number | null) => invoke<void>('capture_cancel', { id }),
   /** The layer appears once it can react to the user. Gives the windows under it, as shares of it, from front to back. */
   showLayer: () => invoke<Drawn[]>('capture_ready'),
@@ -100,7 +113,7 @@ export const native = {
 
   panelReady: (ready: boolean) => invoke<void>('panel_ready', { ready }),
   /** Some keys are taken from other programs only while they have a use here. */
-  panelState: (state: { writing: boolean; waiting: boolean }) => invoke<void>('panel_state', state),
+  panelState: (state: { writing: boolean; waiting: boolean; reading: boolean; hearing: boolean }) => invoke<void>('panel_state', state),
   fitPanel: (width: number, height: number) => invoke<void>('panel_fit', { width, height }),
   /** Back to the middle of the upper edge of the screen. */
   homePanel: () => invoke<void>('panel_home'),
@@ -146,17 +159,17 @@ export const onShortcuts = (handle: (shortcuts: Shortcuts) => void) => follow<Sh
 export const onTried = (handle: (action: Action) => void) => follow<Action>((on) => listen('shortcut-tried', on), handle)
 
 const withId = (intent: IntentBody): Intent => ({ ...intent, id: crypto.randomUUID() })
-const isForBar = (intent: NativeIntent): intent is BarIntent => ['listen', 'pause', 'send', 'tuck'].includes(intent.kind)
+const isForBar = (intent: NativeIntent): intent is BarIntent => ['listen', 'pause', 'send', 'tuck', 'result', 'scroll', 'step'].includes(intent.kind)
 
 export function onIntent(handle: (intent: Intent) => void, handleBar: (intent: BarIntent) => void = () => undefined) {
   const receive = async (intent: NativeIntent) => {
     if (isForBar(intent)) return handleBar(intent)
     if (intent.kind !== 'captured') return handle(withId(intent))
     const { toDataUrl } = await import('@/shared/data-url')
-    const { capture, width, height } = intent
+    const { capture, width, height, answer } = intent
     try {
       const dataUrl = await toDataUrl(new Blob([await native.picture(capture)], { type: 'image/png' }))
-      handle(withId({ kind: 'image', image: { dataUrl, width, height, name: 'Part of the screen' } }))
+      handle(withId({ kind: 'image', image: { dataUrl, width, height, name: 'Part of the screen' }, answer }))
     } catch (error) {
       handle(withId({ kind: 'problem', message: String(error) }))
     }
