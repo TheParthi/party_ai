@@ -146,12 +146,13 @@ describe('the shell', () => {
       'Plans & Prices',
       'Orders',
       'Customers',
+      'Website',
       'Users',
       'System Configuration',
       'Audit Logs',
       'Settings',
     ])
-    expect(NAVIGATION.flat()).toHaveLength(13)
+    expect(NAVIGATION.flat()).toHaveLength(14)
     await actor.click(within(nav).getByRole('link', { name: 'AI Models' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'AI Models' })).toBeInTheDocument()
     expect(document.title).toBe('AI Models | Party')

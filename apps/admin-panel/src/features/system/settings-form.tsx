@@ -30,10 +30,10 @@ export type SettingField =
       placeholder?: string
     })
   | (Common & { kind: 'text'; max: number })
-  /** An address in one line. It may be empty. */
+  /** One line. It may be empty. */
   | (Common & {
       kind: 'line'
-      type: 'email' | 'url'
+      type: 'text' | 'email' | 'url' | 'tel'
       max: number
       placeholder?: string
     })
@@ -41,6 +41,14 @@ export type SettingField =
   | (Common & { kind: 'list'; max: number })
   | (Common & { kind: 'choice'; options: SelectOption[] })
   | (Common & { kind: 'flag' })
+
+/** Settings that belong together, with their own button to save them. */
+export type SettingsGroup = {
+  title: string
+  description: string
+  saveLabel: string
+  fields: SettingField[]
+}
 
 type Values = Record<string, string>
 
@@ -58,6 +66,11 @@ const ADDRESS = {
     pattern: /^https:\/\/[^\s/@]+(\/\S*)?$/,
     message: 'Enter a full address that begins with https://',
   },
+  tel: {
+    pattern: /^\+?\d[\d ()-]{5,}$/,
+    message: 'Enter a phone number, such as +91 90000 00000.',
+  },
+  text: { pattern: /./, message: '' },
 }
 
 const NAME = /^[A-Za-z][\w+#./ -]{0,39}$/

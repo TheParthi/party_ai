@@ -31,6 +31,7 @@ export const routes: RouteObject[] = [
                   { path: 'plans', lazy: () => import('@/features/plans/plans-page') },
                   { path: 'orders', lazy: () => import('@/features/orders/orders-page') },
                   { path: 'customers', lazy: () => import('@/features/customers/customers-page') },
+                  { path: 'website', lazy: () => import('@/features/website/website-page') },
                   { path: 'users', lazy: () => import('@/features/users/users-page') },
                   { path: 'users/:userId', lazy: () => import('@/features/users/user-page') },
                   { path: 'system', lazy: () => import('@/features/system/system-page') },

@@ -1,6 +1,7 @@
 import {
   Boxes,
   Contact,
+  Globe,
   KeyRound,
   LayoutDashboard,
   Plug,
@@ -31,6 +32,7 @@ export const NAVIGATION: NavItem[][] = [
     { to: '/plans', label: 'Plans & Prices', icon: Tags },
     { to: '/orders', label: 'Orders', icon: ShoppingBag },
     { to: '/customers', label: 'Customers', icon: Contact },
+    { to: '/website', label: 'Website', icon: Globe },
   ],
   [
     { to: '/users', label: 'Users', icon: Users },

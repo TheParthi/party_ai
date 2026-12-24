@@ -121,17 +121,6 @@ describe('plans and prices', () => {
     await waitFor(() => expect(server.calls('PATCH /settings')[0]?.body).toEqual({ desktop_free_for_all: true }))
     expect(await within(desktop).findByText(/Everybody uses it without limits/)).toBeInTheDocument()
   })
-
-  test('the address for questions has to be one', async () => {
-    const { server, user: actor } = openApp('/plans', { ...routes, 'PATCH /settings': settings({ support_email: 'help@example.com' }) })
-    const field = await screen.findByRole('textbox', { name: 'Email address for questions' })
-    await actor.type(field, 'help')
-    await actor.click(screen.getByRole('button', { name: 'Save how to pay' }))
-    expect(await screen.findByText('Enter an email address, such as help@example.com.')).toBeInTheDocument()
-    await actor.type(field, '@example.com')
-    await actor.click(screen.getByRole('button', { name: 'Save how to pay' }))
-    await waitFor(() => expect(server.calls('PATCH /settings')[0]?.body).toEqual({ support_email: 'help@example.com' }))
-  })
 })
 
 describe('paying on the website', () => {
@@ -175,6 +164,14 @@ describe('orders', () => {
     })
     expect(await screen.findByText('Razorpay pay_123')).toBeInTheDocument()
     expect(screen.getByText(/Began to pay on the website/)).toBeInTheDocument()
+  })
+
+  test('the order of somebody who has left stays, without a way to them', async () => {
+    const gone = { user_name: 'Deleted account', user_email: 'deleted-0a1b@deleted.invalid' }
+    openApp('/orders', { 'GET /orders': page([order({ status: 'PAID', ...gone })]) })
+    expect(await screen.findByText('Deleted account')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Deleted account' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/deleted\.invalid/)).not.toBeInTheDocument()
   })
 
   test('confirming a payment starts the plan', async () => {

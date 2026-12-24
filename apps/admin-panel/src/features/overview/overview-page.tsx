@@ -5,6 +5,8 @@ import { LoadingNote, Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { ActivityList } from '@/features/audit/activity-list'
+import { useSettings } from '@/features/settings/api'
+import { missingFrom } from '@/features/website/website-settings'
 import { formatNumber, formatTime } from '@/lib/format'
 import { useOverview, type Overview } from './api'
 import { BudgetPanel } from './budget-panel'
@@ -65,6 +67,8 @@ export function Component() {
 
 function SetupSection({ overview }: { overview: Overview }) {
   const { providers, active_models: models, users } = overview
+  const { data: settings, isError } = useSettings()
+  const missing = settings ? missingFrom(settings).length : 0
   return (
     <Section title="Setup">
       <FactList
@@ -77,6 +81,21 @@ function SetupSection({ overview }: { overview: Overview }) {
             note: models === 0 && 'The assistant needs at least one to answer.',
           },
           { label: 'Active users', value: `${formatNumber(users.active)} of ${formatNumber(users.total)}` },
+          {
+            label: 'Your details on the website',
+            value: settings ? (
+              missing ? `${missing} missing` : 'Complete'
+            ) : isError ? (
+              'Could not be loaded'
+            ) : (
+              <Skeleton className="w-20" />
+            ),
+            note: missing > 0 && (
+              <Link to="/website" className="underline underline-offset-2">
+                Enter who runs Party
+              </Link>
+            ),
+          },
         ]}
       />
     </Section>

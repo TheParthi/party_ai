@@ -41,13 +41,7 @@ export function Component() {
       header: 'Person',
       cell: (order) => (
         <>
-          <Link
-            to={`/users/${order.user_id}`}
-            className="touch-link font-medium wrap-anywhere underline decoration-control underline-offset-3 hover:decoration-ink"
-          >
-            {order.user_name}
-          </Link>
-          <span className="block text-xs wrap-anywhere text-muted">{order.user_email}</span>
+          <Person order={order} />
           <span className="block text-xs text-muted md:hidden">{whatOf(order)}</span>
           <span className="block text-xs tabular-nums sm:hidden">{formatMoney(order.price)}</span>
         </>
@@ -183,6 +177,22 @@ export function Component() {
         />
       </div>
       {settling && <SettleDialog {...settling} onOpenChange={(open) => !open && setSettling(null)} />}
+    </>
+  )
+}
+
+/** Somebody who has deleted their account has no page and no address any more. The order stays for the books. */
+function Person({ order }: { order: Order }) {
+  if (order.user_email.endsWith('@deleted.invalid')) return <span className="font-medium">{order.user_name}</span>
+  return (
+    <>
+      <Link
+        to={`/users/${order.user_id}`}
+        className="touch-link font-medium wrap-anywhere underline decoration-control underline-offset-3 hover:decoration-ink"
+      >
+        {order.user_name}
+      </Link>
+      <span className="block text-xs wrap-anywhere text-muted">{order.user_email}</span>
     </>
   )
 }

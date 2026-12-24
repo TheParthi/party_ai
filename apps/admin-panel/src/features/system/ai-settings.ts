@@ -1,8 +1,6 @@
-import type { SettingField } from './settings-form'
+import type { SettingsGroup } from './settings-form'
 
-type Group = { title: string; description: string; saveLabel: string; fields: SettingField[] }
-
-export const AI_SETTINGS: Group[] = [
+export const AI_SETTINGS: SettingsGroup[] = [
   {
     title: 'Request limits',
     description: 'What one person and one question may use. Monthly and daily budgets are under Usage & Billing.',

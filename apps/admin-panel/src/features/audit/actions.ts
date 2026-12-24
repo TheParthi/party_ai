@@ -1,4 +1,5 @@
 import { humanize } from '@/lib/format'
+import type { AuditEntry } from './api'
 
 /** How each recorded action reads. Add new actions here; unknown ones fall back to their own name. */
 export const ACTION_LABELS: Record<string, string> = {
@@ -6,8 +7,11 @@ export const ACTION_LABELS: Record<string, string> = {
   'auth.logout': 'Signed out',
   'auth.refresh_token_reuse': 'Session ended: old sign-in token used again',
   'auth.password_changed': 'Changed password',
+  'auth.password_link': 'Sent a link to a new password',
+  'auth.password_reset': 'Used the link to a new password',
   'user.created': 'Added user',
   'user.registered': 'Made an account',
+  'user.deleted': 'Deleted their account',
   'user.activated': 'Activated user',
   'user.deactivated': 'Deactivated user',
   'user.role_changed': 'Changed role',
@@ -43,6 +47,10 @@ export function actionLabel(action: string, outcome: 'SUCCESS' | 'FAILURE' = 'SU
   if (action === 'auth.login' && outcome === 'FAILURE') return 'Failed to sign in'
   return ACTION_LABELS[action] ?? humanize(action)
 }
+
+/** Who did it. Nothing tells any more who somebody was that has deleted their account. */
+export const actorOf = ({ actor_id, actor_email }: AuditEntry) =>
+  actor_email ?? (actor_id ? 'Deleted account' : 'System')
 
 export type Detail = { label: string; value: string }
 

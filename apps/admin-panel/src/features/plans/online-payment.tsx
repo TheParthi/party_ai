@@ -4,8 +4,9 @@ import type { Schema } from '@quickassist/shared-types'
 import { Button } from '@/components/ui/button'
 import { LoadingNote, Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
-import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
+import type { StatusTone } from '@/components/ui/status-badge'
 import { Switch } from '@/components/ui/switch'
+import { StatusNote } from '@/components/status-note'
 import { useSaveSettings } from '@/features/settings/api'
 import { usePaymentStatus } from './api'
 
@@ -82,12 +83,9 @@ export function OnlinePayment({ on }: { on: boolean | undefined }) {
 
   return (
     <div className="max-w-2xl space-y-5">
-      <div role="status" className="space-y-1">
-        <StatusBadge tone={tone} className="font-medium">
-          {title}
-        </StatusBadge>
-        <p className="max-w-prose text-sm wrap-anywhere text-muted">{text}</p>
-      </div>
+      <StatusNote tone={tone} title={title}>
+        {text}
+      </StatusNote>
       {data.problem && (
         <Button onClick={() => void refetch()} pending={isFetching}>
           {!isFetching && <RotateCw aria-hidden />}

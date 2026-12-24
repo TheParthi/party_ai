@@ -24,6 +24,10 @@ export function formatMoney(value: Amount, currency = 'INR') {
 export const formatPercent = (part: Amount, whole: Amount) =>
   Number(whole) > 0 ? `${Math.round((Number(part) / Number(whole)) * 100)}%` : '0%'
 
+/** "a, b and c" */
+export const listOf = (words: string[]) =>
+  words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`
+
 /** "1 user", "3 users" */
 export const countOf = (count: number, one: string, many = `${one}s`) =>
   `${formatNumber(count)} ${count === 1 ? one : many}`

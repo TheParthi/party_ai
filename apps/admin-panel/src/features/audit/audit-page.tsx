@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/states'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDate, formatDateTime, formatTime, humanize } from '@/lib/format'
 import { useListParams } from '@/lib/use-list-params'
-import { ACTION_LABELS, actionLabel, describeDetails } from './actions'
+import { ACTION_LABELS, actionLabel, actorOf, describeDetails } from './actions'
 import { useAuditLogs, type AuditEntry } from './api'
 
 const PAGE_SIZE = 25
@@ -27,7 +27,7 @@ const COLUMNS: Column<AuditEntry>[] = [
     cell: (entry) => (
       <>
         <span className="font-medium">{actionLabel(entry.action, entry.outcome)}</span>
-        <span className="block text-xs wrap-anywhere text-muted sm:hidden">{entry.actor_email ?? 'System'}</span>
+        <span className="block text-xs wrap-anywhere text-muted sm:hidden">{actorOf(entry)}</span>
       </>
     ),
   },
@@ -35,7 +35,7 @@ const COLUMNS: Column<AuditEntry>[] = [
     id: 'actor',
     header: 'By',
     hideBelow: 'sm',
-    cell: (entry) => <span className="wrap-anywhere">{entry.actor_email ?? 'System'}</span>,
+    cell: (entry) => <span className="wrap-anywhere">{actorOf(entry)}</span>,
   },
   {
     id: 'outcome',
@@ -151,7 +151,8 @@ function EntryDetail({ entry }: { entry: AuditEntry }) {
     { label: 'Result', value: <OutcomeBadge outcome={entry.outcome} /> },
     ...describeDetails(entry.details),
   ]
-  if (entry.resource_type && entry.resource_id) {
+  // An account that is gone has no page any more.
+  if (entry.resource_type && entry.resource_id && entry.action !== 'user.deleted') {
     const target =
       entry.resource_type === 'user' ? (
         <Link to={`/users/${entry.resource_id}`} className="underline underline-offset-2">

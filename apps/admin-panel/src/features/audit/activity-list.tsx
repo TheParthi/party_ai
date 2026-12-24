@@ -1,7 +1,7 @@
 import { StatusBadge } from '@/components/ui/status-badge'
 import { EmptyState } from '@/components/ui/states'
 import { formatAgo, formatDateTime } from '@/lib/format'
-import { actionLabel } from './actions'
+import { actionLabel, actorOf } from './actions'
 import type { AuditEntry } from './api'
 
 export function ActivityList({ entries }: { entries: AuditEntry[] }) {
@@ -24,7 +24,7 @@ export function ActivityList({ entries }: { entries: AuditEntry[] }) {
             ) : (
               actionLabel(entry.action)
             )}
-            <span className="block truncate text-xs text-muted">{entry.actor_email ?? 'System'}</span>
+            <span className="block truncate text-xs text-muted">{actorOf(entry)}</span>
           </span>
           <time dateTime={entry.created_at} title={formatDateTime(entry.created_at)} className="shrink-0 text-xs text-muted">
             {formatAgo(entry.created_at)}

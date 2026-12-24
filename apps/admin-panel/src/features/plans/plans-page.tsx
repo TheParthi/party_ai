@@ -7,17 +7,16 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PageHeader, Section } from '@/components/ui/page'
-import { LoadingNote, Skeleton } from '@/components/ui/skeleton'
-import { ErrorState, Notice } from '@/components/ui/states'
+import { Notice } from '@/components/ui/states'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { useSettings, type RuntimeSettings } from '@/features/settings/api'
-import { SettingsForm } from '@/features/system/settings-form'
+import { SettingsSections } from '@/features/system/settings-sections'
 import { countOf, formatMoney, formatNumber } from '@/lib/format'
 import { useDeletePlan, usePlans, type Plan, type Product } from './api'
 import { FreeSwitch } from './free-switch'
 import { OnlinePayment } from './online-payment'
+import { PAYING_DIRECTLY } from './paying-directly'
 import { PlanDialog } from './plan-dialog'
-import { SELLING_SETTINGS } from './selling-settings'
 
 export function Component() {
   const plans = usePlans()
@@ -38,32 +37,7 @@ export function Component() {
       >
         <OnlinePayment on={settings.data?.online_payment_enabled} />
       </Section>
-      {SELLING_SETTINGS.map((group) => (
-        <Section key={group.title} split title={group.title} description={group.description}>
-          {settings.data ? (
-            <SettingsForm
-              settings={settings.data}
-              fields={group.fields}
-              saveLabel={group.saveLabel}
-              saved="Saved. The website shows it now."
-            />
-          ) : settings.error ? (
-            <ErrorState
-              title="The settings could not be loaded"
-              error={settings.error}
-              onRetry={() => void settings.refetch()}
-              retrying={settings.isFetching}
-              className="pt-0"
-            />
-          ) : (
-            <div className="max-w-md space-y-5">
-              <LoadingNote>{`Loading ${group.title.toLowerCase()}`}</LoadingNote>
-              <Skeleton className="h-10" />
-              <Skeleton className="h-10" />
-            </div>
-          )}
-        </Section>
-      ))}
+      <SettingsSections groups={[PAYING_DIRECTLY]} saved="Saved. The website shows it now." />
     </>
   )
 }
