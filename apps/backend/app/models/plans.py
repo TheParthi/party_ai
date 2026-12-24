@@ -83,6 +83,12 @@ class PlanOrder(UuidMixin, TimestampMixin, Base):
     """What the administrator wrote about the payment."""
     settled_at: Mapped[datetime | None]
     settled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    payment_started_at: Mapped[datetime | None]
+    """When the payment window was last opened for it."""
+    razorpay_order_id: Mapped[str | None] = mapped_column(String(40), unique=True)
+    """Stays the same for every try, because Razorpay lets an order be paid only once."""
+    razorpay_payment_id: Mapped[str | None] = mapped_column(String(40), unique=True)
+    """Set when the money has arrived there."""
 
 
 class Subscription(UuidMixin, TimestampMixin, Base):

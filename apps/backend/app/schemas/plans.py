@@ -112,6 +112,10 @@ class OrderOut(ApiModel):
     period_days: int
     reference: str
     settled_at: datetime | None
+    payment_started_at: datetime | None
+    """When the payment window was last opened for it."""
+    razorpay_payment_id: str | None
+    """Set when it was paid on the website."""
 
 
 class AdminOrder(OrderOut):
@@ -122,6 +126,46 @@ class AdminOrder(OrderOut):
 
 class OrderInput(ApiInput):
     plan_id: uuid.UUID
+
+
+class OnlinePayment(StrEnum):
+    """How people pay on the website."""
+
+    OFF = "OFF"
+    """Not at all: they pay an administrator, who confirms the order."""
+    TEST = "TEST"
+    """With the test keys of Razorpay. No real money moves."""
+    LIVE = "LIVE"
+
+
+class PaymentOut(ApiModel):
+    """What the payment window of Razorpay is opened with. Nothing in it is secret."""
+
+    order_id: str
+    """The order at Razorpay."""
+    amount: int
+    """In paise."""
+    currency: str
+    key_id: str
+
+
+class PaymentProof(ApiInput):
+    """What the payment window reports, word for word."""
+
+    razorpay_order_id: Annotated[str, StringConstraints(max_length=200)] = ""
+    razorpay_payment_id: Annotated[str, StringConstraints(max_length=200)] = ""
+    razorpay_signature: Annotated[str, StringConstraints(max_length=200)] = ""
+
+
+class PaymentProblem(StrEnum):
+    KEYS_REFUSED = "KEYS_REFUSED"
+    NOT_REACHED = "NOT_REACHED"
+
+
+class PaymentStatus(ApiModel):
+    mode: OnlinePayment
+    """What the keys are for, also while an administrator has switched it off."""
+    problem: PaymentProblem | None
 
 
 class SettleInput(ApiInput):
@@ -233,6 +277,7 @@ class PublicSite(ApiModel):
     """Everything the website shows to people who have not signed in."""
 
     signup_enabled: bool
+    online_payment: OnlinePayment
     support_email: str
     website_url: str
     """Where people make an account. The programs lead there."""

@@ -26,6 +26,7 @@ from app.services import access
 from app.services.audit import Actor, AuditAction, record
 
 CUSTOMER_DAYS = 30
+_OFFER = ("price", "period_days", "text_limit", "image_limit", "audio_minutes")
 _ORDER = (Plan.product, Plan.is_free.desc(), Plan.position, Plan.price, Plan.id)
 
 
@@ -134,25 +135,22 @@ async def place_order(session: AsyncSession, actor: Actor, user: User, plan_id: 
         raise ConflictError("This plan cannot be ordered.", code="not_for_sale")
     await session.get(User, user.id, with_for_update=True)  # two clicks make one order
     waiting = await session.scalar(
-        select(PlanOrder).where(
+        select(PlanOrder)
+        .where(
             PlanOrder.user_id == user.id,
             PlanOrder.plan_id == plan_id,
             PlanOrder.status == OrderStatus.PENDING,
         )
+        .with_for_update()
     )
-    if waiting:
+    offer = {name: getattr(plan, name) for name in _OFFER}
+    if waiting and offer == {name: getattr(waiting, name) for name in _OFFER}:
         return waiting
-    order = PlanOrder(
-        user_id=user.id,
-        plan_id=plan.id,
-        product=plan.product,
-        plan_name=plan.name,
-        price=plan.price,
-        period_days=plan.period_days,
-        text_limit=plan.text_limit,
-        image_limit=plan.image_limit,
-        audio_minutes=plan.audio_minutes,
-    )
+    if waiting:
+        # The plan was changed since. Whoever orders it now has seen the new offer, so that one counts.
+        await _settle(session, actor, waiting, OrderStatus.CANCELLED)
+        await session.flush()
+    order = PlanOrder(user_id=user.id, plan_id=plan.id, product=plan.product, plan_name=plan.name, **offer)
     session.add(order)
     await session.flush()
     details = {"plan": plan.name, "product": plan.product.value, "price": _plain(plan.price)}
@@ -169,11 +167,24 @@ async def own_orders(session: AsyncSession, user_id: uuid.UUID) -> list[OrderOut
     return [OrderOut.model_validate(order) for order in (await session.scalars(query)).all()]
 
 
-async def cancel_order(session: AsyncSession, actor: Actor, user: User, order_id: uuid.UUID) -> None:
-    order = await session.get(PlanOrder, order_id, with_for_update=True)
+async def own_order(
+    session: AsyncSession, user: User, order_id: uuid.UUID, *, lock: bool = False
+) -> PlanOrder:
+    order = await session.get(PlanOrder, order_id, with_for_update=lock or None)
     if order is None or order.user_id != user.id:
         raise NotFoundError("This order does not exist.")
-    await _settle(session, actor, order, OrderStatus.CANCELLED, "")
+    return order
+
+
+def must_wait(order: PlanOrder) -> None:
+    if order.status is not OrderStatus.PENDING:
+        raise ConflictError("This order is settled already.", code="order_settled")
+
+
+async def cancel_order(session: AsyncSession, actor: Actor, user: User, order_id: uuid.UUID) -> None:
+    order = await own_order(session, user, order_id, lock=True)
+    must_wait(order)
+    await _settle(session, actor, order, OrderStatus.CANCELLED)
     await session.commit()
 
 
@@ -202,25 +213,16 @@ async def list_orders(
 
 
 async def _settle(
-    session: AsyncSession, actor: Actor, order: PlanOrder, status: OrderStatus, reference: str
+    session: AsyncSession, actor: Actor, order: PlanOrder, status: OrderStatus, reference: str = ""
 ) -> None:
-    if order.status is not OrderStatus.PENDING:
-        raise ConflictError("This order is settled already.", code="order_settled")
+    """Paid starts the plan at once, with the limits that were offered when it was ordered."""
     order.status, order.reference, order.settled_at = status, reference, datetime.now(UTC)
     order.settled_by = actor.user.id if actor.user else None
     details = {"plan": order.plan_name, "status": status.value, "price": _plain(order.price)}
+    if order.razorpay_payment_id:
+        details["payment"] = order.razorpay_payment_id
     record(session, actor, AuditAction.ORDER_SETTLED, resource=("order", order.id), details=details)
-
-
-async def settle_order(
-    session: AsyncSession, actor: Actor, order_id: uuid.UUID, paid: bool, reference: str
-) -> None:
-    """Paid starts the plan at once, with the limits that were offered when it was ordered."""
-    order = await session.get(PlanOrder, order_id, with_for_update=True)
-    if order is None:
-        raise NotFoundError("This order does not exist.")
-    await _settle(session, actor, order, OrderStatus.PAID if paid else OrderStatus.DECLINED, reference)
-    if paid:
+    if status is OrderStatus.PAID:
         await _subscribe(
             session,
             order.user_id,
@@ -233,7 +235,33 @@ async def settle_order(
             image_limit=order.image_limit,
             audio_minutes=order.audio_minutes,
         )
+
+
+async def settle_order(
+    session: AsyncSession, actor: Actor, order_id: uuid.UUID, paid: bool, reference: str
+) -> None:
+    order = await session.get(PlanOrder, order_id, with_for_update=True)
+    if order is None:
+        raise NotFoundError("This order does not exist.")
+    must_wait(order)
+    await _settle(session, actor, order, OrderStatus.PAID if paid else OrderStatus.DECLINED, reference)
     await session.commit()
+
+
+async def payment_received(session: AsyncSession, order_id: uuid.UUID, payment_id: str) -> PlanOrder:
+    """The money is there, so the plan starts: also when the order was taken back while the payment ran.
+
+    An order that an administrator has confirmed already keeps only the number, to give the money back.
+    """
+    order = await session.get(PlanOrder, order_id, with_for_update=True)
+    if order is None:
+        raise NotFoundError("This order does not exist.")
+    if order.razorpay_payment_id is None:
+        order.razorpay_payment_id = payment_id
+        if order.status is not OrderStatus.PAID:
+            await _settle(session, Actor(), order, OrderStatus.PAID)
+        await session.commit()
+    return order
 
 
 async def _subscribe(

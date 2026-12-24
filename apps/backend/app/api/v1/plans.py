@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse
 
-from app.api.deps import AdminPrincipal, CurrentPrincipal, DbDep, SessionsDep, SettingsDep
+from app.api.deps import AdminPrincipal, CurrentPrincipal, DbDep, PaymentsDep, SessionsDep, SettingsDep
 from app.core import rate_limit
 from app.core.errors import NotFoundError
 from app.models.enums import OrderStatus, Product
@@ -21,6 +21,9 @@ from app.schemas.plans import (
     GrantInput,
     OrderInput,
     OrderOut,
+    PaymentOut,
+    PaymentProof,
+    PaymentStatus,
     PlanCreate,
     PlanDetail,
     PlanFields,
@@ -38,11 +41,13 @@ from app.services.settings import RuntimeSettings
 router = APIRouter(tags=["plans"])
 
 ORDERS = rate_limit.Limit("orders", 20, 3_600)
+PAYMENTS = rate_limit.Limit("payments", 30, 3_600)
+CHECKS = rate_limit.Limit("payment_checks", 120, 3_600)
 DOWNLOADS = rate_limit.Limit("downloads", 30, 3_600)
 
 
 @router.get("/public/site")
-async def public_site(db: DbDep, settings: SettingsDep) -> PublicSite:
+async def public_site(db: DbDep, settings: SettingsDep, payments: PaymentsDep) -> PublicSite:
     """Prices, free limits and what can be downloaded. Anybody may read this."""
     runtime = await RuntimeSettings.load(db)
     offered = [PlanOut.model_validate(plan) for plan in await plans.public_plans(db)]
@@ -53,6 +58,7 @@ async def public_site(db: DbDep, settings: SettingsDep) -> PublicSite:
     }
     return PublicSite(
         signup_enabled=runtime.signup_enabled,
+        online_payment=payments.offered(runtime),
         support_email=runtime.support_email,
         website_url=settings.website_url,
         products=[
@@ -94,7 +100,7 @@ async def my_allowance(principal: CurrentPrincipal, db: DbDep) -> ProductAccess:
 async def order_plan(
     body: OrderInput, principal: CurrentPrincipal, db: DbDep, sessions: SessionsDep
 ) -> OrderOut:
-    """Ask to buy a plan. It starts when an administrator has seen the payment."""
+    """Ask to buy a plan. It starts when it is paid here, or when an administrator has seen the payment."""
     message = "You have placed many orders. Wait an hour and try again."
     await rate_limit.hit(sessions, ORDERS, str(principal.user.id), message)
     return OrderOut.model_validate(await plans.place_order(db, principal.actor, principal.user, body.plan_id))
@@ -103,6 +109,37 @@ async def order_plan(
 @router.delete("/account/orders/{order_id}", status_code=204)
 async def cancel_my_order(order_id: uuid.UUID, principal: CurrentPrincipal, db: DbDep) -> None:
     await plans.cancel_order(db, principal.actor, principal.user, order_id)
+
+
+@router.post("/account/orders/{order_id}/payment")
+async def start_payment(
+    order_id: uuid.UUID, principal: CurrentPrincipal, db: DbDep, payments: PaymentsDep, sessions: SessionsDep
+) -> PaymentOut:
+    """Make the order at Razorpay that its payment window is opened with. The price comes from our order."""
+    message = "You have tried to pay many times. Wait an hour and try again."
+    await rate_limit.hit(sessions, PAYMENTS, str(principal.user.id), message)
+    await db.commit()  # give the connection back before waiting for Razorpay
+    return await payments.start(principal.user, order_id)
+
+
+@router.post("/account/orders/{order_id}/payment/verify")
+async def verify_payment(
+    order_id: uuid.UUID, body: PaymentProof, principal: CurrentPrincipal, db: DbDep, payments: PaymentsDep
+) -> OrderOut:
+    """The payment window reported success. The plan starts if Razorpay signed that and has the money."""
+    await db.commit()
+    return OrderOut.model_validate(await payments.confirm(principal.user, order_id, body))
+
+
+@router.post("/account/orders/{order_id}/payment/check")
+async def check_payment(
+    order_id: uuid.UUID, principal: CurrentPrincipal, db: DbDep, payments: PaymentsDep, sessions: SessionsDep
+) -> OrderOut:
+    """Ask Razorpay about a payment that was started, for somebody who paid and lost the connection."""
+    message = "This was asked many times. Wait an hour and try again."
+    await rate_limit.hit(sessions, CHECKS, str(principal.user.id), message)
+    await db.commit()
+    return OrderOut.model_validate(await payments.check(principal.user, order_id))
 
 
 @router.get(
@@ -173,6 +210,13 @@ async def confirm_order(order_id: uuid.UUID, body: SettleInput, principal: Admin
 @router.post("/orders/{order_id}/decline", status_code=204)
 async def decline_order(order_id: uuid.UUID, body: SettleInput, principal: AdminPrincipal, db: DbDep) -> None:
     await plans.settle_order(db, principal.actor, order_id, False, body.reference)
+
+
+@router.get("/payments/status")
+async def payment_status(_: AdminPrincipal, db: DbDep, payments: PaymentsDep) -> PaymentStatus:
+    """Whether people can pay on the website, and whether Razorpay takes the keys."""
+    await db.commit()
+    return await payments.status()
 
 
 @router.get("/customers")

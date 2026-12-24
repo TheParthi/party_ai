@@ -76,10 +76,12 @@ class RuntimeSettings(BaseModel):
     extension_free_for_all: bool = False
     """Everybody uses the extension without limits. Counting goes on."""
     desktop_free_for_all: bool = False
+    online_payment_enabled: bool = True
+    """Whether people pay on the website, once the keys of Razorpay are there. Off: they pay you directly."""
     support_email: str = Field(default="", max_length=254, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
     """Shown on the website to people who want to pay or need help."""
     payment_note: str = Field(default="", max_length=600)
-    """Shown after an order: how to pay."""
+    """Shown after an order while nobody can pay on the website: how to pay."""
     extension_store_url: str = Field(default="", max_length=300)
     """Where the extension is in the Chrome Web Store. Empty offers the package instead."""
 

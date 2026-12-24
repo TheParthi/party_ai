@@ -26,6 +26,9 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "CORS_ORIGINS",
         "ENVIRONMENT",
         "WEBSITE_URL",
+        "RAZORPAY_KEY_ID",
+        "RAZORPAY_KEY_SECRET",
+        "RAZORPAY_API_URL",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -54,11 +57,20 @@ def test_valid_production_configuration() -> None:
         ({"credential_encryption_keys": "k1:not-base64!"}, "not valid base64"),
         ({"credential_encryption_keys": "k1:" + base64.b64encode(b"short").decode()}, "32 bytes"),
         ({"credential_encryption_keys": f"{KEY},{KEY}"}, "duplicate"),
+        ({"razorpay_key_id": "rzp_live_1"}, "set both or none"),
+        ({"razorpay_key_secret": "s"}, "set both or none"),
+        ({"razorpay_key_id": "s3cret", "razorpay_key_secret": "rzp_live_1"}, "must begin with rzp_test_"),
+        ({"razorpay_key_id": "rzp_test_1", "razorpay_key_secret": "s"}, "must be a live key"),
+        ({"razorpay_api_url": "http://127.0.0.1"}, "RAZORPAY_API_URL must use https"),
     ],
 )
 def test_unsafe_production_configuration_is_rejected(overrides: dict[str, object], expected: str) -> None:
     with pytest.raises(ValidationError, match=expected.replace("+", r"\+")):
         build(**overrides)
+
+
+def test_the_live_keys_of_razorpay_are_fine_in_production() -> None:
+    assert build(razorpay_key_id="rzp_live_1", razorpay_key_secret="s").razorpay_key_id == "rzp_live_1"
 
 
 def test_missing_mandatory_values_are_rejected() -> None:
@@ -72,3 +84,8 @@ def test_errors_and_repr_do_not_reveal_secrets() -> None:
         build(jwt_secret="tiny-secret-value")
     assert "tiny-secret-value" not in str(caught.value)
     assert "s" * 40 not in repr(build())
+    paying = build(razorpay_key_id="rzp_live_1", razorpay_key_secret="hidden-value")
+    assert "hidden-value" not in repr(paying)
+    with pytest.raises(ValidationError) as caught:  # the two lines were mixed up
+        build(razorpay_key_id="hidden-value", razorpay_key_secret="rzp_live_1")
+    assert "hidden-value" not in str(caught.value)

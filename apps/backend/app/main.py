@@ -27,6 +27,7 @@ from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddlewar
 from app.core.security import read_access_token
 from app.db.session import SessionFactory, create_engine, create_session_factory, database_is_available
 from app.services import conversations, images
+from app.services.payments import Payments
 from app.services.providers import ProviderService
 from app.services.settings import RuntimeSettings
 from app.speech.engine import SpeechEngine
@@ -92,8 +93,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
         )
         cleaning = asyncio.create_task(remove_expired(app.state.sessions))
+        watching = asyncio.create_task(app.state.payments.watch())
         yield
         cleaning.cancel()
+        watching.cancel()
         app.state.speech.stop()
         await app.state.orchestrator.stop_background_work()
         await wait_for_unfinished_work()
@@ -126,6 +129,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.orchestrator = Orchestrator(app.state.sessions, app.state.providers)
+
+    app.state.payments = Payments(settings, app.state.sessions)
 
     app.state.speech = SpeechService(SpeechEngine(settings), settings.speech_max_sessions)
 

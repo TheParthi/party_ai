@@ -18,6 +18,7 @@ from app.models.enums import Product, RoleName
 from app.services import auth
 from app.services.access import product_of
 from app.services.audit import Actor
+from app.services.payments import Payments
 from app.services.providers import ProviderService
 
 _bearer = HTTPBearer(auto_error=False, description="Access token from POST /auth/login")
@@ -43,6 +44,12 @@ def get_orchestrator(request: Request) -> Orchestrator:
     return orchestrator
 
 
+def get_payments(request: Request) -> Payments:
+    payments: Payments = request.app.state.payments
+    return payments
+
+
+PaymentsDep = Annotated[Payments, Depends(get_payments)]
 ProvidersDep = Annotated[ProviderService, Depends(get_provider_service)]
 OrchestratorDep = Annotated[Orchestrator, Depends(get_orchestrator)]
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]

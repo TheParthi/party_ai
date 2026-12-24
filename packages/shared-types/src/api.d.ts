@@ -338,7 +338,7 @@ export interface paths {
         put?: never;
         /**
          * Order Plan
-         * @description Ask to buy a plan. It starts when an administrator has seen the payment.
+         * @description Ask to buy a plan. It starts when it is paid here, or when an administrator has seen the payment.
          */
         post: operations["order_plan_api_v1_account_orders_post"];
         delete?: never;
@@ -359,6 +359,66 @@ export interface paths {
         post?: never;
         /** Cancel My Order */
         delete: operations["cancel_my_order_api_v1_account_orders__order_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders/{order_id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Payment
+         * @description Make the order at Razorpay that its payment window is opened with. The price comes from our order.
+         */
+        post: operations["start_payment_api_v1_account_orders__order_id__payment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders/{order_id}/payment/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Payment
+         * @description The payment window reported success. The plan starts if Razorpay signed that and has the money.
+         */
+        post: operations["verify_payment_api_v1_account_orders__order_id__payment_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders/{order_id}/payment/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Payment
+         * @description Ask Razorpay about a payment that was started, for somebody who paid and lost the connection.
+         */
+        post: operations["check_payment_api_v1_account_orders__order_id__payment_check_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -474,6 +534,26 @@ export interface paths {
         put?: never;
         /** Decline Order */
         post: operations["decline_order_api_v1_orders__order_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payment Status
+         * @description Whether people can pay on the website, and whether Razorpay takes the keys.
+         */
+        get: operations["payment_status_api_v1_payments_status_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1555,6 +1635,10 @@ export interface components {
             reference: string;
             /** Settled At */
             settled_at: string | null;
+            /** Payment Started At */
+            payment_started_at: string | null;
+            /** Razorpay Payment Id */
+            razorpay_payment_id: string | null;
             /**
              * User Id
              * Format: uuid
@@ -2792,6 +2876,12 @@ export interface components {
             requests_without_cost: number;
             currency: components["schemas"]["Currency"];
         };
+        /**
+         * OnlinePayment
+         * @description How people pay on the website.
+         * @enum {string}
+         */
+        OnlinePayment: "OFF" | "TEST" | "LIVE";
         /** OrderInput */
         OrderInput: {
             /**
@@ -2824,6 +2914,10 @@ export interface components {
             reference: string;
             /** Settled At */
             settled_at: string | null;
+            /** Payment Started At */
+            payment_started_at: string | null;
+            /** Razorpay Payment Id */
+            razorpay_payment_id: string | null;
         };
         /**
          * OrderStatus
@@ -2965,6 +3059,51 @@ export interface components {
         PasswordSetInput: {
             /** Password */
             password: string;
+        };
+        /**
+         * PaymentOut
+         * @description What the payment window of Razorpay is opened with. Nothing in it is secret.
+         */
+        PaymentOut: {
+            /** Order Id */
+            order_id: string;
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /** Key Id */
+            key_id: string;
+        };
+        /**
+         * PaymentProblem
+         * @enum {string}
+         */
+        PaymentProblem: "KEYS_REFUSED" | "NOT_REACHED";
+        /**
+         * PaymentProof
+         * @description What the payment window reports, word for word.
+         */
+        PaymentProof: {
+            /**
+             * Razorpay Order Id
+             * @default
+             */
+            razorpay_order_id: string;
+            /**
+             * Razorpay Payment Id
+             * @default
+             */
+            razorpay_payment_id: string;
+            /**
+             * Razorpay Signature
+             * @default
+             */
+            razorpay_signature: string;
+        };
+        /** PaymentStatus */
+        PaymentStatus: {
+            mode: components["schemas"]["OnlinePayment"];
+            problem: components["schemas"]["PaymentProblem"] | null;
         };
         /**
          * PlanCreate
@@ -3376,6 +3515,7 @@ export interface components {
         PublicSite: {
             /** Signup Enabled */
             signup_enabled: boolean;
+            online_payment: components["schemas"]["OnlinePayment"];
             /** Support Email */
             support_email: string;
             /** Website Url */
@@ -3650,6 +3790,11 @@ export interface components {
              * @default false
              */
             desktop_free_for_all: boolean;
+            /**
+             * Online Payment Enabled
+             * @default true
+             */
+            online_payment_enabled: boolean;
             /**
              * Support Email
              * @default
@@ -5250,6 +5395,130 @@ export interface operations {
             };
         };
     };
+    start_payment_api_v1_account_orders__order_id__payment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_payment_api_v1_account_orders__order_id__payment_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentProof"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_payment_api_v1_account_orders__order_id__payment_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     download_api_v1_downloads__platform__get: {
         parameters: {
             query?: never;
@@ -5557,6 +5826,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    payment_status_api_v1_payments_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentStatus"];
+                };
             };
             /** @description Client Error */
             "4XX": {

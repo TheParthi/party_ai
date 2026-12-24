@@ -2,6 +2,7 @@
 
 import base64
 import binascii
+import re
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
@@ -79,6 +80,12 @@ class Settings(BaseSettings):
     downloads_dir: Path = REPOSITORY_ROOT / "release"
     """Folders named by version, as `npm run release` makes them."""
 
+    razorpay_key_id: str = ""
+    """Public: the browser opens the payment window with it. Without the two keys, people pay you directly."""
+    razorpay_key_secret: SecretStr = SecretStr("")
+    razorpay_api_url: str = "https://api.razorpay.com"
+    """Only the tests change it."""
+
     speech_model_dir: Path = REPOSITORY_ROOT / ".models" / "speech"
     speech_model: str = ""
     """Which installed model to use. Empty takes the first one found. Without any, speech is not offered."""
@@ -127,6 +134,14 @@ class Settings(BaseSettings):
         parse_encryption_keys(value.get_secret_value())
         return value
 
+    @field_validator("razorpay_key_id")
+    @classmethod
+    def check_razorpay_key(cls, value: str) -> str:
+        # Every visitor can read this one, so a secret that was entered in the wrong line must not pass.
+        if value and not re.fullmatch(r"rzp_(test|live)_\w+", value):
+            raise ValueError("RAZORPAY_KEY_ID must begin with rzp_test_ or rzp_live_")
+        return value
+
     @field_validator("log_level")
     @classmethod
     def check_log_level(cls, value: str) -> str:
@@ -134,6 +149,12 @@ class Settings(BaseSettings):
         if level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
             raise ValueError("LOG_LEVEL must be DEBUG, INFO, WARNING, ERROR or CRITICAL")
         return level
+
+    @model_validator(mode="after")
+    def check_razorpay_keys(self) -> Self:
+        if bool(self.razorpay_key_id) != bool(self.razorpay_key_secret.get_secret_value()):
+            raise ValueError("RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET belong together: set both or none")
+        return self
 
     @model_validator(mode="after")
     def check_production(self) -> Self:
@@ -152,6 +173,11 @@ class Settings(BaseSettings):
             problems.append("CORS_ORIGINS must use https")
         if self.provider_allow_private_urls:
             problems.append("PROVIDER_ALLOW_PRIVATE_URLS must be false")
+        if self.razorpay_key_id.startswith("rzp_test_"):
+            # Anybody can pay with the published test cards, and would get a plan for nothing.
+            problems.append("RAZORPAY_KEY_ID must be a live key")
+        if not self.razorpay_api_url.startswith("https://"):
+            problems.append("RAZORPAY_API_URL must use https")
         if problems:
             raise ValueError("Unsafe production configuration: " + "; ".join(problems))
         return self
