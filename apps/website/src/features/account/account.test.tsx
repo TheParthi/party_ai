@@ -69,7 +69,7 @@ test.each([
   expect(within(extension).queryByRole('link', { name: 'Choose a plan' })).not.toBeInTheDocument()
 })
 
-test('an order that waits says how to pay and can be cancelled', async () => {
+test('an order that waits says how to pay and can be taken back', async () => {
   const { server, actor } = open({ orders: [order()] })
   expect(await headline()).toHaveTextContent('Your Pro order waits for the payment')
   const waiting = screen.getByRole('article', { name: 'Pro for the browser extension' })
@@ -78,10 +78,10 @@ test('an order that waits says how to pay and can be cancelled', async () => {
     server.on('GET /account', account({ orders: [order({ status: 'CANCELLED' })] }))
     return undefined
   })
-  await actor.click(within(waiting).getByRole('button', { name: 'Cancel this order' }))
+  await actor.click(within(waiting).getByRole('button', { name: 'Take back this order' }))
   const dialog = await screen.findByRole('alertdialog')
-  await actor.click(within(dialog).getByRole('button', { name: 'Cancel the order' }))
-  expect(await screen.findByText('Cancelled by you')).toBeVisible()
+  await actor.click(within(dialog).getByRole('button', { name: 'Take back the order' }))
+  expect(await screen.findByText('Taken back by you')).toBeVisible()
   expect(server.calls('DELETE /account/orders/order-1')).toHaveLength(1)
 })
 
@@ -91,8 +91,8 @@ test('an order that was paid in the meantime is shown as paid, not as an error',
     server.on('GET /account', account({ orders: [order({ status: 'PAID' })] }))
     return fail(409, 'order_settled', 'This order is settled.')
   })
-  await actor.click(await screen.findByRole('button', { name: 'Cancel this order' }))
-  await actor.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel the order' }))
+  await actor.click(await screen.findByRole('button', { name: 'Take back this order' }))
+  await actor.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take back the order' }))
   expect(await screen.findByText('Paid')).toBeVisible()
   await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
 })

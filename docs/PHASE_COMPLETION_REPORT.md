@@ -33,7 +33,7 @@ model on a local server, through the OpenAI-compatible provider. The same is tru
 | Backend unit tests | 297 passed |
 | Backend integration tests, on PostgreSQL | 341 passed |
 | Admin panel tests | 81 passed |
-| Website tests | 91 passed |
+| Website tests | 92 passed |
 | A customer's way through the built website (`npm run test:journey`) | 12 passed |
 | Extension unit and component tests | 198 passed |
 | Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.16.0 all eight files in Chromium, without the three display scales |

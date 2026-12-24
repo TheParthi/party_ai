@@ -53,7 +53,7 @@ Alt key. The left edge and the order of things stay.
   have that. Now the headline is the demo.
 - First draft had near-black green with a bright lime. Now the ground is clearly green, and the lime became a leaf green
   that is only an action colour.
-- First draft listed features in tiles. The nine keys are now shown where they are on a keyboard, and can be pressed.
+- First draft listed features in tiles. The ten keys are now shown where they are on a keyboard, and can be pressed.
 
 ## References
 

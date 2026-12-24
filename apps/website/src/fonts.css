@@ -1,0 +1,46 @@
+/*
+ * The fonts are served from this site. Until they are there, Arial and Georgia stand in, stretched to the same widths
+ * and heights, so that no line breaks anew and nothing moves when they arrive.
+ */
+@import '@fontsource-variable/anek-latin/wdth.css';
+@import '@fontsource-variable/literata/wght.css';
+
+@font-face {
+  font-family: 'Anek Stand-in';
+  src: local('Arial');
+  font-stretch: 100% 125%;
+  font-weight: 400 500;
+  size-adjust: 92.3%;
+  ascent-override: 97.5%;
+  descent-override: 21.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Anek Stand-in';
+  src: local('Arial Bold'), local('Arial');
+  font-stretch: 100% 125%;
+  font-weight: 600 700;
+  size-adjust: 89.5%;
+  ascent-override: 100.6%;
+  descent-override: 22.3%;
+  line-gap-override: 0%;
+}
+/* The narrow headlines. */
+@font-face {
+  font-family: 'Anek Stand-in';
+  src: local('Arial Bold'), local('Arial');
+  font-stretch: 75% 85%;
+  font-weight: 600 700;
+  size-adjust: 66.8%;
+  ascent-override: 134.7%;
+  descent-override: 29.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Literata Stand-in';
+  src: local('Georgia');
+  size-adjust: 106.8%;
+  ascent-override: 110.5%;
+  descent-override: 29%;
+  line-gap-override: 0%;
+}

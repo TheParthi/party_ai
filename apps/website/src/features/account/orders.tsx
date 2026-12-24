@@ -15,7 +15,7 @@ const STATES: Record<Order['status'], { tone: StatusTone; words: string }> = {
   PENDING: { tone: 'pending', words: 'Waiting for the payment' },
   PAID: { tone: 'success', words: 'Paid' },
   DECLINED: { tone: 'danger', words: 'Declined' },
-  CANCELLED: { tone: 'neutral', words: 'Cancelled by you' },
+  CANCELLED: { tone: 'neutral', words: 'Taken back by you' },
 }
 
 export function Orders({ orders }: { orders: Order[] }) {
@@ -60,15 +60,16 @@ function Pending({ order }: { order: Order }) {
           A person checks the payment and then switches the plan on. The {order.period_days} days start at that moment.
         </p>
         <Button onClick={() => setAsking(true)} className="h-11">
-          Cancel this order
+          Take back this order
         </Button>
       </div>
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
-        title={`Cancel the order of ${name}?`}
+        title={`Take back the order of ${name}?`}
         description="Do this only if you have not paid. You can order the plan again at any time."
-        confirmLabel="Cancel the order"
+        // The dialog's other button is "Cancel", so this one needs another word.
+        confirmLabel="Take back the order"
         onConfirm={() =>
           cancel.mutateAsync(order.id).catch((error: unknown) => {
             // Settled in the meantime: the page shows the new state, and there is nothing left to cancel.
@@ -89,7 +90,7 @@ function Settled({ orders }: { orders: Order[] }) {
         return (
           <li
             key={order.id}
-            className="grid gap-x-8 gap-y-1 border-t py-4 md:grid-cols-[8.5rem_minmax(0,1fr)_6rem_minmax(0,18rem)]"
+            className="grid gap-x-8 gap-y-1 border-t py-4 md:grid-cols-[7.5rem_minmax(0,1fr)_5rem_minmax(0,13rem)] lg:grid-cols-[8.5rem_minmax(0,1fr)_6rem_minmax(0,18rem)]"
           >
             <span className="text-muted">{formatDate(order.created_at)}</span>
             <span>
