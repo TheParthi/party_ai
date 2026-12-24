@@ -42,6 +42,7 @@ You need Docker with Compose. For anything but a trial, also a domain with TLS i
 5. The first administrator:
    `docker compose exec -it backend python -m app.cli create-admin --email you@example.com --name "Your Name"`
 6. Open the admin panel, add a provider, a model and a route, and set a budget. **Set a [spending limit at the provider](costs.md) too.**
+7. Under **Website**, enter who runs Party, and read the pages that speak in your name: [before it is public](../plans/website.md#before-it-is-public).
 
 The most important settings:
 
@@ -51,7 +52,9 @@ The most important settings:
 | `JWT_SECRET` | Changing it signs everybody out |
 | `ENVIRONMENT=production` | Refuses to start with unsafe values |
 | `CORS_ORIGINS` | The address of the admin panel, with `https` |
-| `WEBSITE_URL` | The address of the [website](../plans/website.md), with `https` |
+| `WEBSITE_URL` | The address of the [website](../plans/website.md), with `https`. Links in emails lead there, and the website is built with it so that [search engines](../plans/website.md#search-engines-and-shared-links) find it. After a change, build again |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | The live keys, or both empty. The server refuses to start with test keys: [paying](../plans/plans-and-limits.md#paying-on-the-website) |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` | Your mail server, for [forgotten passwords](../plans/website.md#emails). Without it an administrator sets new ones |
 | `FORWARDED_ALLOW_IPS` | The address of your proxy, so that limits count each visitor and not the proxy |
 | Proxy | Must pass WebSockets on for `/api/v1/speech/stream`, and not buffer `text/event-stream` |
 

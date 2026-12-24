@@ -20,6 +20,7 @@ and the rules that a schema cannot express.
 
 | Status | Meaning |
 |---|---|
+| 400 | Something about the request is wrong; `code` says what |
 | 401 | Not signed in, or the session has ended |
 | 402 | `budget_exhausted` or `request_cost_limit` |
 | 403 | The role is not allowed to do this |
@@ -38,6 +39,9 @@ and the rules that a schema cannot express.
 | `POST /auth/logout` | Cookie or token | Ends the session |
 | `GET`, `PATCH /auth/me` | User | Own profile; change name, theme and `preferences` |
 | `POST /auth/change-password` | User | Signs out the account's other sessions |
+| `POST /auth/forgot-password` | Public | `email`. Always 204, whether or not there is an account; the email with the link follows. 409 `no_mail`: the server has no mail server |
+| `POST /auth/reset-password` | Public | `token` from the link and `new_password`. Signs the account out everywhere. 400 `link_not_valid`: used, too old, or made up |
+| `POST /auth/delete-account` | User | `password`. Deletes the own account for good. 400 `wrong_password`, 403 `administrator_account` |
 
 With `X-QA-Client: extension` or `desktop`, login, refresh and logout use the cookie `qa_ext_refresh` or `qa_desktop_refresh`, and the CSRF token comes in the
 body as `csrf_token`. See [the extension's sign-in](../extension/authentication.md).
@@ -161,20 +165,25 @@ No response ever contains a key. `masked_hint` has its last four characters.
 
 | Endpoint | Access | Notes |
 |---|---|---|
-| `GET /public/site` | Public | Published plans, prices, what can be downloaded, support address, address of the website |
+| `GET /public/site` | Public | Published plans, prices, what can be downloaded, who runs Party and how to reach them, and whether people pay on the website (`online_payment`: `OFF`, `TEST` or `LIVE`) and get links for a forgotten password (`password_links`) |
 | `POST /auth/register` | Public | Makes an ordinary account and signs in. 403 `signup_closed` when an administrator turned it off |
 | `GET /account` | User | Own plans, use and orders |
 | `GET /account/allowance` | User | The limits of the program that asks, see `X-QA-Client` |
 | `POST /account/orders`, `DELETE /account/orders/{id}` | User | Order a plan, and withdraw the order while it waits |
+| `POST /account/orders/{id}/payment` | User | Makes the order at Razorpay, or takes up the one that waits. Returns `key_id`, `order_id`, `amount` in paise and `currency` for its window. 400 `amount_too_small` below one rupee, 409 `no_online_payment` |
+| `POST /account/orders/{id}/payment/verify` | User | The three values that the window hands over. 400 `payment_incomplete` or `payment_not_valid` when the signature is wrong. The order is `PAID` as soon as Razorpay has the money |
+| `POST /account/orders/{id}/payment/check` | User | Asks Razorpay about an order whose window was closed |
 | `GET /downloads/{platform}` | User | `WINDOWS`, `CHROME` or `EDGE` |
 | `GET`, `POST /plans`; `PUT`, `DELETE /plans/{id}` | Admin | A plan that somebody bought cannot be deleted |
 | `GET /orders` | Admin | *Paged*. Filter: `status` |
 | `POST /orders/{id}/confirm`, `/decline` | Admin | `reference` is the number of the payment |
+| `GET /payments/status` | Admin | Whether Razorpay takes the keys, and whether they are for tests |
+| `GET /mail/status` | Admin | Whether the mail server takes the password. Sends nothing |
 | `GET /customers` | Admin | *Paged*. People with their use of both products. Filter: `search` |
 | `GET /tracking/keys` | Admin | Calls, tokens, cost, limits and forecast of every active key: [key tracking](../plans/key-tracking.md) |
 | `PUT /tracking/keys/{provider_id}/credit` | Admin | What was topped up, for the forecast |
 
-An answer that the plan no longer covers is refused with 402 `allowance_used`.
+An answer that the plan no longer covers is refused with 402 `allowance_used`. When Razorpay fails or refuses the server's keys, the answer is 500 `payment_unavailable`; the reason is in the log.
 
 ## Public status
 

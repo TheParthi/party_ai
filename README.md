@@ -10,7 +10,7 @@ both programs, and the admin panel, where administrators:
 - add AI providers and their keys, which are encrypted and never shown again
 - choose which model answers and which ones take over when it fails
 - limit spending for everybody, for each user and for one request, or turn AI off at once
-- set plans and prices, give people more or everything for free, and confirm orders
+- set plans and prices, give people more or everything for free, see who has paid, and enter what the website says about them
 - see what each API key and each person used and when it will run out, manage users, and read the audit log
 
 The local companion is a reserved folder without code.
@@ -72,7 +72,8 @@ provider keys cannot be read.
 6. **Meetings:** `npm run speech:install` downloads a speech model (482 MB) that runs on your own server. See
    [meetings](docs/meetings/meeting-assistant.md).
 
-7. **Sell it:** set your prices and how to pay under Plans & Prices. See [plans, limits and orders](docs/plans/plans-and-limits.md).
+7. **Sell it:** set your prices under Plans & Prices, enter who you are under Website, and put your keys of Razorpay into `.env`. See
+   [plans, limits and orders](docs/plans/plans-and-limits.md) and [before the website is public](docs/plans/website.md#before-it-is-public).
 
 Everything the extension does is also available through the [API](docs/api/api-reference.md).
 
@@ -86,6 +87,7 @@ npm run check           # everything: tests, lint, types, build, secret scan
 npm run check backend   # or: admin, website, extension, desktop
 npm run test:browser    # the extension in a real Chromium, with the real backend
 npm run test:journey    # the way of a customer through the website, with the real backend
+npm run test:payment    # paying in the real test window of Razorpay, with its test keys from .env
 npm run test:app        # the Windows application, with the real backend
 npm run test            # also: lint, typecheck, build
 ```

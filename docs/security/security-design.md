@@ -16,12 +16,13 @@ What protects the platform today, and what does not yet.
 | Extension | Uses a cookie of its own, see [authentication](../extension/authentication.md) and [extension security](extension-security.md) |
 | Website | A cookie of its own too. Signing in there gives no session in the admin panel |
 | New accounts | Anybody can make one while it is allowed, always as an ordinary user. 10 in an hour for each internet address |
-| Forgotten password | An administrator sets a new one, which ends every session of the account. Written to the audit log, without the password |
+| Forgotten password | A link by email, signed with the server's secret and tied to the present password: it works once and for 30 minutes, and never after another change. It is behind the `#` of the address, so no server logs it, and the page takes it out of the address. The answer is the same for unknown addresses, and the email is sent after it. In an hour 3 links for each email address and 10 for each internet address. Without a mail server an administrator sets a new password. Both end every session and are in the audit log |
+| Deleting an account | Needs the password, 5 tries in 15 minutes. Not possible for administrators |
 | Ending a session | Checked in the database on every request, so logout, deactivation and role changes act at once |
 
 ## Authorization
 
-Every route except health, version, the public data of the website, registering, login, refresh and logout requires a signed-in user. Administration
+Every route except health, version, the public data of the website, registering, login, refresh, logout and the two for a forgotten password requires a signed-in user. Administration
 requires `ADMIN` or `SUPER_ADMIN`; only a super administrator manages administrators and roles. The last
 active super administrator cannot be removed. The panel hides what a role cannot use, but only the backend
 decides. Conversations, orders and plans are visible to their owner; administrators see orders and use, never conversations.
@@ -42,13 +43,24 @@ Downloads need a signed-in user, and only names that match the three packages ar
 Provider keys: [provider-credential-management.md](provider-credential-management.md). `.env` is ignored by Git,
 and `npm run secrets:check` scans tracked files for keys. Nothing has a fallback secret.
 
+## Paying
+
+- The price comes from the order in the database. The browser cannot send one.
+- A payment counts when its signature is right (HMAC-SHA256, checked with the order number from the database) **and** Razorpay confirms to the server that the money has arrived. A forged report is
+  refused with 400 and changes nothing.
+- One payment starts one plan, whatever arrives twice or at the same time: the order is locked, and the numbers of order and payment are unique in the database.
+- The secret of Razorpay stays on the server. The browser gets only the public key number.
+- The content security policy of the website allows the script of `checkout.razorpay.com`, a frame of `api.razorpay.com` and connections to `lumberjack.razorpay.com`, and nothing else from others.
+- In production the server refuses to start with test keys.
+
 ## Logs and audit
 
 Logs hold identifiers, outcomes and timings. A redaction step removes sensitive fields and strings shaped like
 keys as a second line of defence. Message text is stored only in the owner's conversation.
 
 The audit log covers sign-in and out, user and role changes, provider, key, model, routing, budget and settings
-changes, and the kill switch. A trigger rejects updates and deletes.
+changes, orders and payments, new passwords, deleted accounts, and the kill switch. A trigger rejects deletes, and every update but one: when somebody deletes their account, their email address and network
+addresses are taken out. What happened and when stays.
 
 ## Money
 
@@ -57,10 +69,10 @@ Budgets, per-request limits and the kill switch are described in
 
 ## Known limitations
 
-- **No second factor and no email.** An address is not verified, so somebody can register with that of another person, and a forgotten password needs an
-  administrator.
+- **No second factor.** Whoever reads somebody's email can get into their account.
+- **Email addresses are not verified**, so somebody can register with that of another person. The owner of the address can take the account over with the link for a forgotten password.
 - **One person can make several accounts** and get the free limits again. Only the limit for each internet address slows that down.
-- **Payments are confirmed by hand.** Nothing checks them.
+- **Refunds are made by hand** in the dashboard of Razorpay, and somebody has to end the plan. Payments made outside of Razorpay are confirmed by hand, and nothing checks them.
 - **The KEK is an environment variable.** Whoever controls the server process can decrypt provider keys.
 - **Conversations are not encrypted by the application.** Use disk encryption and restrict database access.
 - **The audit log resists the application, not the database owner**, who can disable the trigger.

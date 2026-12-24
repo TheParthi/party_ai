@@ -6,6 +6,10 @@ weaknesses. It is **not** an independent penetration test, which is still needed
 Version 0.13.0 added the bar of the Windows application and three preferences. All automated tests of this list were run again; the reading and the comparison
 of dependencies were not repeated, and no dependency was added.
 
+Versions 0.15 to 0.18 added the website, accounts for everybody, plans, payments with Razorpay, links for forgotten passwords and deleting an account. How they are protected is in the
+[security design](security-design.md), each with tests, and the dependencies were compared again for 0.18. Nobody has read all of it again as for this audit, so an outside test before
+the website is public should begin there.
+
 ## Results
 
 | Area | Checked | Result |
@@ -35,7 +39,7 @@ of dependencies were not repeated, and no dependency was added.
 
 ## Dependencies
 
-1,114 packages compared with the OSV database. `npm audit`: 0.
+1,134 packages compared with the OSV database, last on 24 December 2026 for version 0.18.0. `npm audit`: 0.
 
 | Package | Finding | Judgement |
 |---|---|---|

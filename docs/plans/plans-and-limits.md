@@ -34,19 +34,62 @@ the prices on the website.
 only by administrators: enter your price and limits, then publish it. An empty limit means no limit. Changing a plan does not change what people have already
 bought, because an order keeps a copy of the plan.
 
-Below the plans are the settings for selling: what the website shows after an order (how to pay you), the address for questions, whether people may make accounts, and the
-page of the extension in the Chrome Web Store once it is there.
+Below the plans is how people pay: the state of Razorpay, a switch for it, and the text for people who pay you directly. Who runs Party, the address for questions and
+the days to ask for a refund are on their own page, [Website](website.md#what-only-you-can-enter).
 
-## Orders and payment
+## Paying on the website
 
-There is no payment provider yet. An order works like this:
+[Razorpay](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) takes the money, by UPI, card or bank, in a window over the page. Party stores only the number of the payment.
 
-1. Someone chooses a plan on the website. The order waits, and the website shows your text about how to pay.
+1. Someone chooses a plan and presses **Pay**. The price comes from the order in your database, never from the browser.
+2. They pay in the window. If they close it, the order waits under their account and can be paid later.
+3. The backend checks the signature of the payment, asks Razorpay whether the money has arrived, and starts the plan. Nobody has to confirm anything.
+4. If the browser is closed too early, the backend finds the payment by itself: within a minute during the first hour, then every hour for seven days.
+
+The same plan again is added after the running one. A different plan for the same product replaces it at once, and what was left of it is lost. Nothing renews by itself.
+
+**Two keys** go into `.env`, `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`, from the [dashboard](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/) under Account & Settings, API Keys. Start the backend again
+after a change. The secret stays on the server. **Plans & Prices, Paying on the website** then shows whether Razorpay takes the keys:
+
+| Shown | Meaning |
+|---|---|
+| Not set up | No keys. People [pay you directly](#paying-you-directly) |
+| Test mode | Keys beginning with `rzp_test_`. Everything works, no money moves, and the website says so |
+| Takes real money | Keys beginning with `rzp_live_` |
+| Razorpay refuses the keys, or does not answer | Look at the keys, or wait. Nobody can pay meanwhile |
+
+### Try it without money
+
+With test keys, order a plan on the website and press **Pay**. The window asks for a mobile number first; use your own. Then either
+
+- **Netbanking**, any bank: a page with the buttons **Success** and **Failure** opens. This is the quickest way.
+- **Card** [4100 2800 0000 1007](https://razorpay.com/docs/payments/payments/test-card-details/), any CVV, any later date, and any 4 to 10 digits as the code.
+
+`npm run test:payment` does the same by itself, in a browser that nobody sees and with a database of its own.
+
+### Go live
+
+1. Let Razorpay [check your business](https://razorpay.com/docs/payments/set-up.md) in the dashboard. It needs your documents and bank account, and the address of the website with its
+   [pages](website.md#pages-in-your-name) About, Contact, Prices, Terms, Privacy and Refunds.
+2. Make **live** keys and put them in the place of the test keys. Type them into `.env` yourself; a key that was in a chat or an email is no longer secret.
+3. Pay once with your own money, and send it back.
+
+In production the backend does not start with test keys: anybody could pay with the published test cards. Razorpay takes payments only on [websites that are registered](https://razorpay.com/docs/payments/payment-gateway/web-integration/custom) with it.
+
+### Send money back
+
+In the [dashboard of Razorpay](https://razorpay.com/docs/payments/refunds): find the payment by its number, which is under **Orders**, and refund it. Its fee does not come back to you, and
+payments older than six months cannot be refunded there. Then end the plan: **Users**, the person, **End now**. Party does not end it by itself.
+
+## Paying you directly
+
+Without keys, or with the switch turned off, an order works like this:
+
+1. Someone chooses a plan. The order waits, and the website shows your text about how to pay.
 2. The person pays you outside Party, for example by UPI.
-3. You see the money in your account, open **Orders** and confirm, with the number of the payment as a reference. The plan starts at that moment. The same plan again is added after
-   the running one. A different plan for the same product replaces it at once, and what was left of it is lost.
+3. You see the money in your account, open **Orders** and confirm, with the number of the payment as a reference. The plan starts at that moment.
 
-Nothing checks the payment for you: confirm only what has arrived. A provider such as Razorpay would replace step 3; it needs a merchant account.
+Nothing checks such a payment for you: confirm only what has arrived.
 
 ## Help one person
 

@@ -40,7 +40,7 @@ erDiagram
 
 | Table | Purpose and notable rules |
 |---|---|
-| `users` | Lower-case unique email (checked), Argon2id hash, status, theme, `preferences` (JSON) |
+| `users` | Lower-case unique email (checked), Argon2id hash, status, theme, `preferences` (JSON). `DELETED` is the empty shell of an account that somebody deleted, without name and email address |
 | `roles`, `user_roles` | `SUPER_ADMIN`, `ADMIN`, `USER`; seeded by the migration |
 | `user_sessions` | One per sign-in; revoking it ends every token issued from it |
 | `refresh_tokens` | SHA-256 digest only; `used_at` detects reuse |
@@ -54,14 +54,14 @@ erDiagram
 | `conversations`, `conversation_messages` | Owned by one user. Messages are numbered within the conversation. Questions keep their `task_type` and `details` (action, options, attached text), answers their `code_checks`. `summary` holds notes about messages up to `summary_through`. Deleting a conversation deletes its messages and keeps the usage records |
 | `message_images` | Pictures of users who chose to keep them, with `expires_at`. Deleted with their message |
 | `plans` | Name, price, days and limits for one product. A partial unique index allows one free plan for each product. Null means no limit |
-| `plan_orders` | What was ordered, with a copy of price and limits, so that later changes of the plan do not touch it. One waiting order for each person and plan |
+| `plan_orders` | What was ordered, with a copy of price and limits, so that later changes of the plan do not touch it. One waiting order for each person and plan. `razorpay_order_id` and `razorpay_payment_id` are unique, so one payment pays one order |
 | `subscriptions` | A paid or given plan from one moment to another, again with a copy of the limits |
 | `allowance_grants` | Extras, or no limits, given to one person, with an optional end |
 | `allowance_usage` | One counter for each person, product, kind and period |
 | `provider_quotas` | The limits a provider named in its last answer |
 | `feature_flags` | `ai_requests` is the kill switch |
 | `system_settings` | Changed settings only; defaults live in code |
-| `audit_logs` | Append-only, enforced by a trigger |
+| `audit_logs` | Append-only, enforced by a trigger. It lets one change through: taking out the email address and network addresses of a person who left |
 | `rate_limit_counters` | Fixed-window counters shared by all processes |
 
 ## Conventions
@@ -84,12 +84,14 @@ erDiagram
 | `0004` | Kept pictures |
 | `0005` | `language` and `code_check` of usage records, `code_checks` of messages |
 | `0006` | Plans, orders, subscriptions, extras and counters; limits and credit of provider keys; the product of usage records and the program of sessions. Adds a free plan for each product and drafts for paid ones |
+| `0007` | Payments with Razorpay: three columns of `plan_orders` |
+| `0008` | The status `DELETED` of users, and the one change that the trigger of the audit log allows |
 
 ## Working with migrations
 
 ```sh
 npm run db:migrate
-node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0007 -m "short name"
+node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0009 -m "short name"
 ```
 
 Review generated migrations before committing them: autogenerate does not see triggers or seed data.
