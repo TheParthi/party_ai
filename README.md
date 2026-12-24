@@ -85,6 +85,7 @@ provider as well: [how](docs/release/costs.md).
 npm run check           # everything: tests, lint, types, build, secret scan
 npm run check backend   # or: admin, website, extension, desktop
 npm run test:browser    # the extension in a real Chromium, with the real backend
+npm run test:journey    # the way of a customer through the website, with the real backend
 npm run test:app        # the Windows application, with the real backend
 npm run test            # also: lint, typecheck, build
 ```

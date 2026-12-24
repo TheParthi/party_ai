@@ -49,6 +49,7 @@
     "test:desktop": "npm run test --workspace @quickassist/desktop",
     "test:app": "npm run build:test --workspace @quickassist/desktop && npm run test:app --workspace @quickassist/desktop",
     "test:browser": "npm run test:browser --workspace @quickassist/extension",
+    "test:journey": "npm run test:browser --workspace @quickassist/website",
     "build": "npm run build --workspace @quickassist/admin-panel && npm run build --workspace @quickassist/website && npm run build --workspace @quickassist/extension",
     "build:extension": "npm run build --workspace @quickassist/extension",
     "build:desktop": "npm run bundle --workspace @quickassist/desktop",

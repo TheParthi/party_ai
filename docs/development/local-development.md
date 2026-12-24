@@ -14,6 +14,7 @@
 | Windows application, with reload | `npm run dev:desktop` ([tools it needs](../desktop/packaging.md)) |
 | All checks | `npm run check`, or `npm run check backend` / `admin` / `extension` / `desktop` |
 | Browser tests of the extension | `npm run test:browser` |
+| A customer's way through the website, in a browser | `npm run test:journey` |
 | Tests of the Windows application | `npm run test:app` |
 | Windows installer | `npm run build:desktop` |
 | Regenerate shared API types | `npm run types:generate` |

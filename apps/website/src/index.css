@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/anek-latin/wdth.css';
+@import '@fontsource-variable/literata/wght.css';
+@import './theme.css';
+@import './demo.css';
+@import './desktop.css';
+@source "../../../packages/ui/src";

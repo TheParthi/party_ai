@@ -1,0 +1,82 @@
+# The website: design
+
+## Direction
+
+**Product.** Party answers what is in front of you: a browser extension for selected text, and a Windows app for the
+whole screen and for calls. For students and office workers in India, many of whom read English as a second language.
+The one job of the site: let people see it answer, then take them to a free account and the right download.
+
+**Personality.** Quick, plain, sure of itself. Not cute, not corporate, not secretive.
+
+**Concept.** _The answer opens under the question._ The site works the way the product works. Every heading is a question
+that has been selected, with the selection still on it, and what follows is the answer that opened below. The first line
+of the first page is played by the real gesture: the question is selected, Alt and A go down, the answer opens.
+
+**Two materials.** Green is Party. Paper (pale, green like an account book) is whatever the reader had open before Party:
+a web page, a mail, a price list. Paper appears only inside demos. It carries a serif; Party never does.
+
+**Type.** Anek Latin, the face of the apps, with its width axis used: narrow (78%) and tight at poster size for questions,
+normal width for reading. Literata only on paper, because those words are somebody else's.
+
+**Colour.**
+
+| Name      | Value     | Use                                                              |
+| --------- | --------- | ---------------------------------------------------------------- |
+| Deodar    | `#0b3023` | The ground of every page                                         |
+| Moss      | `#134534` | The second ground, raised surfaces                               |
+| Under     | `#072419` | The third ground: footers, wells, tracks                         |
+| Selection | `#1f7050` | The band on selected text, the recommended plan, the current row |
+| Leaf      | `#96dfa3` | The one signal: the main action, and amounts in a gauge          |
+| Paper     | `#dfe9db` | Somebody else's page                                             |
+
+Warnings are apricot, problems are coral. Neither is ever used for decoration. The blue of the logo stays in the logo.
+
+**Layout.** One left edge. Questions hang from it at full width; answers sit below, indented to a second edge, as the box
+sits below a selection. No card grids. Plans are rows of a price list, keys are a keyboard, limits are counted in strokes.
+
+**First screen.** The question "What is Party?" with its two key caps, the answer below it, and beside it a page on which
+the visitor can do the same thing.
+
+**Surface.** Flat grounds. Only things that lie in front of other work are raised: the answer box, the bar, dialogs.
+
+**Motion.** One movement: a selection sweeps over text, left to right, and what belongs to it opens below. Everything else
+answers an action of the visitor. With reduced motion the text is already selected and the answer already open.
+
+**Responsive.** Below 1024 px the stage follows the answer. Key caps become buttons with words, because a phone has no
+Alt key. The left edge and the order of things stay.
+
+**The one thing.** The first line: a question at poster size with two real, pressable keys.
+
+### Reviewed against the brief
+
+- First draft had an accent-coloured word in the headline and a screenshot in a browser frame below it. Any product could
+  have that. Now the headline is the demo.
+- First draft had near-black green with a bright lime. Now the ground is clearly green, and the lime became a leaf green
+  that is only an action colour.
+- First draft listed features in tiles. The nine keys are now shown where they are on a keyboard, and can be pressed.
+
+## References
+
+Seen in a headless browser on 24 December 2026 at 1440 px, first screen and one scroll down.
+
+| Site                  | Taken as a principle                                                  | Not taken                                      |
+| --------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| raycast.com           | The keyboard is the product, so it may be the picture                 | Near-black ground, centred stack with a glow   |
+| granola.ai            | The headline describes one situation; the product window overlaps it  | Slab serif, photo collage                      |
+| linear.app            | The interface itself is the picture, large and legible                | Monochrome restraint                           |
+| wisprflow.ai          | The raw material of the product (spoken words) is the ornament        | Serif italics, cream                           |
+| perplexity.ai/comet   | A real page inside the browser frame makes the job clear              | Spheres, glass panels                          |
+| cluely.com            | The bar at the top of the screen needs no explanation once it is seen | Its claim to be undetectable, stars, countdown |
+| superhuman.com        | Help drawn on top of the user's own text                              | Photograph, gradients                          |
+| deepl.com             | The tool is the first screen and works at once                        | Tabs and side panels around it                 |
+| arc.net               | A short, human first line                                             | Closed product                                 |
+| tailscale.com/pricing | One line on who each plan is for                                      | Four equal cards, black badge                  |
+| grammarly.com         | The change is shown on the text itself                                | Carousel of features                           |
+| family.co             | Controls in demos really move                                         | Characters                                     |
+| readwise.io/read      | Says who it is for in the first line                                  | Grid of eight feature tiles, coloured word     |
+| 1password.com/pricing | The kind of customer is chosen first, prices follow                   | Quote forms                                    |
+
+warp.dev did not load in time and was not studied.
+
+**Different from all of them:** none lets the page explain itself with the product's own gesture. Here the questions of the
+visitor are the headings, and they are answered the way Party answers.

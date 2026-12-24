@@ -8,6 +8,7 @@ application of its own. The admin panel is not linked from it.
 ```sh
 npm run dev:website     # http://localhost:5200, needs the backend
 npm run check website   # tests, lint, types, build
+npm run test:journey    # signing up, ordering, paying and downloading in a real browser, with the real backend
 ```
 
 | Setting in `.env` | Meaning |
