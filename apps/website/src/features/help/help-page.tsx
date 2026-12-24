@@ -19,7 +19,7 @@ export function Component() {
           <ul className="flex flex-wrap gap-x-6 lg:flex-col">
             {all.map(({ id, title }) => (
               <li key={id}>
-                <a href={`#${id}`} className="link inline-flex min-h-11 items-center">
+                <a href={`#${id}`} className="link inline-flex min-h-11 min-w-11 items-center">
                   {title}
                 </a>
               </li>

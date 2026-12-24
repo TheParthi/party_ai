@@ -1,6 +1,6 @@
 [package]
 name = "quickassist-desktop"
-version = "0.15.1"
+version = "0.16.0"
 description = "Party for Windows"
 edition = "2024"
 rust-version = "1.90"

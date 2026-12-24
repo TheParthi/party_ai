@@ -6,7 +6,7 @@ import { reasonOf } from '@/lib/reason'
 import { signOut } from '@/lib/session'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
-  cn('flex min-h-11 items-center', isActive ? 'font-semibold' : 'text-muted hover:text-ink')
+  cn('flex min-h-11 min-w-11 items-center', isActive ? 'font-semibold' : 'text-muted hover:text-ink')
 
 /** Who is signed in, and the two pages of the account. */
 export function AccountBar({ name }: { name: string }) {

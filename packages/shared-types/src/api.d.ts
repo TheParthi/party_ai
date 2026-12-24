@@ -4013,7 +4013,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.15.1
+             * @default 0.16.0
              */
             version: string;
             /**
@@ -4371,7 +4371,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.15.1
+             * @default 0.16.0
              */
             version: string;
             /**

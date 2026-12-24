@@ -36,10 +36,10 @@ export function Component() {
 
 function SignupForm() {
   const client = useQueryClient()
+  // Checked when it is sent. A message that appears when a field is left would push the button away under the pointer.
   const form = useForm({
     resolver: zodResolver(schema),
     defaultValues: { full_name: '', email: '', password: '' },
-    mode: 'onTouched',
   })
   const { errors, isSubmitting } = form.formState
   const password = useWatch({ control: form.control, name: 'password' })

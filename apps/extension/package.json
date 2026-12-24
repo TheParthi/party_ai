@@ -1,7 +1,7 @@
 {
   "name": "@quickassist/extension",
   "private": true,
-  "version": "0.15.1",
+  "version": "0.16.0",
   "type": "module",
   "scripts": {
     "dev": "node scripts/build.mjs --watch",
@@ -12,8 +12,8 @@
     "test:browser": "node ../../infrastructure/scripts/hidden.mjs e2e/run.mjs"
   },
   "dependencies": {
-    "@quickassist/assistant": "^0.15.1",
-    "@quickassist/ui": "^0.15.1",
+    "@quickassist/assistant": "^0.16.0",
+    "@quickassist/ui": "^0.16.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.9",
     "highlight.js": "^11.13.0",
@@ -29,8 +29,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@quickassist/shared-config": "^0.15.1",
-    "@quickassist/shared-types": "^0.15.1",
+    "@quickassist/shared-config": "^0.16.0",
+    "@quickassist/shared-types": "^0.16.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",

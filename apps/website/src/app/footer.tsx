@@ -9,6 +9,8 @@ const LINKS = [
   { to: '/help#privacy', label: 'What is sent and stored' },
 ]
 
+const ENTRY = 'link inline-flex min-h-11 min-w-11 items-center'
+
 export function Footer() {
   const email = useSite().data?.support_email
   return (
@@ -22,17 +24,17 @@ export function Footer() {
           </p>
         </div>
         <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-7 gap-y-1">
+          <ul className="flex flex-wrap gap-x-7 md:-mt-2">
             {LINKS.map(({ to, label }) => (
               <li key={to}>
-                <Link to={to} className="link touch-link inline-block py-1">
+                <Link to={to} className={ENTRY}>
                   {label}
                 </Link>
               </li>
             ))}
             {email && (
               <li>
-                <a href={`mailto:${email}`} className="link touch-link inline-block py-1">
+                <a href={`mailto:${email}`} className={ENTRY}>
                   {email}
                 </a>
               </li>

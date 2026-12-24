@@ -72,6 +72,14 @@ test('signing in leads back to where somebody came from', async () => {
   expect(router.state.location.search).toBe('?get=EDGE')
 })
 
+test('changing from signing up to signing in keeps the way back, also in the header', async () => {
+  openSite('/signup?next=%2Fpricing%3Fplan%3Dplan-pro')
+  await screen.findByLabelText('Password')
+  const links = screen.getAllByRole('link', { name: 'Sign in' })
+  expect(links).toHaveLength(2)
+  for (const link of links) expect(link).toHaveAttribute('href', '/signin?next=%2Fpricing%3Fplan%3Dplan-pro')
+})
+
 test('an address on another site is never followed', async () => {
   const { router, actor } = openSite('/signin?next=%2F%2Fevil.example', { 'POST /auth/login': tokens() })
   await fillSignIn(actor)

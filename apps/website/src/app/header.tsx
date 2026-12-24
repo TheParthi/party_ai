@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import { Link, NavLink } from 'react-router'
+import { Link, NavLink, useSearchParams } from 'react-router'
 import { Button } from '@quickassist/ui/button'
 import { overlayClasses } from '@quickassist/ui/dialog'
 import { cn } from '@quickassist/ui/lib/utils'
+import { entrance, safePath } from '@/lib/return-path'
 import { useSession } from '@/lib/session'
 import { Brand } from './brand'
 
@@ -64,6 +65,9 @@ function HeaderLink({
 /** Nothing jumps while the session is being restored: the place is kept. */
 function Person({ onNavigate, large }: { onNavigate?: () => void; large?: boolean }) {
   const session = useSession()
+  const [params] = useSearchParams()
+  // Somebody who changes from one entrance to the other still gets to where they wanted to go.
+  const next = safePath(params.get('next'), '')
   if (session.status === 'restoring') return <span aria-hidden className="h-11 w-44" />
   if (session.status === 'signed-in') {
     return (
@@ -76,9 +80,14 @@ function Person({ onNavigate, large }: { onNavigate?: () => void; large?: boolea
   }
   return (
     <>
-      <HeaderLink to="/signin" label="Sign in" onClick={onNavigate} className={cn(large && 'h-13 px-0 text-xl')} />
+      <HeaderLink
+        to={entrance('/signin', next)}
+        label="Sign in"
+        onClick={onNavigate}
+        className={cn(large && 'h-13 px-0 text-xl')}
+      />
       <Button asChild className={cn('h-11 px-5', large && 'w-full')}>
-        <Link to="/signup" onClick={onNavigate}>
+        <Link to={entrance('/signup', next)} onClick={onNavigate}>
           Sign up
         </Link>
       </Button>

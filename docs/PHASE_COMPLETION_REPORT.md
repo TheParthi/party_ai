@@ -1,6 +1,6 @@
 # Phase completion report
 
-State on 24 December 2026, version 0.15.1. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
+State on 24 December 2026, version 0.16.0. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -19,27 +19,30 @@ State on 24 December 2026, version 0.15.1. Each phase is a Git tag. A summary of
 | 12. Integration, security, performance and release | COMPLETED for a controlled release. Signing, real providers and real meetings are open, listed below | `phase-12-production-readiness` |
 | 13. The bar of the Windows application | COMPLETED, except for the checks that need the visible screen, listed below | `phase-13-desktop-bar` |
 | 14. Answers at once, and all keys of the bar | COMPLETED, except for the checks that need the visible screen, listed below | `part-2-desktop` |
+| 15. The product: website, plans, orders, tracking of keys, new name | COMPLETED for a controlled release. Paying by itself, e-mail and hosting are open, listed below | `phase-15-product` |
 
 **One thing to know first:** no automatic test has used Gemini, OpenAI or another paid provider. The owner has had answers from Groq in the extension. The phase 4 criterion "a real configured provider can generate a text response" was met with a real
 model on a local server, through the OpenAI-compatible provider. The same is true of pictures in phase 7 and code in phase 8. See [Not verified](#not-verified).
 
 ## Checks
 
-`npm run check` for version 0.15.1, 24 December 2026: all 24 checks passed.
+`npm run check` for version 0.16.0, 24 December 2026: all 28 checks passed.
 
 | Check | Result |
 |---|---|
-| Backend unit tests | 278 passed |
-| Backend integration tests, on PostgreSQL | 306 passed |
-| Admin panel tests | 63 passed |
-| Extension unit and component tests | 196 passed |
-| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed |
-| Windows application, component tests | 54 passed |
+| Backend unit tests | 297 passed |
+| Backend integration tests, on PostgreSQL | 341 passed |
+| Admin panel tests | 81 passed |
+| Website tests | 91 passed |
+| A customer's way through the built website (`npm run test:journey`) | 12 passed |
+| Extension unit and component tests | 198 passed |
+| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.16.0 all eight files in Chromium, without the three display scales |
+| Windows application, component tests | 59 passed |
 | Windows application, native tests in Rust, and lint | 38 passed |
-| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.15.0 the bar and meetings again: 21 passed |
-| Installer: install, start, upgrade, uninstall (`test:install`) | 6 passed for 0.13.0, unsigned; not run for 0.14.0. Phase 9 also with a test certificate |
+| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.16.0 all of it again: 62 passed, 2 left out |
+| Installer: install, start, upgrade, uninstall (`test:install`) | 6 passed for 0.13.0, unsigned; not run since: it would replace the program that is installed on the development computer. Phase 9 also with a test certificate |
 | Backend lint, format, types (Ruff, mypy) | Passed |
-| Admin panel lint, types, production build | Passed. Vite warns that the main bundle is over 500 kB |
+| Admin panel and website: lint, types, production build | Passed. Vite warns that the main bundle is over 500 kB |
 | Extension lint, types, production build | Passed |
 | API types match the backend | Passed |
 | Secret scan of the repository | Nothing found |
@@ -153,6 +156,30 @@ the bar took the light theme of Windows, so it now has a theme of its own, dark 
 
 **Not tested:** the same as in phase 13, and real answers of a paid provider in this program.
 
+## Phase 15: the product
+
+What people see is now called Party. Names that are only inside (folders, packages, database, cookies, the identifier of the program) stay, so that nobody
+loses a session or a setting.
+
+| Criterion | Evidence |
+|---|---|
+| Anybody can look at the website, and only somebody with an account can download | `journey.mjs`: every download is refused without signing in, and the server package is never offered |
+| Extension and Windows application have separate plans and prices, set by an administrator and shown at once | `journey.mjs`, `test_plans.py` |
+| Free use is limited for text, pictures and listening, and an administrator can change it, add to it for one person, lift it, or make everything free | `test_plans.py`, `journey.mjs`, admin panel tests |
+| A used-up plan stops before a provider is asked, says why, and leads to the prices | `8-plans.mjs` in the real extension, `6-bar.mjs` in the real Windows program |
+| Ordering, paying and starting a plan | `journey.mjs`: an order waits until an administrator confirms the payment |
+| Use of every person and every key, with a forecast of when it runs out | `test_tracking.py`, admin panel tests |
+| An administrator can set a new password for somebody | `test_admin.py` |
+| The website in its container, behind its security rules | Built and opened in a browser on 24 December 2026: no errors |
+
+**Left out:** a payment provider, so somebody has to look at the account and confirm; e-mail, so addresses are not verified and nobody can reset a password
+alone; an application for the Mac, which must be built on one.
+
+**Not tested:** the website on a public address with TLS; real customers and payments; an iPhone, an iPad or a Mac.
+
+Found and fixed on the way: used and remaining minutes were both rounded down and did not add up; the website relied on a font that only another package
+had asked for, so its container could not be built.
+
 ## Verified by running it
 
 The extension in Chromium, with the real side panel and popup, against the real backend: installing, signing in, a
@@ -210,7 +237,7 @@ On the development servers, also:
 - Chrome on Mac and Linux.
 - Firefox, Safari, real phones and screen readers.
 - Load beyond 25 people at once, and use over days.
-- Any cloud deployment.
+- Any cloud deployment, and the website on a public address.
 
 ## Limitations
 
