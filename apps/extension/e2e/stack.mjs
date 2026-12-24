@@ -14,7 +14,7 @@ const python = [join(backend, '.venv/Scripts/python.exe'), join(backend, '.venv/
 const { QA_LIVE_URL, QA_LIVE_KEY, QA_LIVE_MODEL } = process.env
 export const live = QA_LIVE_URL && QA_LIVE_KEY && QA_LIVE_MODEL ? { url: QA_LIVE_URL, key: QA_LIVE_KEY, model: QA_LIVE_MODEL } : null
 
-export async function startStack({ port = 8298, providerPort = 8299, database = 'quickassist_test_browser', script, website = 'http://localhost:5200', razorpay } = {}) {
+export async function startStack({ port = 8298, providerPort = 8299, database = 'quickassist_test_browser', script, website = 'http://localhost:5200', razorpay, mail } = {}) {
   const configured = process.env.DATABASE_URL ?? readFileSync(join(backend, '../../.env'), 'utf8').match(/^DATABASE_URL=(.+)$/m)[1].trim()
   const url = configured.replace(/\/[^/?]+(\?|$)/, `/${database}$1`)
   const password = randomBytes(15).toString('base64url')
@@ -33,6 +33,8 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
     RAZORPAY_KEY_ID: razorpay?.keyId ?? 'rzp_test_nobody',
     RAZORPAY_KEY_SECRET: razorpay?.secret ?? randomBytes(12).toString('hex'),
     RAZORPAY_API_URL: razorpay?.url ?? 'http://127.0.0.1:9',
+    // Always set, so that a test never sends a real email.
+    ...(mail?.env ?? { MAIL_HOST: '', MAIL_USER: '', MAIL_PASSWORD: '', MAIL_FROM: '' }),
   }
   const run = (...args) => {
     const result = spawnSync(python, args, { cwd: backend, env, encoding: 'utf8' })

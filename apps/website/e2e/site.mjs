@@ -21,7 +21,7 @@ const headers = Object.fromEntries(
 if (!headers['content-security-policy']) throw new Error('The headers of the website were not found.')
 
 /** `name` keeps two runs apart; `port` is the first of three. */
-export async function startSite({ name, port, razorpay }) {
+export async function startSite({ name, port, razorpay, mail }) {
   const website = `http://localhost:${port}`
   const out = `dist-${name}`
   const env = {
@@ -29,6 +29,7 @@ export async function startSite({ name, port, razorpay }) {
     QA_OUT_DIR: out,
     QA_WEBSITE_PORT: String(port),
     QA_BACKEND_URL: `http://127.0.0.1:${port + 1}`,
+    WEBSITE_URL: website,
   }
   const built = spawnSync(process.execPath, [vite, 'build', '--logLevel', 'error'], {
     cwd: root,
@@ -39,7 +40,7 @@ export async function startSite({ name, port, razorpay }) {
   const server = spawn(process.execPath, [vite, 'preview', '--logLevel', 'error'], { cwd: root, env, stdio: 'ignore' })
   process.on('exit', () => server.kill())
   const database = `quickassist_test_${name.replaceAll('-', '_')}`
-  const stack = await startStack({ port: port + 1, providerPort: port + 2, database, website, razorpay })
+  const stack = await startStack({ port: port + 1, providerPort: port + 2, database, website, razorpay, mail })
 
   const browser = await chromium.launch({ channel: 'chromium' })
   const context = await browser.newContext({

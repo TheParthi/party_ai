@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { startMail } from './mail.mjs'
 import { startRazorpay } from './razorpay.mjs'
 import { changePlan, startSite } from './site.mjs'
 
@@ -18,7 +19,13 @@ for (const name of [...packages, 'party-server-1.2.3.zip'])
 process.env.DOWNLOADS_DIR = release
 
 const razorpay = await startRazorpay(5301)
-const { website, stack, page, problems, test, finish } = await startSite({ name: 'journey', port: 5298, razorpay })
+const mail = await startMail(5302)
+const { website, stack, page, problems, test, finish } = await startSite({
+  name: 'journey',
+  port: 5298,
+  razorpay,
+  mail,
+})
 await page.route('https://checkout.razorpay.com/**', (route) =>
   route.fulfill({ contentType: 'text/javascript', body: razorpay.script }),
 )
@@ -151,16 +158,14 @@ async function openWindow(price) {
   return page.evaluate(() => window.opened.options.order_id)
 }
 const report = (values) => page.evaluate((handed) => window.opened.options.handler(handed), values)
+const pricesOf = (product) => page.getByRole('region', { name: `Prices of the ${product}` })
 
 await test('a new customer chooses a plan, signs up, pays on the website, and the plan runs at once', async () => {
   await stack.admin('PATCH', '/settings', { online_payment_enabled: true })
   await changePlan(stack, planOf('DESKTOP', 'Pro'), { is_public: true, price: 399 })
   await page.goto(`${website}/pricing`)
-  await page.getByText('Party never sees your card').waitFor()
-  await page
-    .getByRole('region', { name: 'Prices of the Windows app' })
-    .getByRole('link', { name: 'Choose Pro' })
-    .click()
+  await page.getByText('We never get your card number').waitFor()
+  await pricesOf('Windows app').getByRole('link', { name: 'Choose Pro' }).click()
   await page.getByLabel('Name').fill(buyer.name)
   await page.getByLabel('Email').fill(buyer.email)
   await fillPassword(buyer.password)
@@ -179,7 +184,8 @@ await test('a new customer chooses a plan, signs up, pays on the website, and th
 
 await test('whoever closes the window has not paid, and a made-up report starts nothing', async () => {
   await page.goto(`${website}/pricing`)
-  await page.getByRole('button', { name: 'Choose Pro' }).click()
+  await pricesOf('Windows app').getByRole('button', { name: 'Order Pro again' }).waitFor()
+  await pricesOf('browser extension').getByRole('button', { name: 'Choose Pro' }).click()
   const order = await openWindow(249)
   await page.evaluate(() => window.opened.options.modal.ondismiss())
   await page.getByRole('dialog', { name: 'You have not paid yet' }).waitFor()
@@ -197,6 +203,123 @@ await test('somebody who paid and lost the page finds the plan running', async (
   await page.goto(`${website}/account`)
   await page.getByRole('region', { name: 'Browser extension' }).getByText('Pro plan').waitFor()
   assert.equal(await page.getByRole('button', { name: /^Pay/ }).count(), 0)
+})
+
+const OWNER = {
+  business_name: 'Example Traders',
+  business_address: '12 Example Street\nChennai 600001',
+  support_email: 'help@example.com',
+  support_phone: '+91 90000 00000',
+  complaints_person: 'Asha Rao',
+  refund_days: 10,
+}
+const missingOn = async (place, words) => {
+  const text = await place.innerText()
+  return words.filter((word) => !text.includes(word))
+}
+
+await test('what the administrator enters about the owner is on the pages', async () => {
+  await stack.admin('PATCH', '/settings', OWNER)
+  for (const [path, ...words] of [
+    ['/about', 'Example Traders', 'Chennai 600001'],
+    ['/contact', 'help@example.com', '+91 90000 00000', 'Asha Rao', 'Chennai 600001'],
+    ['/terms', 'Example Traders', 'Chennai 600001'],
+    ['/privacy', 'Example Traders', 'Scripted'], // the AI company that is turned on
+    ['/refunds', 'within 10 days', 'help@example.com', 'We close your account although you broke no rule'],
+  ]) {
+    await page.goto(website + path)
+    await page.getByRole('heading', { level: 1 }).waitFor()
+    await page.getByRole('contentinfo').getByText('Party is run by Example Traders.').waitFor()
+    assert.deepEqual(await missingOn(page.getByRole('main'), words), [], path)
+  }
+})
+
+await test('the receipt says who was paid, by whom, how much and for what', async () => {
+  await page.goto(`${website}/account`)
+  await page.getByRole('link', { name: /^Receipt for Pro, Windows app/ }).click()
+  await page.getByRole('heading', { level: 1, name: 'Receipt' }).waitFor()
+  const words = [OWNER.business_name, 'Chennai 600001', buyer.name, buyer.email, 'Pro for the Windows app', '₹399']
+  assert.deepEqual(await missingOn(page.getByRole('article'), [...words, 'pay_', 'no real money was taken']), [])
+  assert.match(await page.title(), /^Receipt \d/, 'the name of the file when somebody saves it')
+})
+
+await test('a forgotten password is replaced with the link from the email, which works once', async () => {
+  await page.goto(`${website}/account`)
+  await page.getByRole('button', { name: 'Sign out' }).first().click()
+  await page.getByRole('link', { name: 'Sign in' }).first().click()
+  await page.getByLabel('Email').fill(buyer.email)
+  await page.getByRole('link', { name: 'Forgotten your password?' }).click()
+  const box = (title) => page.getByRole('region', { name: `Party: ${title}` })
+  const send = async () => {
+    await page.getByRole('button', { name: 'Send the link' }).click()
+    await box('Check your email').waitFor()
+  }
+  await send()
+  const letter = await mail.next(1)
+  assert.equal(letter.to, buyer.email)
+  const [link] = letter.text.match(/https?:\S+/)
+  assert.ok(link.startsWith(`${website}/new-password#`))
+
+  const choose = async (password) => {
+    await page.getByLabel('New password', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Save the new password' }).click()
+  }
+  const forgotten = buyer.password
+  await page.goto(link)
+  await page.getByLabel('New password', { exact: true }).waitFor()
+  assert.equal(page.url(), `${website}/new-password`, 'the secret stays in the address')
+  buyer.password = `New-${stack.password}`
+  await choose(buyer.password)
+  await box('Password changed').waitFor()
+  await page.goto('about:blank')
+  await page.goto(link)
+  await choose(`Other-${stack.password}`)
+  await box('This link no longer works').waitFor()
+
+  await page.goto(`${website}/signin`)
+  await page.getByLabel('Email').fill(buyer.email)
+  await fillPassword(forgotten)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByText('The email or password is not correct.').waitFor()
+  await fillPassword(buyer.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.waitForURL(/\/account/)
+
+  // Nobody learns here who has an account.
+  await page.goto(`${website}/forgot-password`)
+  await page.getByLabel('Email').fill('nobody@example.com')
+  await send()
+  await page.waitForTimeout(1500)
+  assert.equal(mail.letters.length, 1)
+})
+
+await test('whoever deletes their account is gone, and what they paid stays without their name', async () => {
+  await page.goto(`${website}/account/settings`)
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete your account?' })
+  await dialog.getByText(/^Pro for the Windows app runs until/).waitFor()
+  const confirm = async (password) => {
+    await dialog.getByLabel('Your password').fill(password)
+    await dialog.getByRole('button', { name: 'Delete my account' }).click()
+  }
+  await confirm('not the right password')
+  await dialog.getByText('The password is not correct.').waitFor()
+  await confirm(buyer.password)
+  await page.getByRole('heading', { level: 1, name: 'Is my account gone?' }).waitFor()
+
+  await page.goto(`${website}/signin`)
+  await page.getByLabel('Email').fill(buyer.email)
+  await fillPassword(buyer.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByText('The email or password is not correct.').waitFor()
+  assert.deepEqual((await stack.admin('GET', `/users?search=${buyer.email}`)).items, [])
+  const paid = (await stack.admin('GET', '/orders?status=PAID')).items.filter((order) => order.razorpay_payment_id)
+  assert.deepEqual(paid.map(({ price }) => Number(price)).sort(), [249, 399])
+  assert.ok(!JSON.stringify(paid).includes(buyer.name) && !JSON.stringify(paid).includes(buyer.email))
+})
+
+await test('a website that was not built for a public address asks search engines to stay away', async () => {
+  assert.match(await (await fetch(`${website}/robots.txt`)).text(), /^Disallow: \/$/m)
 })
 
 await test('every stop of the keyboard is visible, and no page is too wide for a phone', async () => {
@@ -219,7 +342,10 @@ await test('every stop of the keyboard is visible, and no page is too wide for a
   }
   assert.deepEqual(hidden, [])
   await page.setViewportSize({ width: 375, height: 800 })
-  for (const path of ['/', '/pricing', '/download', '/help', '/signup', '/signin']) {
+  for (const path of [
+    ...['/', '/pricing', '/download', '/help', '/about', '/contact', '/terms', '/privacy', '/refunds'],
+    ...['/signup', '/signin', '/forgot-password', '/new-password', '/nowhere'],
+  ]) {
     await page.goto(website + path)
     await page.getByRole('heading', { level: 1 }).waitFor()
     assert.ok(
@@ -233,4 +359,5 @@ await test('no page threw an error', () => assert.deepEqual(problems, []))
 
 await finish()
 razorpay.close()
+mail.close()
 rmSync(release, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
