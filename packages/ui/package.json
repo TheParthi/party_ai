@@ -1,7 +1,7 @@
 {
   "name": "@quickassist/ui",
   "private": true,
-  "version": "0.17.0",
+  "version": "0.18.0",
   "type": "module",
   "exports": {
     "./theme.css": "./src/theme.css",
@@ -38,6 +38,6 @@
     }
   },
   "devDependencies": {
-    "@quickassist/shared-types": "^0.17.0"
+    "@quickassist/shared-types": "^0.18.0"
   }
 }

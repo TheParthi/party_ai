@@ -4318,7 +4318,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.17.0
+             * @default 0.18.0
              */
             version: string;
             /**
@@ -4676,7 +4676,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.17.0
+             * @default 0.18.0
              */
             version: string;
             /**

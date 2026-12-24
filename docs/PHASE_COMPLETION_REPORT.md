@@ -1,6 +1,6 @@
 # Phase completion report
 
-State on 24 December 2026, version 0.17.0. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
+State on 24 December 2026, version 0.18.0. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -19,27 +19,28 @@ State on 24 December 2026, version 0.17.0. Each phase is a Git tag. A summary of
 | 12. Integration, security, performance and release | COMPLETED for a controlled release. Signing, real providers and real meetings are open, listed below | `phase-12-production-readiness` |
 | 13. The bar of the Windows application | COMPLETED, except for the checks that need the visible screen, listed below | `phase-13-desktop-bar` |
 | 14. Answers at once, and all keys of the bar | COMPLETED, except for the checks that need the visible screen, listed below | `part-2-desktop` |
-| 15. The product: website, plans, orders, tracking of keys, new name | COMPLETED for a controlled release. Paying by itself, e-mail and hosting are open, listed below | `phase-15-product` |
+| 15. The product: website, plans, orders, tracking of keys, new name | COMPLETED for a controlled release. Real money, a real mail server and hosting are open, listed below | `phase-15-product`, `keys-and-colours`, `paying-and-website` |
 
 **One thing to know first:** no automatic test has used Gemini, OpenAI or another paid provider. The owner has had answers from Groq in the extension. The phase 4 criterion "a real configured provider can generate a text response" was met with a real
 model on a local server, through the OpenAI-compatible provider. The same is true of pictures in phase 7 and code in phase 8. See [Not verified](#not-verified).
 
 ## Checks
 
-The 28 checks of `npm run check` for version 0.17.0, 24 December 2026, in parts: all passed.
+The 28 checks of `npm run check` for version 0.18.0, 24 December 2026, in parts: all passed.
 
 | Check | Result |
 |---|---|
-| Backend unit tests | 297 passed |
-| Backend integration tests, on PostgreSQL | 341 passed |
-| Admin panel tests | 81 passed |
-| Website tests | 93 passed |
-| A customer's way through the built website (`npm run test:journey`) | 12 passed |
+| Backend unit tests | 307 passed |
+| Backend integration tests, on PostgreSQL | 393 passed |
+| Admin panel tests | 103 passed |
+| Website tests | 180 passed |
+| A customer's way through the built website (`npm run test:journey`) | 20 passed |
+| Paying in the real test window of Razorpay (`npm run test:payment`) | 6 passed on 24 December at 20:03. It could not be repeated for the finished 0.18.0: since 20:34 Razorpay answers to the test key as to one that does not exist. What opens the window and checks a payment is unchanged since then, and the customer's way above pays at a stand-in |
 | Extension unit and component tests | 208 passed |
-| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed. Chrome and Edge themselves not again |
-| Windows application, component tests | 59 passed |
-| Windows application, native tests in Rust, and lint | 41 passed |
-| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.17.0 all of it again: 62 passed, 2 left out |
+| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed; for 0.18.0 the session and plans: 21 passed. Chrome and Edge themselves not again |
+| Windows application, component tests | 60 passed |
+| Windows application, native tests in Rust, and lint | 42 passed |
+| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.17.0 all of it again: 62 passed, 2 left out. For 0.18.0 the session and the bar: 30 passed |
 | Installer: install, start, upgrade, uninstall (`test:install`) | 6 passed for 0.13.0, unsigned; not run since: it would replace the program that is installed on the development computer. Phase 9 also with a test certificate |
 | Backend lint, format, types (Ruff, mypy) | Passed |
 | Admin panel and website: lint, types, production build | Passed. Vite warns that the main bundle is over 500 kB |
@@ -172,8 +173,7 @@ loses a session or a setting.
 | An administrator can set a new password for somebody | `test_admin.py` |
 | The website in its container, behind its security rules | Built and opened in a browser on 24 December 2026: no errors |
 
-**Left out:** a payment provider, so somebody has to look at the account and confirm; e-mail, so addresses are not verified and nobody can reset a password
-alone; an application for the Mac, which must be built on one.
+**Left out:** an application for the Mac, which must be built on one. A payment provider and e-mail were missing at first and came with [0.18.0](#version-0180-paying-and-the-whole-website).
 
 **Not tested:** the website on a public address with TLS; real customers and payments; an iPhone, an iPad or a Mac.
 
@@ -195,6 +195,29 @@ had asked for, so its container could not be built.
 Found and fixed on the way: large headings were black on black after a new colour had the name of an existing text size; a conversation opened right after its
 answer was stopped said that it does not exist, because the server saves it a moment later; two test runs side by side could use the same port;
 one test only passed when it ran alone.
+
+### Version 0.18.0: paying and the whole website
+
+| Criterion | Evidence |
+|---|---|
+| People pay in the window of Razorpay, and the plan runs at once | `payment.mjs`, in the real test window with the owner's test keys: paid, refused by the bank, closed, and paid on a phone whose browser could not report it |
+| Nobody gets a plan without paying | `test_payments.py`: made-up reports, the report of another order, a price from the browser, money that was given back. Eight protections were broken on purpose, one at a time, and the tests noticed each |
+| Whoever paid gets the plan, also when the browser is closed | `test_payments.py`, `journey.mjs`, `payment.mjs` |
+| The secret of Razorpay stays on the server | `test_payments.py`; a search of the repository |
+| Terms, privacy, refunds, contact and about say what the program does, with the owner's details and settings | `reading.test.tsx`, `journey.mjs`. The facts in them were compared with the code and with the documentation of Razorpay |
+| Receipts, to print or to save | `journey.mjs`, and printed into a file |
+| A forgotten password is replaced with a link that works once | `test_password_link.py`; `journey.mjs` with a mail server of the test |
+| People delete their account, and what must stay is without a name | `test_leaving.py` looks into every table; `journey.mjs`. Twelve protections of this and the links were broken on purpose, and the tests noticed each |
+| Search engines find one address for each page, and stay away from a website without a public address | `search-engines.test.ts`, `app.test.tsx`, and a real build in a browser |
+| Every page and state can be read on a computer and on a phone | Pictures of all of them at 1280 and 375 pixels were looked at, and a reviewer who had not written them went through them. The receipt and the pages with rules were also printed |
+
+**Not tested:** paying at Razorpay with the finished version, because the test key ended there [on the way](#checks); real money and live keys; UPI, which shows only a QR code in the test window; a real mail server (only that the one of Gmail answers, with
+encryption); the containers with the new settings, for which this computer had too little free memory.
+
+Found and fixed on the way: the window of Razorpay turned the black page around it white; Razorpay's list of orders fails at times although people can pay, so the admin panel now asks
+for something else; a sign-in that had ended took the prices off the page; two pages said that we never see how somebody paid, but Razorpay shows it to us; search engines were told that
+every page is the start page; printed headings stood on another page than their text; the secret scan took the name of the next setting for a password; when the test key ended at Razorpay, only the page for
+plans said that nobody can pay, so the first page of the admin panel says it now.
 
 ## Verified by running it
 
