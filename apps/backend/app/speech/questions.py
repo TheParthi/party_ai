@@ -5,7 +5,6 @@ Speech has few question marks, so the beginning of a sentence counts as much. Sm
 
 import re
 from dataclasses import dataclass
-from difflib import SequenceMatcher
 from functools import partial
 
 from app.schemas.meeting import QuestionCategory
@@ -135,12 +134,6 @@ def categorize(question: str, *, is_soon_after_another: bool = False) -> Questio
     if _TECHNICAL.search(bare):
         return C.TECHNICAL
     return C.GENERAL
-
-
-def is_same(one: str, other: str) -> bool:
-    """The microphone hears the speaker too, with a word or two misheard."""
-    first, second = (re.findall(r"\w+", text.lower()) for text in (one, other))
-    return SequenceMatcher(a=first, b=second, autojunk=False).ratio() >= 0.6
 
 
 class QuestionFinder:

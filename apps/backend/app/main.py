@@ -21,7 +21,7 @@ from app.api.v1 import system
 from app.api.v1.router import api_router
 from app.core.config import APP_VERSION, Settings, get_settings
 from app.core.crypto import CredentialCipher
-from app.core.errors import ErrorResponse, UnauthenticatedError, register_error_handlers
+from app.core.errors import AppError, ErrorResponse, UnauthenticatedError, register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from app.core.security import read_access_token
@@ -44,18 +44,22 @@ def tls_context() -> ssl.SSLContext:
 _TAKES_IMAGES = re.compile(r"/api/v1/(answer/image|conversations/[^/]+/regenerate)")
 
 
-def body_limits(settings: Settings) -> Callable[[Scope], int]:
-    """Bodies are read before a request is authenticated, so only a valid token opens the larger limit."""
+def body_limits(settings: Settings) -> Callable[[Scope], tuple[int, AppError | None]]:
+    """Bodies are read before a request is authenticated, so only a valid token opens the larger limit.
 
-    def limit_for(scope: Scope) -> int:
+    A picture with an expired token is refused for the token, not for its size: a client then renews it and
+    tries again.
+    """
+
+    def limit_for(scope: Scope) -> tuple[int, AppError | None]:
         if not _TAKES_IMAGES.fullmatch(scope["path"]):
-            return settings.max_request_bytes
+            return settings.max_request_bytes, None
         kind, _, token = Headers(scope=scope).get("authorization", "").partition(" ")
         try:
             read_access_token(settings, token if kind.lower() == "bearer" else "")
-        except UnauthenticatedError:
-            return settings.max_request_bytes
-        return settings.max_image_request_bytes
+        except UnauthenticatedError as error:
+            return settings.max_request_bytes, error
+        return settings.max_image_request_bytes, None
 
     return limit_for
 

@@ -54,7 +54,7 @@ Assessed, not tested in a real call:
 ## While it listens
 
 - **Words appear muted and become final** when the speaker pauses.
-- **Questions**, of the others and your own, are highlighted and wait at the top. **Suggest an answer** asks the AI model. You can press any other sentence too.
+- **Questions of the others** are highlighted and wait at the top. **Suggest an answer** asks the AI model. You can press any other sentence too.
 - **Length:** Short, Balanced or Detailed. Beside a suggestion, choosing another length writes it again.
 - **Suggest at once** is off at first. When it is on, every question costs a request.
 - **Pause** stops hearing. **Stop** ends it; the text stays until you clear it, sign out or close QuickAssist.
@@ -77,6 +77,7 @@ What people say is untrusted text. The model is told to treat it as material and
 ## Limits
 
 - **Speakers** are told apart only as "You" (microphone) and "Others" (the meeting). Who among the others speaks is not known.
-- With a loudspeaker the microphone also hears the others. The same question from both within four seconds counts once, but the text appears twice. Use headphones.
+- With a loudspeaker the microphone also hears the others. Use headphones.
+- With **Computer and me** your own questions are never answered. With **Microphone** alone everybody in the room is heard through it, you too, so every question counts.
 - In the Windows application, after changing the speaker or headphones, start again.
 - An administrator sets how long one session may last (180 minutes at first).

@@ -182,7 +182,7 @@ test('settings are saved with the account, and the opacity on this computer', as
   fireEvent.change(screen.getByRole('slider', { name: 'Chat opacity' }), { target: { value: '80' } })
   expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.8')
   await waitFor(() => expect(rust.called('settings_change').at(-1)).toEqual({ change: { opacity: 80 } }))
-  expect(screen.getByText('v0.14.1')).toBeInTheDocument()
+  expect(screen.getByText('v0.14.2')).toBeInTheDocument()
 })
 
 test('shortcuts are changed in the menu, and Escape goes back one step', async () => {

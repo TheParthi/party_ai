@@ -1,6 +1,6 @@
 # QuickAssist AI: completion report
 
-Version 0.14.1, 24 December 2026. Phases 0 to 14 are implemented, tested and tagged. Evidence for each phase is in the
+Version 0.14.2, 24 December 2026. Phases 0 to 14 are implemented, tested and tagged. Evidence for each phase is in the
 [phase report](PHASE_COMPLETION_REPORT.md).
 
 **Ready for a controlled release: people you know, on a server you run.** Before a public one, four things are missing:
@@ -20,8 +20,8 @@ npm run dev:backend      # http://localhost:8200      (first terminal)
 npm run dev:admin        # http://localhost:5180      (second terminal)
 ```
 
-Then the clients: open `release/0.14.1/QuickAssist AI_0.14.1_x64-setup.exe`, and load the unpacked
-`quickassist-extension-chrome-0.14.1.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
+Then the clients: open `release/0.14.2/QuickAssist AI_0.14.2_x64-setup.exe`, and load the unpacked
+`quickassist-extension-chrome-0.14.2.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
 The first administrator: `npm run admin:create -- --email you@example.com --name "Your Name"`.
 
 ## 1. Features by phase
@@ -35,7 +35,7 @@ The first administrator: `npm run admin:create -- --email you@example.com --name
 | 11 | Capturing a window, questions in pictures, speech recognition on the server, meetings with suggested answers |
 | 12 | Edge, security audit, retention, measurements, release packages, release guides |
 | 13 | [The bar](quick-actions/shortcuts.md#the-bar) of the Windows application with its menu, four main shortcuts, themes and opacity; language of answers, kind of question and an additional prompt |
-| 14 | A captured area is answered at once, in the card under the bar; keys to scroll, to go through answers, to move the bar and to answer what was just said; a wide card for code. 0.14.1: one press takes the whole screen, questions from the microphone are answered too, and a sentence ends 0.1 s sooner |
+| 14 | A captured area is answered at once, in the card under the bar; keys to scroll, to go through answers, to move the bar and to answer what was just said; a wide card for code. 0.14.1: one press takes the whole screen, a stumble no longer hides a question, and a sentence ends 0.1 s sooner |
 
 ## 2. Architecture changes since phase 8
 
@@ -108,7 +108,7 @@ Keys and models can change without new clients.
 
 | Tests | Result |
 |---|---|
-| `npm run check`: 24 checks, with 253 + 302 backend, 63 admin, 196 extension, 53 + 38 desktop tests | All passed |
+| `npm run check`: 24 checks, with 252 + 303 backend, 63 admin, 196 extension, 53 + 38 desktop tests | All passed |
 | Extension in Chromium, Chrome 159, Edge 159 | 89 passed in each for 0.13.0. For 0.14.0 the tests of text, pictures and meetings again, in Chromium: 42 passed |
 | Windows application with the real backend | 60 passed, 2 left out: pixels of a capture and pasting need the visible screen and clipboard. Both passed in phase 9 |
 | Installer | 6 passed for 0.13.0. Not run for 0.14.0: it refuses to replace a program that is installed already |

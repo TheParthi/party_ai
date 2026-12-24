@@ -14,7 +14,7 @@ from app.speech import models
 from app.speech.engine import RATE
 from app.speech.listener import Listener, to_samples
 from app.speech.models import ENGLISH, SpeechModel, installed_model
-from app.speech.questions import QuestionFinder, categorize, is_question, is_same
+from app.speech.questions import QuestionFinder, categorize, is_question
 
 QUESTIONS = [
     ("Can you explain the difference between a process and a thread", C.TECHNICAL),
@@ -74,11 +74,6 @@ def test_questions_are_found_and_sorted(sentence: str, category: C) -> None:
 @pytest.mark.parametrize("sentence", NOT_QUESTIONS)
 def test_small_talk_and_statements_are_not_questions(sentence: str) -> None:
     assert not is_question(sentence)
-
-
-def test_what_the_microphone_hears_of_the_speaker_is_the_same_question() -> None:
-    assert is_same("Can you explain what a deadlock is", "can you explain what the deadlock is")
-    assert not is_same("What is a deadlock", "How do you test your code")
 
 
 def test_a_question_soon_after_another_is_a_follow_up() -> None:

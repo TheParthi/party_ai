@@ -1,6 +1,6 @@
 # Phase completion report
 
-State on 24 December 2026, version 0.14.1. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
+State on 24 December 2026, version 0.14.2. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -25,12 +25,12 @@ model on a local server, through the OpenAI-compatible provider. The same is tru
 
 ## Checks
 
-`npm run check` for version 0.14.1, 24 December 2026: all 24 checks passed.
+`npm run check` for version 0.14.2, 24 December 2026: all 24 checks passed.
 
 | Check | Result |
 |---|---|
-| Backend unit tests | 253 passed |
-| Backend integration tests, on PostgreSQL | 302 passed |
+| Backend unit tests | 252 passed |
+| Backend integration tests, on PostgreSQL | 303 passed |
 | Admin panel tests | 63 passed |
 | Extension unit and component tests | 196 passed |
 | Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed |
@@ -143,7 +143,7 @@ the bar took the light theme of Windows, so it now has a theme of its own, dark 
 | Criterion | Evidence |
 |---|---|
 | One press takes the whole screen and asks at once (0.14.1) | `6-bar.mjs` up to the message that a hidden desktop gives no picture; component and native tests |
-| A question from the microphone is answered as well, and one heard twice counts once (0.14.1) | `test_meeting.py`, `test_speech.py` |
+| Only questions of the others are answered when the computer is listened to; a stumble does not hide one | `test_meeting.py`, `test_speech.py` |
 | Letting go of the mouse captures the area and asks at once; the answer is in the card under the bar. A setting turns this off | `6-bar.mjs`, component tests, with a scripted provider |
 | Keys move the bar, scroll the answer, go to the earlier and later one, and answer what was just said while listening | `4-shortcuts.mjs`, `6-bar.mjs`, component tests. The program was told of the shortcut as Windows does it; no key was pressed |
 | The keys for scrolling and paging belong to other programs again when no answer is open | Native tests |

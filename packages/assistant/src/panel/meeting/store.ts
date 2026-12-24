@@ -252,8 +252,7 @@ export class Meeting {
   /** Answers what the others said last, also when it was not recognized as a question. */
   answerNow = () => {
     const { lines, sources } = this.state
-    // Nobody else has spoken yet: then it is about the user's own words.
-    const line = lines.findLast(({ source }) => source === 'MEETING' || !sources.includes('MEETING')) ?? lines.at(-1)
+    const line = lines.findLast(({ source }) => source === 'MEETING' || !sources.includes('MEETING'))
     if (!line) return
     this.choose(line)
     const question = this.state.questions.find(({ key }) => key === this.state.current)

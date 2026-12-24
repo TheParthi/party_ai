@@ -8,9 +8,11 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from PIL import Image
 from sqlalchemy import func, select, update
 
+from app.core.security import AccessClaims, create_access_token
 from app.models import MessageImage
 from app.models.enums import TaskType
 from app.schemas.asks import ImageAction
@@ -186,11 +188,24 @@ async def test_size_limits_follow_the_settings(
 async def test_large_bodies_need_a_valid_token(client: httpx.AsyncClient, user: httpx.AsyncClient) -> None:
     body = json.dumps({"images": [{"data": "A" * 400_000}]})
     headers = {"Content-Type": "application/json"}
-    assert (await client.post(IMAGE, content=body, headers=headers)).status_code == 413
+    refused = await client.post(IMAGE, content=body, headers=headers)
+    # Not "too large": a client renews an expired token only when it is told about it.
+    assert (refused.status_code, refused.json()["error"]["code"]) == (401, "invalid_token")
     forged = {**headers, "Authorization": "Bearer forged"}
-    assert (await client.post(IMAGE, content=body, headers=forged)).status_code == 413
+    assert (await client.post(IMAGE, content=body, headers=forged)).status_code == 401
     assert (await user.post(IMAGE, content=body, headers=headers)).status_code == 422
     assert (await user.post(ASK, content=body, headers=headers)).status_code == 413
+
+
+async def test_a_picture_with_an_expired_token_is_not_called_too_large(
+    app: FastAPI, client: httpx.AsyncClient
+) -> None:
+    past = app.state.settings.model_copy(update={"access_token_minutes": -1})
+    token = create_access_token(past, AccessClaims(uuid.uuid4(), uuid.uuid4()))
+    body = json.dumps({"images": [{"data": "A" * 400_000}]})
+    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token}"}
+    refused = await client.post(IMAGE, content=body, headers=headers)
+    assert (refused.status_code, refused.json()["error"]["code"]) == (401, "token_expired")
 
 
 def test_what_is_sent_on_is_a_clean_copy() -> None:

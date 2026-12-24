@@ -9,7 +9,7 @@ from collections.abc import Callable
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.errors import error_response
+from app.core.errors import AppError, error_response
 from app.core.logging import request_id_var
 
 logger = logging.getLogger("app.request")
@@ -66,9 +66,12 @@ class RequestContextMiddleware:
 
 
 class BodySizeLimitMiddleware:
-    """Rejects oversized bodies, including chunked ones that do not declare a length."""
+    """Rejects oversized bodies, including chunked ones that do not declare a length.
 
-    def __init__(self, app: ASGIApp, limit_for: Callable[[Scope], int]) -> None:
+    ``limit_for`` gives the limit, and what is wrong when it is only small because of something else.
+    """
+
+    def __init__(self, app: ASGIApp, limit_for: Callable[[Scope], tuple[int, AppError | None]]) -> None:
         self.app = app
         self.limit_for = limit_for
 
@@ -76,9 +79,13 @@ class BodySizeLimitMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        max_bytes = self.limit_for(scope)
+        max_bytes, reason = self.limit_for(scope)
         declared = Headers(scope=scope).get("content-length", "")
-        too_large = error_response(413, "request_too_large", "The request body is too large.")
+        too_large = (
+            error_response(reason.status_code, reason.code, reason.message)
+            if reason
+            else error_response(413, "request_too_large", "The request body is too large.")
+        )
         if declared.isdigit() and int(declared) > max_bytes:
             await too_large(scope, receive, send)
             return

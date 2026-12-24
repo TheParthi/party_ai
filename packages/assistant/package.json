@@ -1,12 +1,12 @@
 {
   "name": "@quickassist/assistant",
   "private": true,
-  "version": "0.14.1",
+  "version": "0.14.2",
   "type": "module",
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.1",
-    "@quickassist/shared-types": "^0.14.1",
-    "@quickassist/ui": "^0.14.1",
+    "@quickassist/shared-types": "^0.14.2",
+    "@quickassist/ui": "^0.14.2",
     "@tanstack/react-query": "^5.108.9",
     "highlight.js": "^11.13.0",
     "katex": "^0.19.1",
