@@ -40,13 +40,26 @@ class Engine(Protocol):
 
 class _SileroDetector:
     WINDOW = 512
+    LEAD = int(0.3 * RATE)
+    """Sound given from before the speech. A soft beginning, as in "Tell" or "How", is found too late."""
+    KEPT = 30 * RATE
 
     def __init__(self, vad: Any) -> None:
         self._vad = vad
         self._rest = array("f")
+        self._heard = array("f")
+        self._heard_from = 0
+        """Position of the first sample in `_heard`."""
+        self._given = 0
+        """Where the last finished piece ended. Its words must not come twice."""
 
     def feed(self, samples: Sequence[float]) -> None:
         self._rest.extend(samples)
+        self._heard.extend(samples)
+        old = len(self._heard) - self.KEPT
+        if old > 0:
+            del self._heard[:old]
+            self._heard_from += old
         whole = len(self._rest) - len(self._rest) % self.WINDOW
         for start in range(0, whole, self.WINDOW):
             self._vad.accept_waveform(self._rest[start : start + self.WINDOW].tolist())
@@ -59,15 +72,24 @@ class _SileroDetector:
         found = []
         while not self._vad.empty():
             piece = self._vad.front
-            found.append((piece.start, piece.samples))
+            start, samples = self._with_lead(piece.start, piece.samples)
+            self._given = piece.start + len(piece.samples)
+            found.append((start, samples))
             self._vad.pop()
         return found
+
+    def _with_lead(self, start: int, samples: Sequence[float]) -> tuple[int, Sequence[float]]:
+        begin = max(start - self.LEAD, self._given, self._heard_from)
+        if begin >= start:
+            return start, samples
+        lead = self._heard[begin - self._heard_from : start - self._heard_from]
+        return begin, [*lead, *samples]
 
     def current(self) -> Sequence[float] | None:
         if not self._vad.is_speech_detected():
             return None
-        samples: Sequence[float] = self._vad.current_segment.samples
-        return samples
+        piece = self._vad.current_segment
+        return self._with_lead(piece.start, piece.samples)[1]
 
 
 class SpeechEngine:

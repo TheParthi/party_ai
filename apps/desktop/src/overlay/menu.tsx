@@ -12,7 +12,7 @@ import { CapsOf, useShortcutsOn } from './caps'
 import { MoreSettings } from './more-settings'
 import { Plans } from './plans'
 import { Profile } from './profile'
-import { SettingsTab } from './settings-tab'
+import { AboutYou, SettingsTab } from './settings-tab'
 import { openCard, openTab, useBar, type Page, type Tab } from './store'
 import { useDrag } from './use-fit'
 
@@ -25,6 +25,7 @@ const TABS: { id: Tab; label: string; icon: LucideIcon; Component: () => ReactNo
 const PAGES: Record<Exclude<Page, null>, { title: string; Component: () => ReactNode }> = {
   shortcuts: { title: 'All shortcuts', Component: Everywhere },
   more: { title: 'More settings', Component: MoreSettings },
+  about: { title: 'About you', Component: AboutYou },
 }
 
 export function Menu() {

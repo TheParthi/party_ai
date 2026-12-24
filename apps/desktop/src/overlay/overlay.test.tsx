@@ -182,7 +182,44 @@ test('settings are saved with the account, and the opacity on this computer', as
   fireEvent.change(screen.getByRole('slider', { name: 'Chat opacity' }), { target: { value: '80' } })
   expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.8')
   await waitFor(() => expect(rust.called('settings_change').at(-1)).toEqual({ change: { opacity: 80 } }))
-  expect(screen.getByText('v0.14.2')).toBeInTheDocument()
+  expect(screen.getByText('v0.15.0')).toBeInTheDocument()
+})
+
+test('a resume is uploaded, and what was found can be corrected and removed', async () => {
+  const saved: unknown[] = []
+  const keep = (preferences: object) => (rust.auth!.user = { ...rust.auth!.user, preferences: { ...rust.auth!.user.preferences, ...preferences } })
+  rust.http['PATCH /auth/me'] = (request) => {
+    const { preferences } = JSON.parse(request.body!)
+    saved.push(preferences)
+    return { body: keep(preferences) }
+  }
+  rust.http['POST /assistant/resume'] = () => ({ status: 422, body: { error: { code: 'invalid_input', message: 'There is almost no text in this file.' } } })
+  const user = await openMenu('Settings')
+  await user.click(screen.getByRole('button', { name: /^Your resume/ }))
+  expect(await screen.findByRole('button', { name: 'Upload your resume' })).toBeInTheDocument()
+  const file = new File(['Java developer'], 'resume.txt', { type: 'text/plain' })
+  await user.upload(screen.getByLabelText('Resume file'), file)
+  expect(await screen.findByRole('alert')).toHaveTextContent('There is almost no text in this file.')
+  rust.http['POST /assistant/resume'] = () => ({ body: keep({ field: 'Backend development', background: '- Payments service' }) })
+  await user.upload(screen.getByLabelText('Resume file'), file)
+  expect(await screen.findByRole('textbox', { name: 'Your field' })).toHaveValue('Backend development')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'What answers know about you' })).toHaveValue('- Payments service')
+  expect(JSON.parse(rust.requests.filter(({ url }) => url.endsWith('/assistant/resume')).at(-1)!.body!)).toEqual({ data: btoa('Java developer') })
+  // The rules of the bar for typing hold here too: a pause saves.
+  await user.type(screen.getByRole('textbox', { name: 'Your field' }), ', Java')
+  await waitFor(() => expect(saved).toEqual([{ field: 'Backend development, Java' }]), { timeout: 3_000 })
+  await user.click(screen.getByRole('button', { name: 'Remove' }))
+  await waitFor(() => expect(saved.at(-1)).toEqual({ field: '', background: '' }))
+  expect(await screen.findByRole('button', { name: 'Upload your resume' })).toBeInTheDocument()
+  const field = screen.getByRole('textbox', { name: 'Your field' })
+  expect(field).toHaveValue('')
+  expect(saved).toHaveLength(2)
+  // Without a resume it can be written. Saving does not take the cursor away.
+  await user.type(field, 'Nursing')
+  await waitFor(() => expect(saved.at(-1)).toEqual({ field: 'Nursing' }), { timeout: 3_000 })
+  expect(await screen.findByRole('button', { name: 'Upload another resume' })).toBeInTheDocument()
+  expect(field).toHaveFocus()
 })
 
 test('shortcuts are changed in the menu, and Escape goes back one step', async () => {

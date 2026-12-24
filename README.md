@@ -65,7 +65,7 @@ provider keys cannot be read.
 5. **Windows application:** `npm run build:desktop` makes an installer. See [installing](docs/desktop/installation.md) and
    [the tools it needs](docs/desktop/packaging.md).
 
-6. **Meetings:** `npm run speech:install` downloads a speech model (104 MB) that runs on your own server. See
+6. **Meetings:** `npm run speech:install` downloads a speech model (482 MB) that runs on your own server. See
    [meetings](docs/meetings/meeting-assistant.md).
 
 Everything the extension does is also available through the [API](docs/api/api-reference.md).

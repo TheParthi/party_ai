@@ -36,6 +36,16 @@ ENGLISH = SpeechModel(
     sha256="17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b",
     files=("model.int8.onnx", "tokens.txt"),
 )
+ENGLISH_LARGE = SpeechModel(
+    id="parakeet-600m-en",
+    name="NVIDIA Parakeet TDT 0.6B v2",
+    languages=("English",),
+    licence="CC-BY-4.0",
+    archive="sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+    size=482_440_461,
+    sha256="6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714",
+    files=("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"),
+)
 EUROPEAN = SpeechModel(
     id="parakeet-600m-v3",
     name="NVIDIA Parakeet TDT 0.6B v3",
@@ -50,7 +60,8 @@ EUROPEAN = SpeechModel(
     sha256="a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1",
     files=("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"),
 )  # fmt: skip
-MODELS = {model.id: model for model in (ENGLISH, EUROPEAN)}
+MODELS = {model.id: model for model in (ENGLISH_LARGE, ENGLISH, EUROPEAN)}
+"""The best for English comes first."""
 
 VAD_FILE = "silero_vad.onnx"
 _VAD_SHA256 = "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"

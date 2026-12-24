@@ -18,6 +18,9 @@ from app.schemas.common import ApiInput, ApiModel, Email, Name, NewPassword
 
 CustomInstructions = Annotated[str, StringConstraints(max_length=1_500, strip_whitespace=True)]
 
+Field = Annotated[str, StringConstraints(max_length=120, strip_whitespace=True)]
+Background = Annotated[str, StringConstraints(max_length=4_000, strip_whitespace=True)]
+
 
 class Preferences(ApiModel):
     response_style: ResponseStyle = ResponseStyle.BALANCED
@@ -38,6 +41,10 @@ class Preferences(ApiModel):
     """What captured and selected questions are. Null lets the server find out."""
     custom_instructions: CustomInstructions = ""
     """Wishes of the user for every answer."""
+    field: Field = ""
+    """Profession or field of study. Words with several meanings are meant as in this field."""
+    background: Background = ""
+    """Experience, projects and skills, for questions about the user."""
 
 
 class PreferencesUpdate(ApiInput):
@@ -54,6 +61,13 @@ class PreferencesUpdate(ApiInput):
     answer_language: LanguageName | None = None
     question_type: QuestionKind | None = None
     custom_instructions: CustomInstructions | None = None
+    field: Field | None = None
+    background: Background | None = None
+
+
+class ResumeInput(ApiInput):
+    data: Annotated[str, StringConstraints(min_length=1, max_length=7_000_000)]
+    """A PDF, a Word document (.docx) or a text file, in Base64."""
 
 
 class UserOut(ApiModel):

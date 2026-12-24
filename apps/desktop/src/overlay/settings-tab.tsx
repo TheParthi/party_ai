@@ -1,11 +1,12 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { ChevronRight, Keyboard, Monitor, Moon, SlidersHorizontal, Sun, type LucideIcon } from 'lucide-react'
+import { ChevronRight, FileUser, Keyboard, Monitor, Moon, SlidersHorizontal, Sun, type LucideIcon } from 'lucide-react'
 import { Select } from '@ui/select'
 import { useCurrentUser } from '@/api/session'
 import type { Theme } from '@/api/theme'
 import { usePreference } from '@/panel/preference'
 import { useConfig } from '@/panel/query'
 import { AnswerLanguage, Expected, Wishes } from '@/panel/views/answer-preferences'
+import { Background } from '@/panel/views/background'
 import { changeSettings, useSettings } from '~/settings'
 import { RowText } from './menu'
 import { showOpacity } from './opacity'
@@ -13,8 +14,12 @@ import { openTab } from './store'
 
 export function SettingsTab() {
   const { version } = useSettings()
+  const { field } = useCurrentUser().preferences
   return (
     <div className="space-y-4">
+      <div className="list">
+        <Way icon={FileUser} title="Your resume" about={field || 'Upload it, so that answers fit your field'} onClick={() => openTab('settings', 'about')} />
+      </div>
       <Appearance />
       <Opacity />
       <div className="grid grid-cols-3 gap-2.5">
@@ -34,6 +39,8 @@ export function SettingsTab() {
     </div>
   )
 }
+
+export const AboutYou = () => <Background labelClass="name" />
 
 function Way({ icon: Icon, title, about, onClick }: { icon: LucideIcon; title: string; about: string; onClick: () => void }) {
   return (

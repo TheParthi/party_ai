@@ -132,6 +132,8 @@ async def test_preferences_persist_and_apply(user: httpx.AsyncClient, platform: 
         "answer_language": None,
         "question_type": None,
         "custom_instructions": "",
+        "field": "",
+        "background": "",
     }
     await user.patch(ME, json={"preferences": {"response_style": "CONCISE"}})
     changed = await user.patch(ME, json={"preferences": {"target_language": "Hindi"}})

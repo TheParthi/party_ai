@@ -1,6 +1,6 @@
 # QuickAssist AI: completion report
 
-Version 0.14.2, 24 December 2026. Phases 0 to 14 are implemented, tested and tagged. Evidence for each phase is in the
+Version 0.15.0, 24 December 2026. Phases 0 to 14 are implemented, tested and tagged. Evidence for each phase is in the
 [phase report](PHASE_COMPLETION_REPORT.md).
 
 **Ready for a controlled release: people you know, on a server you run.** Before a public one, four things are missing:
@@ -20,8 +20,8 @@ npm run dev:backend      # http://localhost:8200      (first terminal)
 npm run dev:admin        # http://localhost:5180      (second terminal)
 ```
 
-Then the clients: open `release/0.14.2/QuickAssist AI_0.14.2_x64-setup.exe`, and load the unpacked
-`quickassist-extension-chrome-0.14.2.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
+Then the clients: open `release/0.15.0/QuickAssist AI_0.15.0_x64-setup.exe`, and load the unpacked
+`quickassist-extension-chrome-0.15.0.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
 The first administrator: `npm run admin:create -- --email you@example.com --name "Your Name"`.
 
 ## 1. Features by phase
@@ -78,6 +78,7 @@ The first administrator: `npm run admin:create -- --email you@example.com --name
 | `GET /speech/stream` (WebSocket), `POST /answer/meeting` | 11 |
 | `GET /assistant/config` also gives `speech` and `conversation_retention_days`; `action: QUESTION` for pictures | 11, 12 |
 | `answer_language`, `question_type`, `custom_instructions` in `preferences` of `PATCH /auth/me` | 13 |
+| `POST /assistant/resume`; `field`, `background` in `preferences` | 14 |
 
 Nothing was removed: [reference](api/api-reference.md).
 
@@ -96,7 +97,7 @@ Nothing was removed: [reference](api/api-reference.md).
 ## 15 and 16. Models and providers
 
 Any model of Google Gemini, OpenAI, Anthropic Claude, xAI Grok, Groq, OpenRouter, or a server with OpenAI's API. An administrator enters provider, key, model, price and route; the provider confirms that
-the model exists. Pictures need a model that accepts them. Speech: Parakeet 110M (English, tested) and 0.6B v3 (25 European languages, not tested).
+the model exists. Pictures need a model that accepts them. Speech: Parakeet 0.6B v2 and 110M (English, tested) and 0.6B v3 (25 European languages, not tested).
 Keys and models can change without new clients.
 
 ## 17. Costs
@@ -108,7 +109,7 @@ Keys and models can change without new clients.
 
 | Tests | Result |
 |---|---|
-| `npm run check`: 24 checks, with 252 + 303 backend, 63 admin, 196 extension, 53 + 38 desktop tests | All passed |
+| `npm run check`: 24 checks, with 272 + 306 backend, 63 admin, 196 extension, 54 + 38 desktop tests | All passed |
 | Extension in Chromium, Chrome 159, Edge 159 | 89 passed in each for 0.13.0. For 0.14.0 the tests of text, pictures and meetings again, in Chromium: 42 passed |
 | Windows application with the real backend | 60 passed, 2 left out: pixels of a capture and pasting need the visible screen and clipboard. Both passed in phase 9 |
 | Installer | 6 passed for 0.13.0. Not run for 0.14.0: it refuses to replace a program that is installed already |

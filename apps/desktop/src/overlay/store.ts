@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 export type Card = 'menu' | 'answer' | 'listen'
 export type Tab = 'home' | 'settings' | 'plans' | 'profile'
 /** A page behind one of the tabs, with a way back. */
-export type Page = 'shortcuts' | 'more' | null
+export type Page = 'shortcuts' | 'more' | 'about' | null
 
 /** Programs need long lines and many of them, so an answer with code has a size of its own. */
 export type Size = 'text' | 'code'

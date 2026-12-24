@@ -41,7 +41,7 @@ def tls_context() -> ssl.SSLContext:
     return httpx.create_ssl_context()
 
 
-_TAKES_IMAGES = re.compile(r"/api/v1/(answer/image|conversations/[^/]+/regenerate)")
+_TAKES_FILES = re.compile(r"/api/v1/(answer/image|assistant/resume|conversations/[^/]+/regenerate)")
 
 
 def body_limits(settings: Settings) -> Callable[[Scope], tuple[int, AppError | None]]:
@@ -52,7 +52,7 @@ def body_limits(settings: Settings) -> Callable[[Scope], tuple[int, AppError | N
     """
 
     def limit_for(scope: Scope) -> tuple[int, AppError | None]:
-        if not _TAKES_IMAGES.fullmatch(scope["path"]):
+        if not _TAKES_FILES.fullmatch(scope["path"]):
             return settings.max_request_bytes, None
         kind, _, token = Headers(scope=scope).get("authorization", "").partition(" ")
         try:

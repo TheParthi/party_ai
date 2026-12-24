@@ -14,8 +14,10 @@ Requests go from your server to the provider of the model that an administrator 
 | Send a picture | The picture, written again without location and camera details |
 | Work with code | The code, the error message and your preferred language |
 | Ask for a suggestion in a meeting | The question, up to 8,000 characters said before it, and your note. Never sound |
+| Upload your resume under Settings | Its text, once, without e-mail addresses, phone numbers and links. A name in it is sent. The file is not stored |
+| Ask anything afterwards, except for translating, rewriting and summarizing | Also your field and what answers know about you, as Settings shows it. Remove takes both away |
 
-**Never:** your name, email address or account number, your password, provider keys of others, the clipboard, sound, or anything from other conversations.
+**Never:** the name of your account, your email address or account number, your password, provider keys of others, the clipboard, sound, or anything from other conversations.
 The provider sees the address of your server, not yours. Its own rules decide how long it keeps texts and whether it trains with them; free tiers often do.
 
 ## On your server

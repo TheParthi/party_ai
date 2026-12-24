@@ -17,6 +17,7 @@ import { ViewPage } from '../header'
 import { usePreference, useTheme } from '../preference'
 import { CONVERSATIONS, queryClient, useConfig } from '../query'
 import { AnswerLanguage, Expected, Wishes } from './answer-preferences'
+import { Background } from './background'
 import { ServerAddress } from './server-address'
 
 export default function SettingsView() {
@@ -24,6 +25,9 @@ export default function SettingsView() {
     <ViewPage title="Settings">
       <Part title="Account">
         <Account />
+      </Part>
+      <Part title="About you">
+        <Background />
       </Part>
       <Part title="Answers">
         <Answers />

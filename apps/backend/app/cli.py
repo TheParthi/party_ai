@@ -132,7 +132,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     command = commands.add_parser("install-speech", help="download a speech recognition model")
     command.add_argument(
-        "--model", choices=["parakeet-110m-en", "parakeet-600m-v3"], default="parakeet-110m-en"
+        "--model",
+        choices=["parakeet-600m-en", "parakeet-110m-en", "parakeet-600m-v3"],
+        default="parakeet-600m-en",
     )
     command.set_defaults(run=install_speech)
 

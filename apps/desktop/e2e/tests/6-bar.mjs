@@ -65,6 +65,27 @@ export default async function ({ test, stack, restart }) {
       assert.ok(Math.abs(nextX - x) <= 1 && nextY === y, 'the menu opened in its place')
     })
 
+    await test('a resume tells answers what the field of the user is', async () => {
+      const account = await stack.client(stack.user.email, stack.user.password)
+      await bar.getByRole('tab', { name: 'Settings' }).click()
+      await button(/^Your resume/).click()
+      const text = 'Asha Rao, asha@example.com. Backend developer with three years of Java and Spring Boot. Built a payments service.'
+      await bar.locator('input[type=file]').setInputFiles({ name: 'resume.txt', mimeType: 'text/plain', buffer: Buffer.from(text) })
+      await button('Upload another resume').waitFor()
+      await fits()
+      assert.equal(await bar.getByRole('textbox', { name: 'Your field' }).inputValue(), 'Backend development with Java')
+      const read = JSON.stringify(stack.provider.requests.at(-1))
+      assert.ok(read.includes('Spring Boot') && !read.includes('asha@example.com'), 'contact details stay on the server')
+      await account('POST', '/answer/text', { message: 'What are the ACID properties?' })
+      assert.match(JSON.stringify(stack.provider.requests.at(-1)), /Field: Backend development with Java/)
+      await button('Remove').click()
+      await button('Upload your resume').waitFor()
+      const saved = async () => (await account('GET', '/auth/me')).preferences
+      await until(async () => (await saved()).field + (await saved()).background === '', 'both to be removed on the server')
+      await button('Back').click()
+      await bar.getByRole('tab', { name: 'Home' }).click()
+    })
+
     await test('the menu shows what is set up, and settings are kept', async () => {
       await bar.getByText('No spending limit is set for you').waitFor()
       await button('See plan').click()

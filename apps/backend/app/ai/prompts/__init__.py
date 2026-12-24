@@ -7,6 +7,7 @@ import uuid
 from dataclasses import dataclass
 
 from app.ai.adapters.base import ImageData
+from app.ai.prompts.background import READ_RESUME, background_rule
 from app.ai.prompts.base import (
     FORMAT_RULE,
     IMAGE_RULE,
@@ -30,6 +31,7 @@ __all__ = [
     "CLASSIFY_CATEGORY",
     "HISTORY_CATEGORY",
     "MEETING",
+    "RESUME_CATEGORY",
     "Ask",
     "Brief",
     "PreparedImage",
@@ -46,6 +48,9 @@ HISTORY_CATEGORY = "HISTORY_SUMMARY"
 CLASSIFY_CATEGORY = "CLASSIFY"
 """Not something a user can ask for either. It finds out what kind of question a text is."""
 
+RESUME_CATEGORY = "RESUME"
+"""Finds the field of the user in their résumé."""
+
 ANSWER = "ANSWER"
 """Answer a question in the way that its kind needs. ``AskDetails.kind`` names the template."""
 
@@ -57,6 +62,7 @@ _TEMPLATES: dict[TaskType, dict[str, Template]] = {
         **TEXT_TEMPLATES,
         HISTORY_CATEGORY: HISTORY_SUMMARY,
         CLASSIFY_CATEGORY: CLASSIFY,
+        RESUME_CATEGORY: READ_RESUME,
         MEETING: MEETING_TEMPLATE,
     },
     TaskType.IMAGE: IMAGE_TEMPLATES,
@@ -132,6 +138,16 @@ def request_line(ask: Ask) -> str:
     return "\n\n".join(part for part in (request, ask.message) if part)
 
 
+_OF_THE_TEXT = {
+    TextAction.TRANSLATE,
+    TextAction.REWRITE,
+    TextAction.IMPROVE,
+    TextAction.FIX_GRAMMAR,
+    TextAction.SUMMARIZE,
+}
+"""These give a text back. Who the user is does not matter for them."""
+
+
 def _wishes(ask: Ask, preferences: Preferences) -> list[str]:
     """What the user wants of every answer. The administrator's instruction and the rules about material stand above it."""
     details, rules = ask.details, []
@@ -144,6 +160,8 @@ def _wishes(ask: Ask, preferences: Preferences) -> list[str]:
             )
     if preferences.answer_language and details.action != TextAction.TRANSLATE:
         rules.append(f"Write the answer in {preferences.answer_language}. Leave code and names as they are.")
+    if (preferences.field or preferences.background) and details.action not in _OF_THE_TEXT:
+        rules.append(background_rule(preferences.field, preferences.background))
     if preferences.custom_instructions:
         wishes = wrap_material("wishes of the user", preferences.custom_instructions)
         rules.append(

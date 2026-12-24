@@ -1,6 +1,6 @@
 # Phase completion report
 
-State on 24 December 2026, version 0.14.2. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
+State on 24 December 2026, version 0.15.0. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -25,18 +25,18 @@ model on a local server, through the OpenAI-compatible provider. The same is tru
 
 ## Checks
 
-`npm run check` for version 0.14.2, 24 December 2026: all 24 checks passed.
+`npm run check` for version 0.15.0, 24 December 2026: all 24 checks passed.
 
 | Check | Result |
 |---|---|
-| Backend unit tests | 252 passed |
-| Backend integration tests, on PostgreSQL | 303 passed |
+| Backend unit tests | 272 passed |
+| Backend integration tests, on PostgreSQL | 306 passed |
 | Admin panel tests | 63 passed |
 | Extension unit and component tests | 196 passed |
-| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed |
-| Windows application, component tests | 53 passed |
+| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed |
+| Windows application, component tests | 54 passed |
 | Windows application, native tests in Rust, and lint | 38 passed |
-| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9) |
+| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.15.0 the bar and meetings again: 21 passed |
 | Installer: install, start, upgrade, uninstall (`test:install`) | 6 passed for 0.13.0, unsigned; not run for 0.14.0. Phase 9 also with a test certificate |
 | Backend lint, format, types (Ruff, mypy) | Passed |
 | Admin panel lint, types, production build | Passed. Vite warns that the main bundle is over 500 kB |

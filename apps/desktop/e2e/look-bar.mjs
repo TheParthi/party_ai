@@ -65,6 +65,10 @@ try {
       await bar.keyboard.press('Escape')
       await button(/^More settings/).click()
     })
+    await step(`${mode}-about`, async () => {
+      await bar.keyboard.press('Escape')
+      await button(/^Your resume/).click()
+    })
     await step(`${mode}-shortcuts`, async () => {
       await bar.keyboard.press('Escape')
       await button(/^Edit shortcuts/).click()

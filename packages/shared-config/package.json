@@ -1,6 +1,6 @@
 {
   "name": "@quickassist/shared-config",
   "private": true,
-  "version": "0.14.2",
+  "version": "0.15.0",
   "exports": { "./tsconfig.web.json": "./tsconfig.web.json" }
 }

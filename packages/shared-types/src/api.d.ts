@@ -801,6 +801,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read My Resume
+         * @description Find the user's field and background in a résumé, and keep them as preferences.
+         *
+         *     One AI request. The file and its full text are not stored.
+         */
+        post: operations["read_my_resume_api_v1_assistant_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations": {
         parameters: {
             query?: never;
@@ -2186,6 +2208,16 @@ export interface components {
              * @default
              */
             custom_instructions: string;
+            /**
+             * Field
+             * @default
+             */
+            field: string;
+            /**
+             * Background
+             * @default
+             */
+            background: string;
         };
         /**
          * PreferencesUpdate
@@ -2209,6 +2241,10 @@ export interface components {
             question_type?: components["schemas"]["QuestionKind"] | null;
             /** Custom Instructions */
             custom_instructions?: string | null;
+            /** Field */
+            field?: string | null;
+            /** Background */
+            background?: string | null;
         };
         /** ProfileUpdate */
         ProfileUpdate: {
@@ -2396,6 +2432,11 @@ export interface components {
          * @enum {string}
          */
         ResponseStyle: "CONCISE" | "BALANCED" | "DETAILED";
+        /** ResumeInput */
+        ResumeInput: {
+            /** Data */
+            data: string;
+        };
         /** RevokedSessions */
         RevokedSessions: {
             /** Revoked */
@@ -2886,7 +2927,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.14.2
+             * @default 0.15.0
              */
             version: string;
             /**
@@ -3235,7 +3276,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.14.2
+             * @default 0.15.0
              */
             version: string;
             /**
@@ -5202,6 +5243,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OwnUsage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_my_resume_api_v1_assistant_resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
                 };
             };
             /** @description Client Error */

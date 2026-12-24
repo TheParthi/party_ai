@@ -39,6 +39,7 @@ const program = (language, code = PROGRAMS[language]) => `## Code\n\n\`\`\`${lan
 
 /** The latest message decides the answer, so tests stay readable. */
 function reply(text) {
+  if (/^Read this résumé/.test(text)) return 'FIELD: Backend development with Java\nBACKGROUND:\n- Built a payments service'
   if (/broken program/i.test(text)) return program('Python', 'def twice(x:\n    return x *')
   const language = text.match(/^Solve this problem in (.+)\.$/m)?.[1]
   if (language) return program(language)

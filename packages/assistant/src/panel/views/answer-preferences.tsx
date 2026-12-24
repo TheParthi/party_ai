@@ -1,6 +1,7 @@
 /** Choices about every answer. Settings has them, and the menu of the Windows application. */
 import { useEffect, useId, useRef, useState } from 'react'
 import { Select } from '@ui/select'
+import { Input } from '@ui/input'
 import { Textarea } from '@ui/textarea'
 import type { FieldControlProps } from '@ui/field'
 import { useCurrentUser } from '@/api/session'
@@ -44,9 +45,23 @@ export function Expected(control: Control) {
 const MAX_WISHES = 1_500
 const TYPING_PAUSE_MS = 900
 
+export function Wishes({ label = 'Additional instructions', labelClass, rows = 3 }: { label?: string; labelClass?: string; rows?: number }) {
+  return <SavedText name="custom_instructions" label={label} labelClass={labelClass} max={MAX_WISHES} rows={rows} placeholder="Add custom instructions for the model" />
+}
+
+type SavedTextProps = {
+  name: 'custom_instructions' | 'field' | 'background'
+  label: string
+  labelClass?: string
+  max: number
+  /** One row takes no line breaks. */
+  rows: number
+  placeholder: string
+}
+
 /** Saved after a pause in typing, and when the field is left. */
-export function Wishes({ label = 'Additional instructions', labelClass = 'text-sm font-medium', rows = 3 }: { label?: string; labelClass?: string; rows?: number }) {
-  const saved = useCurrentUser().preferences.custom_instructions
+export function SavedText({ name, label, labelClass = 'text-sm font-medium', max, rows, placeholder }: SavedTextProps) {
+  const saved = useCurrentUser().preferences[name]
   const { mutate } = usePreference()
   const id = useId()
   const [text, setText] = useState(saved)
@@ -56,16 +71,21 @@ export function Wishes({ label = 'Additional instructions', labelClass = 'text-s
   })
   useEffect(() => {
     if (text.trim() === saved) return
-    const timer = setTimeout(() => mutate({ custom_instructions: text.trim() }), TYPING_PAUSE_MS)
+    const timer = setTimeout(() => mutate({ [name]: text.trim() }), TYPING_PAUSE_MS)
     return () => clearTimeout(timer)
-  }, [text, saved, mutate])
+  }, [name, text, saved, mutate])
   useEffect(
     () => () => {
       const { text: last, saved: before } = latest.current
-      if (last.trim() !== before) mutate({ custom_instructions: last.trim() })
+      if (last.trim() !== before) mutate({ [name]: last.trim() })
     },
-    [mutate],
+    [name, mutate],
   )
+  const onChange = (event: { target: { value: string } }) => setText(event.target.value)
+  const onBlur = () => {
+    if (text.trim() !== saved) mutate({ [name]: text.trim() })
+  }
+  const control = { id, maxLength: max, value: text, placeholder, onChange, onBlur }
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
@@ -73,10 +93,10 @@ export function Wishes({ label = 'Additional instructions', labelClass = 'text-s
           {label}
         </label>
         <span className="text-xs text-muted tabular-nums">
-          {text.length}/{MAX_WISHES}
+          {text.length}/{max}
         </span>
       </div>
-      <Textarea id={id} rows={rows} maxLength={MAX_WISHES} value={text} placeholder="Add custom instructions for the model" onChange={(event) => setText(event.target.value)} />
+      {rows === 1 ? <Input {...control} /> : <Textarea {...control} rows={rows} />}
     </div>
   )
 }

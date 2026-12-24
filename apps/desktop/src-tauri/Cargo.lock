@@ -3239,7 +3239,7 @@ dependencies = [
 
 [[package]]
 name = "quickassist-desktop"
-version = "0.14.2"
+version = "0.15.0"
 dependencies = [
  "cpal",
  "futures-util",

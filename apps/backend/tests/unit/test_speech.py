@@ -6,12 +6,13 @@ import tarfile
 from array import array
 from collections.abc import Sequence
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from app.schemas.meeting import QuestionCategory as C
 from app.speech import models
-from app.speech.engine import RATE
+from app.speech.engine import RATE, _SileroDetector
 from app.speech.listener import Listener, to_samples
 from app.speech.models import ENGLISH, SpeechModel, installed_model
 from app.speech.questions import QuestionFinder, categorize, is_question
@@ -201,6 +202,49 @@ def test_the_rest_of_a_cut_sentence_is_no_question(rest: str) -> None:
 def test_no_partial_texts_while_behind() -> None:
     listener = Listener(Script())
     assert listener.hear(sound(2, True), 2.0, behind=True) == []
+
+
+class FakeVad:
+    """Finds two pieces of speech that touch, and a third far away."""
+
+    def __init__(self) -> None:
+        self.found = [SimpleNamespace(start=start, samples=[1.0] * 1_000) for start in (8_000, 9_100, 40_000)]
+
+    def accept_waveform(self, samples: list[float]) -> None: ...
+    def empty(self) -> bool:
+        return not self.found
+
+    @property
+    def front(self) -> SimpleNamespace:
+        return self.found[0]
+
+    current_segment = front
+
+    def is_speech_detected(self) -> bool:
+        return True
+
+    def pop(self) -> None:
+        self.found.pop(0)
+
+
+def test_the_soft_beginning_of_a_sentence_is_kept_and_no_sound_comes_twice() -> None:
+    detector = _SileroDetector(FakeVad())
+    detector.feed([0.5] * 60_000)
+    assert len(detector.current() or []) == 1_000 + detector.LEAD
+    pieces = detector.take()
+    assert [start for start, _ in pieces] == [8_000 - detector.LEAD, 9_000, 40_000 - detector.LEAD]
+    assert [len(samples) for _, samples in pieces] == [1_000 + detector.LEAD, 1_100, 1_000 + detector.LEAD]
+    assert list(pieces[1][1][:101]) == [0.5] * 100 + [1.0]
+
+
+def test_the_best_installed_model_for_english_is_taken(tmp_path: Path) -> None:
+    (tmp_path / models.VAD_FILE).touch()
+    for model in (ENGLISH, models.ENGLISH_LARGE):
+        (tmp_path / model.id).mkdir()
+        for name in model.files:
+            (tmp_path / model.id / name).touch()
+        assert installed_model(tmp_path) is model
+    assert installed_model(tmp_path, ENGLISH.id) is ENGLISH
 
 
 def test_a_model_is_installed_only_when_its_archive_is_the_checked_one(
