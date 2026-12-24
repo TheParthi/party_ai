@@ -10,6 +10,7 @@ import { Rust } from './test/rust'
 
 const row = (action: Shortcut['action'], keys: string | null, change: Partial<Shortcut> = {}): Shortcut => ({ action, keys, enabled: true, default: keys, warning: null, problem: null, ...change })
 const LIST: Shortcuts = {
+  revision: 1,
   on: true,
   actions: [row('answer', 'Ctrl+Shift+A', { warning: 'Chrome searches the open tabs with these keys.' }), row('solve', null), row('cancel', 'Esc'), row('hide', 'Ctrl+Shift+H', { problem: 'Another program already uses these keys.' })],
 }
@@ -55,6 +56,24 @@ test('says which keys are missed elsewhere and which do not work', async () => {
   await view()
   expect(screen.getByText('Chrome searches the open tabs with these keys.')).toBeInTheDocument()
   expect(screen.getByRole('alert')).toHaveTextContent('Another program already uses these keys.')
+})
+
+test('an older answer that arrives last does not bring the old keys back', async () => {
+  await view()
+  const chosen = { ...LIST, revision: 3, actions: [row('answer', 'Ctrl+Q')] }
+  const answer = () => screen.getByRole('button', { name: /^Change the keys for: Answer the selected question/ })
+  await act(() => rust.emit('shortcuts-changed', chosen))
+  expect(answer()).toHaveAccessibleName(/Now Ctrl\+Q$/)
+  await act(() => rust.emit('shortcuts-changed', { ...LIST, revision: 2 }))
+  expect(answer()).toHaveAccessibleName(/Now Ctrl\+Q$/)
+  // The settings are kept the same way.
+  const copying = () => screen.getByRole('switch', { name: /copy/i })
+  await act(() => rust.emit('settings-changed', { ...rust.settings, revision: 9, copySelection: false }))
+  expect(copying()).not.toBeChecked()
+  await act(() => rust.emit('settings-changed', { ...rust.settings, revision: 8, copySelection: true }))
+  expect(copying()).not.toBeChecked()
+  await act(() => rust.emit('settings-changed', { ...rust.settings, revision: 10, copySelection: true }))
+  expect(copying()).toBeChecked()
 })
 
 test('records new keys, gives the old ones back meanwhile, and refuses a duplicate', async () => {

@@ -8,9 +8,9 @@ import { ViewPage } from '@/panel/header'
 import { SettingRow } from '@/panel/views/setting-row'
 import { Keys } from '@/shared/keys'
 import { IN_WINDOW } from '~/keys'
-import { native, onShortcuts, onTried, type Action, type Shortcut, type Shortcuts } from '~/native'
+import { native, onTried, type Action, type Shortcut, type Shortcuts } from '~/native'
 import { readPress } from '@/shared/press'
-import { changeSettings, useSettings } from '~/settings'
+import { changeSettings, useSettings, useShortcuts } from '~/settings'
 import { SwitchRow } from './this-computer'
 
 const LABELS: Record<Action, string> = {
@@ -79,19 +79,20 @@ export default function ShortcutsView() {
 
 export function Everywhere() {
   const { copySelection } = useSettings()
-  const [shortcuts, setShortcuts] = useState<Shortcuts | null>(null)
+  const [shortcuts, show] = useShortcuts()
   const [recording, setRecording] = useState<Action | null>(null)
   /** While trying: the actions whose keys have arrived. */
   const [tried, setTried] = useState<Action[] | null>(null)
 
-  const change = useCallback((next: Promise<Shortcuts>) => {
-    next.then(setShortcuts, (problem) => toast.error(reasonOf(problem)))
-  }, [])
+  const change = useCallback(
+    (next: Promise<Shortcuts>) => next.then(show, (problem) => void toast.error(reasonOf(problem))),
+    [show],
+  )
   useEffect(() => {
-    change(native.shortcuts())
-    const ends = [onShortcuts(setShortcuts), onTried((action) => setTried((before) => before && [...before, action]))]
+    void change(native.shortcuts())
+    const end = onTried((action) => setTried((before) => before && [...before, action]))
     return () => {
-      for (const end of ends) end()
+      end()
       void native.shortcutsMode({ recording: false, trying: false })
     }
   }, [change])
@@ -101,18 +102,18 @@ export function Everywhere() {
   const record = (action: Action | null) => {
     setRecording(action)
     setTried(null)
-    change(native.shortcutsMode({ recording: action !== null, trying: false }))
+    void change(native.shortcutsMode({ recording: action !== null, trying: false }))
   }
   const tryThem = (trying: boolean) => {
     setTried(trying ? [] : null)
-    change(native.shortcutsMode({ recording: false, trying }))
+    void change(native.shortcutsMode({ recording: false, trying }))
   }
   const isChanged = actions.some((row) => row.keys !== row.default || !row.enabled)
 
   return (
     <section aria-label="In every program" className="space-y-4">
       <h2 className="text-lg font-semibold">In every program</h2>
-      <SwitchRow title="Use these shortcuts" checked={on} onChange={(next) => change(native.turnShortcuts(next))}>
+      <SwitchRow title="Use these shortcuts" checked={on} onChange={(next) => void change(native.turnShortcuts(next))}>
         Windows gives these keys to Party, so other programs no longer get them. Party sees no other key you press.
       </SwitchRow>
       <ul className="text-sm">
@@ -127,7 +128,7 @@ export function Everywhere() {
             onStop={() => record(null)}
             onSet={(keys, enabled) => {
               setRecording(null)
-              native.setShortcut(row.action, keys, enabled).then(setShortcuts, (problem) => toast.error(reasonOf(problem))).finally(() => void native.shortcutsMode({ recording: false, trying: false }))
+              void change(native.setShortcut(row.action, keys, enabled)).finally(() => void native.shortcutsMode({ recording: false, trying: false }))
               setTried(null)
             }}
           />
@@ -142,7 +143,7 @@ export function Everywhere() {
         <Button size="sm" disabled={!on} onClick={() => tryThem(tried === null)}>
           {tried ? 'Stop trying' : 'Try the shortcuts'}
         </Button>
-        <Button size="sm" disabled={!isChanged} onClick={() => change(native.resetShortcuts())}>
+        <Button size="sm" disabled={!isChanged} onClick={() => void change(native.resetShortcuts())}>
           Reset all keys
         </Button>
       </div>

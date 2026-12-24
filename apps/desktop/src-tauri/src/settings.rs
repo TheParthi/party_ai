@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -79,6 +80,15 @@ impl Default for Settings {
     }
 }
 
+/// The number of the next answer about settings or keys. Take it first, and then read what the answer says.
+///
+/// The answer to a window and the announcement to all of them go different ways, so an older one can arrive last.
+/// A window keeps the one with the highest number.
+pub fn next_revision() -> u64 {
+    static LAST: AtomicU64 = AtomicU64::new(0);
+    LAST.fetch_add(1, Ordering::SeqCst) + 1
+}
+
 pub struct Store {
     file: PathBuf,
     current: Mutex<Settings>,
@@ -98,15 +108,24 @@ impl Store {
     /// Changes the named settings and leaves the rest. Returns why it was refused.
     pub fn change(&self, change: Value) -> Result<Settings, String> {
         let Value::Object(change) = change else { return Err("Settings must be an object.".into()) };
-        let mut current = self.current.lock().unwrap();
-        let mut all = serde_json::to_value(&*current).map_err(|error| error.to_string())?;
-        for (name, value) in change {
-            match all.get_mut(&name) {
-                Some(place) => *place = value,
-                None => return Err(format!("There is no setting “{name}”.")),
+        self.edit(|settings| {
+            let mut all = serde_json::to_value(&*settings).map_err(|error| error.to_string())?;
+            for (name, value) in change {
+                match all.get_mut(&name) {
+                    Some(place) => *place = value,
+                    None => return Err(format!("There is no setting “{name}”.")),
+                }
             }
-        }
-        let mut next: Settings = serde_json::from_value(all).map_err(|error| error.to_string())?;
+            *settings = serde_json::from_value(all).map_err(|error| error.to_string())?;
+            Ok(())
+        })
+    }
+
+    /// For a change that depends on what is set now. Nothing else can change in between.
+    pub fn edit(&self, edit: impl FnOnce(&mut Settings) -> Result<(), String>) -> Result<Settings, String> {
+        let mut current = self.current.lock().unwrap();
+        let mut next = current.clone();
+        edit(&mut next)?;
         next.opacity = next.opacity.clamp(LEAST_OPACITY, 100);
         self.save(&next).map_err(|_| "The settings could not be written to disk.".to_string())?;
         *current = next.clone();
@@ -146,6 +165,25 @@ mod tests {
         assert_eq!(again.close_to_tray, Some(false));
         assert_eq!(again.backend_url, DEFAULT_BACKEND);
         assert_eq!(store.change(json!({ "opacity": 10 })).unwrap().opacity, LEAST_OPACITY);
+    }
+
+    #[test]
+    fn changes_at_the_same_moment_are_all_kept() {
+        let store = &Store::open(file("together"));
+        std::thread::scope(|all| {
+            for action in ["answer", "explain", "hide", "listen", "pause", "send"] {
+                all.spawn(move || {
+                    let off = |settings: &mut Settings| {
+                        settings.shortcuts.insert(action.into(), Shortcut { keys: None, enabled: false });
+                        Ok(())
+                    };
+                    store.edit(off).unwrap()
+                });
+            }
+        });
+        assert_eq!(store.get().shortcuts.len(), 6);
+        assert!(store.edit(|_| Err("no".into())).is_err());
+        assert_eq!(store.get().shortcuts.len(), 6, "a refused change changes nothing");
     }
 
     #[test]

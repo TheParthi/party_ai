@@ -7,7 +7,12 @@ import type { Theme } from '@/api/theme'
 import type { Auth, Reply, SoundSource, SpeechEvent } from '@/platform'
 import type { Intent, IntentBody } from '@/shared/intents'
 
-export type Settings = {
+/** Grows with every answer of the program about settings or keys. */
+type Answer = { revision: number }
+/** An answer and the announcement of the same change come by different ways, so an older one can arrive last. The newest counts. */
+export const newest = <T extends Answer>(now: T | null, next: T) => (now && next.revision < now.revision ? now : next)
+
+export type Settings = Answer & {
   backendUrl: string
   startMinimized: boolean
   startWithWindows: boolean
@@ -26,7 +31,7 @@ export type Settings = {
   barTheme: Theme
   version: string
 }
-export type SettingsChange = Partial<Omit<Settings, 'backendUrl' | 'version' | 'shortcutsOn'>>
+export type SettingsChange = Partial<Omit<Settings, 'backendUrl' | 'version' | 'shortcutsOn' | 'revision'>>
 /** In `src-tauri/src/shortcuts.rs`. */
 export type Action =
   | 'answer'
@@ -66,7 +71,7 @@ export type Shortcut = {
   /** Why they do not work now. */
   problem: string | null
 }
-export type Shortcuts = { on: boolean; actions: Shortcut[] }
+export type Shortcuts = Answer & { on: boolean; actions: Shortcut[] }
 export type Microphone = { id: string; name: string; isDefault: boolean }
 export type PlainResponse = { status: number; headers: Record<string, string>; body: string }
 /** Shares of the layer, from 0 to 1. */

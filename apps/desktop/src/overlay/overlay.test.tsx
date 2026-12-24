@@ -12,7 +12,7 @@ import { ALLOWANCE, Rust } from '../test/rust'
 import { getBar, resetBar, resizeCard, SMALLEST } from './store'
 
 const row = (action: Shortcut['action'], keys: string | null, change: Partial<Shortcut> = {}): Shortcut => ({ action, keys, enabled: true, default: keys, warning: null, problem: null, ...change })
-const KEYS: Shortcuts = { on: true, actions: [row('capture', 'Ctrl+2'), row('listen', 'Ctrl+3'), row('hide', 'Ctrl+1'), row('send', 'Ctrl+Enter'), row('cancel', 'Esc'), row('pause', null)] }
+const KEYS: Shortcuts = { revision: 1, on: true, actions: [row('capture', 'Ctrl+2'), row('listen', 'Ctrl+3'), row('hide', 'Ctrl+1'), row('send', 'Ctrl+Enter'), row('cancel', 'Esc'), row('pause', null)] }
 
 let rust: Rust
 let grown: (() => void)[]

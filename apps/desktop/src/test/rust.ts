@@ -51,6 +51,7 @@ const bytes = (text: string) => new TextEncoder().encode(text).buffer
 
 export class Rust {
   settings: Settings = {
+    revision: 1,
     backendUrl: 'http://localhost:8200',
     startMinimized: false,
     startWithWindows: false,
@@ -91,7 +92,7 @@ export class Rust {
       case 'settings_get':
         return this.settings
       case 'settings_change':
-        return (this.settings = { ...this.settings, ...(args.change as Partial<Settings>) })
+        return (this.settings = { ...this.settings, ...(args.change as Partial<Settings>), revision: this.settings.revision + 1 })
       case 'session_load':
         return { backendUrl: this.settings.backendUrl, canRenew: this.auth !== null }
       case 'session_auth':

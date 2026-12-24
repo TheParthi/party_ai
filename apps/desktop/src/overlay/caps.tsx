@@ -1,16 +1,14 @@
 /** The keys of an action, drawn as on a keyboard. */
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import { CornerDownLeft } from 'lucide-react'
-import { native, onShortcuts, type Action, type Shortcuts } from '~/native'
+import { native, type Action, type Shortcuts } from '~/native'
+import { useShortcuts } from '~/settings'
 
 const Current = createContext<Shortcuts | null>(null)
 
 export function KeysProvider({ children }: { children: ReactNode }) {
-  const [shortcuts, setShortcuts] = useState<Shortcuts | null>(null)
-  useEffect(() => {
-    void native.shortcuts().then(setShortcuts, () => undefined)
-    return onShortcuts(setShortcuts)
-  }, [])
+  const [shortcuts, show] = useShortcuts()
+  useEffect(() => void native.shortcuts().then(show, () => undefined), [show])
   return <Current value={shortcuts}>{children}</Current>
 }
 

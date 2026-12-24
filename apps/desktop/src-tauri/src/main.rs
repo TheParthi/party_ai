@@ -21,11 +21,12 @@ use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 
-use settings::{Settings, Store};
+use settings::{Settings, Store, next_revision};
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Shown {
+    revision: u64,
     #[serde(flatten)]
     settings: Settings,
     /// Kept by Windows, where the user can change it too (Task Manager, Startup apps).
@@ -35,6 +36,7 @@ struct Shown {
 
 fn shown(app: &AppHandle) -> Shown {
     Shown {
+        revision: next_revision(),
         settings: app.state::<Store>().get(),
         start_with_windows: app.autolaunch().is_enabled().unwrap_or(false),
         version: env!("CARGO_PKG_VERSION"),
@@ -153,7 +155,7 @@ fn main() {
                 panel::show_when_ready(app.handle());
             }
             if settings.shortcuts_on {
-                app.state::<shortcuts::Shortcuts>().apply(&settings);
+                app.state::<shortcuts::Shortcuts>().apply(&app.state::<Store>());
             }
             Ok(())
         })

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { basename } from 'node:path'
 import { PROFILE, pause, program, readSettings, until } from '../app.mjs'
 import { answered, ask, go, openMenu, signIn, signInBar } from '../steps.mjs'
 import { barShown, isShown, mainWindow, win32 } from '../win32.mjs'
@@ -65,20 +66,28 @@ export default async function ({ test, stack, gate, app: first, restart, current
   })
 
   await test('starting with Windows is off, and only an entry of this program is added and removed', async () => {
-    const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
-    const entry = () => {
+    const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion'
+    /** The answer of `reg`, or nothing when there is no such entry. */
+    const reg = (action, place, ...more) => {
       try {
-        return execFileSync('reg', ['query', key, '/v', `Party (${PROFILE})`], { encoding: 'utf8', stdio: 'pipe' })
+        return execFileSync('reg', [action, `${key}\\${place}`, '/v', `Party (${PROFILE})`, ...more], { encoding: 'utf8', stdio: 'pipe' })
       } catch {
         return ''
       }
     }
+    const entry = () => reg('query', 'Run')
     assert.equal(entry(), '')
     const toggle = page.getByRole('switch', { name: /Start with Windows/ })
-    await toggle.click()
-    await until(() => entry().includes(program.split('\\').at(-1)), 'the entry')
-    await toggle.click()
-    await until(() => entry() === '', 'the entry to go')
+    try {
+      await toggle.click()
+      await until(() => entry().includes(basename(program)), 'the entry')
+      await toggle.click()
+      await until(() => entry() === '', 'the entry to go')
+    } finally {
+      // Whatever goes wrong here, this computer must not start the program at the next sign-in.
+      reg('delete', 'Run', '/f')
+      reg('delete', 'Explorer\\StartupApproved\\Run', '/f')
+    }
   })
 
   await test('the window opens again where it was, as large as it was', async () => {

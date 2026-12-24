@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::w;
 
 use crate::keys::{Keys, parse, refusal, warning};
-use crate::settings::{Settings, Shortcut, Store};
+use crate::settings::{Settings, Shortcut, Store, next_revision};
 use crate::{capture, panel, selection, windows as own};
 
 /// What a shortcut can do, and its keys at first.
@@ -220,10 +220,12 @@ impl Shortcuts {
     }
 
     /// Registers what the settings and the present state ask for, and gives back all the rest.
-    pub fn apply(&self, settings: &Settings) {
+    pub fn apply(&self, store: &Store) {
         let refused = self.refused.lock().unwrap();
+        // Read when it is its turn. With what was set before waiting, keys that have just been replaced would come back.
+        let settings = store.get();
         // Not held while waiting: the other thread needs it to report a key.
-        let order = wanted(settings, &self.now.lock().unwrap());
+        let order = wanted(&settings, &self.now.lock().unwrap());
         if self.orders.lock().unwrap().send(order).is_err() {
             return;
         }
@@ -234,9 +236,9 @@ impl Shortcuts {
         self.now.lock().unwrap().taken = failed.into_iter().map(|number| (ACTIONS[number as usize].0, TAKEN)).collect();
     }
 
-    fn change(&self, settings: &Settings, change: impl FnOnce(&mut Now)) {
+    fn change(&self, store: &Store, change: impl FnOnce(&mut Now)) {
         change(&mut self.now.lock().unwrap());
-        self.apply(settings);
+        self.apply(store);
     }
 }
 
@@ -326,7 +328,7 @@ async fn run(app: &AppHandle, action: &str) {
             let found = tauri::async_runtime::spawn_blocking(move || {
                 selection::read(settings.copy_selection, |copying| {
                     if ours {
-                        handle.state::<Shortcuts>().change(&settings, |now| now.copying = copying);
+                        handle.state::<Shortcuts>().change(&handle.state::<Store>(), |now| now.copying = copying);
                     }
                 })
             })
@@ -356,38 +358,41 @@ pub struct Row {
 
 #[derive(Serialize)]
 pub struct Overview {
+    revision: u64,
     on: bool,
     actions: Vec<Row>,
 }
 
-fn overview(settings: &Settings, shortcuts: &Shortcuts) -> Overview {
+fn overview(store: &Store, shortcuts: &Shortcuts) -> Overview {
+    let revision = next_revision();
+    let settings = store.get();
     let now = shortcuts.now.lock().unwrap();
     let row = |(action, default): &(&'static str, Option<&'static str>)| {
-        let Shortcut { keys, enabled } = chosen(settings, action);
+        let Shortcut { keys, enabled } = chosen(&settings, action);
         let warning = keys.as_deref().filter(|_| enabled).and_then(|text| warning(text, parse(text).ok()?));
         Row { action, enabled, default: *default, warning, problem: now.taken.get(action).copied(), keys }
     };
-    Overview { on: settings.shortcuts_on, actions: ACTIONS.iter().map(row).collect() }
+    Overview { revision, on: settings.shortcuts_on, actions: ACTIONS.iter().map(row).collect() }
 }
 
-fn changed(app: &AppHandle, settings: &Settings) -> Overview {
-    let shortcuts = app.state::<Shortcuts>();
-    shortcuts.apply(settings);
-    own::show_shortcuts_state(app, settings.shortcuts_on);
+fn changed(app: &AppHandle) -> Overview {
+    let (store, shortcuts) = (app.state::<Store>(), app.state::<Shortcuts>());
+    shortcuts.apply(&store);
+    own::show_shortcuts_state(app, store.get().shortcuts_on);
     crate::announce_settings(app);
-    let now = overview(settings, &shortcuts);
+    let now = overview(&store, &shortcuts);
     let _ = app.emit("shortcuts-changed", &now);
     now
 }
 
 pub fn turn(app: &AppHandle, on: bool) -> Result<Overview, String> {
-    let settings = app.state::<Store>().change(json!({ "shortcutsOn": on }))?;
-    Ok(changed(app, &settings))
+    app.state::<Store>().change(json!({ "shortcutsOn": on }))?;
+    Ok(changed(app))
 }
 
 #[tauri::command]
 pub async fn shortcuts_get(store: State<'_, Store>, shortcuts: State<'_, Shortcuts>) -> Result<Overview, String> {
-    Ok(overview(&store.get(), &shortcuts))
+    Ok(overview(&store, &shortcuts))
 }
 
 #[tauri::command]
@@ -416,37 +421,37 @@ pub async fn shortcuts_set(
     keys: Option<String>,
     enabled: bool,
 ) -> Result<Overview, String> {
-    let settings = store.get();
     position(&action)?;
-    if enabled && let Some(keys) = &keys {
-        allowed(&settings, &action, keys)?;
-    }
-    let mut all = settings.shortcuts;
-    let shortcut = Shortcut { keys, enabled };
-    if shortcut == default_of(&action) {
-        all.remove(&action);
-    } else {
-        all.insert(action, shortcut);
-    }
-    let settings = store.change(json!({ "shortcuts": all }))?;
-    Ok(changed(&app, &settings))
+    store.edit(|settings| {
+        if enabled && let Some(keys) = &keys {
+            allowed(settings, &action, keys)?;
+        }
+        let shortcut = Shortcut { keys, enabled };
+        if shortcut == default_of(&action) {
+            settings.shortcuts.remove(&action);
+        } else {
+            settings.shortcuts.insert(action, shortcut);
+        }
+        Ok(())
+    })?;
+    Ok(changed(&app))
 }
 
 #[tauri::command]
 pub async fn shortcuts_reset(app: AppHandle, store: State<'_, Store>) -> Result<Overview, String> {
     let none: BTreeMap<String, Shortcut> = BTreeMap::new();
-    let settings = store.change(json!({ "shortcuts": none }))?;
-    Ok(changed(&app, &settings))
+    store.change(json!({ "shortcuts": none }))?;
+    Ok(changed(&app))
 }
 
 /// `recording` gives all keys back while the user presses new ones, `trying` makes shortcuts only report themselves.
 #[tauri::command]
 pub async fn shortcuts_mode(app: AppHandle, store: State<'_, Store>, recording: bool, trying: bool) -> Result<Overview, String> {
-    app.state::<Shortcuts>().change(&store.get(), |now| {
+    app.state::<Shortcuts>().change(&store, |now| {
         now.recording = recording;
         now.trying = trying;
     });
-    Ok(overview(&store.get(), &app.state::<Shortcuts>()))
+    Ok(overview(&store, &app.state::<Shortcuts>()))
 }
 
 /// Told by the quick panel, so that some keys are taken from other programs only while they have a use.
@@ -459,7 +464,7 @@ pub async fn panel_state(
     reading: bool,
     hearing: bool,
 ) -> Result<(), String> {
-    app.state::<Shortcuts>().change(&store.get(), |now| {
+    app.state::<Shortcuts>().change(&store, |now| {
         now.writing = writing;
         now.waiting = waiting;
         now.reading = reading;
