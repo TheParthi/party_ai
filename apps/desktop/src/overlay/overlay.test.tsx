@@ -579,8 +579,10 @@ test('signing in happens in the bar', async () => {
     rust.auth = signedIn
     return { status: 200, headers: { 'content-type': 'application/json' }, body: '{}' }
   }
+  rust.http['GET /public/site'] = () => ({ body: { signup_enabled: true, website_url: 'http://localhost:5200' } })
   const user = await start()
   expect(await screen.findByText('Sign in to continue')).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Make a free one on the website' })).toHaveAttribute('href', 'http://localhost:5200/signup')
   await user.click(screen.getByRole('button', { name: 'Hide Party' }))
   expect(rust.called('panel_hide')).toHaveLength(1)
   await user.click(screen.getByRole('button', { name: 'Log in' }))

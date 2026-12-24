@@ -17,6 +17,13 @@ public static class Win {
   [DllImport("user32")] public static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
   [DllImport("user32")] public static extern bool UnregisterHotKey(IntPtr window, int id);
   [DllImport("user32")] public static extern int GetWindowLong(IntPtr window, int index);
+  [StructLayout(LayoutKind.Sequential)] struct Input { public int size, flags; public IntPtr active, focus, capture, menu, moving, caret; public Rect place; }
+  [DllImport("user32")] static extern bool GetGUIThreadInfo(uint thread, ref Input info);
+  /// The window of a program that would get the keys, or zero.
+  public static IntPtr Active(IntPtr window) {
+    uint process; var info = new Input { size = Marshal.SizeOf(typeof(Input)) };
+    return GetGUIThreadInfo(GetWindowThreadProcessId(window, out process), ref info) ? info.active : IntPtr.Zero;
+  }
   /// Tells a program that one of its shortcuts was pressed, as Windows does. No key is pressed.
   public static bool Shortcut(uint wanted, int number) {
     for (IntPtr window = IntPtr.Zero; (window = FindWindowEx((IntPtr)(-3), window, "Static", "Party shortcuts")) != IntPtr.Zero;) {
@@ -49,6 +56,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     'shortcut' { [Win]::Shortcut([uint32]$ask.process, $ask.number) }
     'grab' { [Win]::RegisterHotKey([IntPtr]::Zero, 1, $ask.modifiers, $ask.key) }
     'release' { [Win]::UnregisterHotKey([IntPtr]::Zero, 1) }
+    'active' { Describe ([Win]::Active([IntPtr]$ask.handle)) }
     'foreground' { Describe ([Win]::GetForegroundWindow()) }
   }
   [Console]::Out.WriteLine((ConvertTo-Json -Compress -Depth 4 @{ answer = $answer }))

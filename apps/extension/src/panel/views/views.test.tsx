@@ -186,3 +186,30 @@ describe('settings', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in to Party' })).toBeInTheDocument()
   })
 })
+
+describe('somebody without an account', () => {
+  async function signedOut(site: Response) {
+    server.on('GET /public/site', site).on('POST /auth/logout', new Response(null, { status: 204 }))
+    const user = await renderPanel(server)
+    await user.click(await screen.findByRole('button', { name: 'Menu' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Settings' }))
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+  }
+
+  it('is led to the website', async () => {
+    await signedOut(json({ signup_enabled: true, website_url: 'https://party.example' }))
+    const link = await screen.findByRole('link', { name: 'Make a free one on the website' })
+    expect(link).toHaveAttribute('href', 'https://party.example/signup')
+    expect(link).toHaveAttribute('target', '_blank')
+  })
+
+  it.each([
+    ['when nobody can make one', json({ signup_enabled: false, website_url: 'https://party.example' })],
+    ['when the address is not one of a website', json({ signup_enabled: true, website_url: 'javascript:alert(1)' })],
+    ['when the server is from before there was a website', problem(404, 'not_found', 'Not found')],
+  ])('hears about the administrator %s', async (_, site) => {
+    await signedOut(site)
+    expect(await screen.findByText('No account? Your administrator creates it.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /website/ })).not.toBeInTheDocument()
+  })
+})

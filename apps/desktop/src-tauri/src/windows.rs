@@ -38,6 +38,8 @@ pub fn create_main(app: &AppHandle, show: bool) -> tauri::Result<()> {
         .inner_size(1100.0, 760.0)
         .min_inner_size(380.0, 560.0)
         .center()
+        // Hidden windows must not have the keyboard: whoever works in another program would type into nothing.
+        .focused(show)
         .on_page_load(move |window, load| {
             if show && load.event() == PageLoadEvent::Finished {
                 bring_forward(&window);

@@ -234,4 +234,6 @@ class PublicSite(ApiModel):
 
     signup_enabled: bool
     support_email: str
+    website_url: str
+    """Where people make an account. The programs lead there."""
     products: list[PublicProduct]

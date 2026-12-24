@@ -56,6 +56,7 @@ type SiteChanges = Partial<Omit<Schema<'PublicSite'>, 'products'>> & {
 export const site = ({ extension, desktop, ...changes }: SiteChanges = {}): Schema<'PublicSite'> => ({
   signup_enabled: true,
   support_email: 'help@party.example',
+  website_url: 'https://party.example',
   products: [
     {
       product: 'EXTENSION',

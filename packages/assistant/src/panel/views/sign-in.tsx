@@ -7,6 +7,7 @@ import { formatWait } from '@ui/lib/format'
 import { Notice } from '@ui/states'
 import { ApiError } from '@/api/client'
 import { signIn } from '@/api/session'
+import { NoAccount } from './no-account'
 import { ServerAddress } from './server-address'
 
 type Problems = { email?: string; password?: string; form?: string }
@@ -80,7 +81,7 @@ export function SignIn({ expired }: { expired: boolean }) {
             </Notice>
           )}
           <SignInForm />
-          <p className="text-sm text-muted">Your administrator creates your account. There is no sign-up.</p>
+          <NoAccount className="text-sm text-muted" />
         </div>
         <div className="mt-auto border-t pt-4">
           <ServerAddress hint={`Your administrator can tell you. ${platform.words.serverHint}`} />

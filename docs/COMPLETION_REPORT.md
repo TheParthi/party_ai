@@ -114,7 +114,7 @@ Keys and models can change without new clients.
 
 | Tests | Result |
 |---|---|
-| `npm run check`: 28 checks, with 297 + 341 backend, 81 admin, 92 website, 198 extension, 59 + 38 desktop tests | All passed |
+| `npm run check`: 28 checks, with 297 + 341 backend, 81 admin, 92 website, 202 extension, 59 + 38 desktop tests | All passed |
 | Extension in Chromium, Chrome 159, Edge 159 | 89 passed in each for 0.13.0. For 0.14.0 the tests of text, pictures and meetings again, in Chromium: 42 passed. For 0.16.0 all of them in Chromium, without the three display scales |
 | Website in Chromium with the real backend | 12 passed |
 | Windows application with the real backend | 62 passed, 2 left out: pixels of a capture and pasting need the visible screen and clipboard. Both passed in phase 9 |

@@ -35,7 +35,7 @@ model on a local server, through the OpenAI-compatible provider. The same is tru
 | Admin panel tests | 81 passed |
 | Website tests | 92 passed |
 | A customer's way through the built website (`npm run test:journey`) | 12 passed |
-| Extension unit and component tests | 198 passed |
+| Extension unit and component tests | 202 passed |
 | Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.16.0 all eight files in Chromium, without the three display scales |
 | Windows application, component tests | 59 passed |
 | Windows application, native tests in Rust, and lint | 38 passed |
@@ -177,7 +177,8 @@ alone; an application for the Mac, which must be built on one.
 
 **Not tested:** the website on a public address with TLS; real customers and payments; an iPhone, an iPad or a Mac.
 
-Found and fixed on the way: used and remaining minutes were both rounded down and did not add up; the website relied on a font that only another package
+Found and fixed on the way: at the start the hidden large window of the Windows application took the keyboard from the program somebody worked in;
+used and remaining minutes were both rounded down and did not add up; the website relied on a font that only another package
 had asked for, so its container could not be built.
 
 ## Verified by running it

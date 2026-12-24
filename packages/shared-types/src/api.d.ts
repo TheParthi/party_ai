@@ -3378,6 +3378,8 @@ export interface components {
             signup_enabled: boolean;
             /** Support Email */
             support_email: string;
+            /** Website Url */
+            website_url: string;
             /** Products */
             products: components["schemas"]["PublicProduct"][];
         };

@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pause, readSettings, until } from '../app.mjs'
 import { answered, openMenu, signInBar } from '../steps.mjs'
-import { barShown, isShown, quickPanel, win32 } from '../win32.mjs'
+import { barShown, isShown, mainWindow, quickPanel, win32 } from '../win32.mjs'
 
 const NUMBER = { capture: 7, hide: 10, listen: 14, pause: 15, send: 16, result: 17, move_down: 21, area: 26 }
 const far = (key) => ({ keys: `Ctrl+Alt+Shift+F${key}`, enabled: true })
@@ -46,6 +46,11 @@ export default async function ({ test, stack, restart }) {
       await until(() => barShown(app), 'the bar')
       assert.equal(await isShown(app), false)
       await fits()
+      await pause(1000)
+      const { handle } = await mainWindow(app)
+      assert.equal((await win32('active', { handle })).handle, 0, 'the keyboard stays with the program the user works in')
+      const website = bar.getByRole('link', { name: 'Make a free one on the website' })
+      assert.equal(await website.getAttribute('href'), `${stack.website}/signup`)
       await signInBar(bar, stack.user)
       await fits()
       assert.equal((await quickPanel(app)).topmost, true)
@@ -251,6 +256,8 @@ export default async function ({ test, stack, restart }) {
       await answer('And a semaphore?')
       await answered(bar)
       await button('Close').click()
+      await until(async () => !(await button('Close').isVisible()), 'the card to go')
+      await fits()
     })
 
     await test('a shortcut moves the bar, and it stays on the screen', async () => {

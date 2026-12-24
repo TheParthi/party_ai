@@ -54,6 +54,7 @@ async def public_site(db: DbDep, settings: SettingsDep) -> PublicSite:
     return PublicSite(
         signup_enabled=runtime.signup_enabled,
         support_email=runtime.support_email,
+        website_url=settings.website_url,
         products=[
             PublicProduct(
                 product=product,

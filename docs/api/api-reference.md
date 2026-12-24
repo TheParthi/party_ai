@@ -161,7 +161,7 @@ No response ever contains a key. `masked_hint` has its last four characters.
 
 | Endpoint | Access | Notes |
 |---|---|---|
-| `GET /public/site` | Public | Published plans, prices, what can be downloaded, support address |
+| `GET /public/site` | Public | Published plans, prices, what can be downloaded, support address, address of the website |
 | `POST /auth/register` | Public | Makes an ordinary account and signs in. 403 `signup_closed` when an administrator turned it off |
 | `GET /account` | User | Own plans, use and orders |
 | `GET /account/allowance` | User | The limits of the program that asks, see `X-QA-Client` |

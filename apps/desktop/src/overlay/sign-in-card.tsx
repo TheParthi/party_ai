@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
 import type { ApiError } from '@/api/client'
 import { getBackendUrl, restoreSession } from '@/api/session'
+import { NoAccount } from '@/panel/views/no-account'
 import { ServerAddress } from '@/panel/views/server-address'
 import { SignInForm } from '@/panel/views/sign-in'
 import { Notice } from '@ui/states'
@@ -43,7 +44,7 @@ export function SignInCard({ expired }: { expired: boolean }) {
           <span className="truncate text-[15px]">Server: {new URL(getBackendUrl()).host}</span>
         </button>
       </div>
-      <p className="pt-4 text-center text-sm text-muted">No account? Your administrator creates it.</p>
+      <NoAccount className="pt-4 text-center text-sm text-muted" />
     </Card>
   )
 }

@@ -22,7 +22,8 @@ describe('signing in', () => {
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(/Enter your email/)
     expect(screen.getByLabelText('Email')).toHaveFocus()
-    expect(server.requests).toHaveLength(0)
+    // Where an account can be made is asked. Nothing that was typed is sent.
+    expect(server.requests.map(({ method, path }) => `${method} ${path}`)).toEqual(['GET /public/site'])
     await user.type(screen.getByLabelText('Email'), USER.email)
     await user.type(screen.getByLabelText('Password'), 'a password{Enter}')
     expect(await screen.findByRole('alert')).toHaveTextContent('not correct')

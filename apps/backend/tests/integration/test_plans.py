@@ -85,6 +85,8 @@ async def test_the_role_cannot_be_chosen_and_the_password_must_be_long(client: h
 async def test_an_administrator_can_close_registration(
     client: httpx.AsyncClient, admin: httpx.AsyncClient
 ) -> None:
+    open_site = (await client.get(SITE)).json()
+    assert (open_site["signup_enabled"], open_site["website_url"]) == (True, "http://localhost:5200")
     await admin.patch("/api/v1/settings", json={"signup_enabled": False})
     assert (await client.post(REGISTER, json=NEW)).json()["error"]["code"] == "signup_closed"
     assert (await client.get(SITE)).json()["signup_enabled"] is False
@@ -218,6 +220,8 @@ async def test_administrators_have_no_limits(
 async def test_a_new_period_starts_anew(sessions: SessionFactory, make_user: MakeUser) -> None:
     ana = await make_user("ana@example.com")
     await limit(sessions, text_limit=1, period_days=30)
+    # Docker's clock, which wrote the date, can be a moment ahead of ours. That would be the end of a period.
+    ana.created_at -= timedelta(hours=1)
     async with sessions() as session:
         now = await access.access_of(session, ana, Product.EXTENSION)
         await access.spend(sessions, now, AllowanceKind.TEXT)
