@@ -27,7 +27,7 @@ export function AnswerBox({ title, busy, onClose, foot, children, className, ref
     >
       <header className="flex h-11 items-center gap-2 border-b pl-3.5">
         <img src="/favicon.svg" alt="" width={18} height={18} className="size-4.5" />
-        <h3 className="flex-1 text-sm font-semibold">{title}</h3>
+        <p className="flex-1 text-sm font-semibold">{title}</p>
         {onClose && (
           <button
             type="button"

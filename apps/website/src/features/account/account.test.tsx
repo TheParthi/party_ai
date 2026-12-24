@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { fail } from '@/test/mock-api'
 import { openSite } from '@/test/render-app'
-import { access, account, allowance, order, user } from '@/test/samples'
+import { access, account, allowance, order, site, user } from '@/test/samples'
 import type { Account } from './api'
 
 const open = (changes: Partial<Account> = {}, routes = {}) =>
@@ -115,4 +115,55 @@ test('an account that cannot be loaded can be asked for again', async () => {
   server.on('GET /account', account())
   await actor.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await headline()).toHaveTextContent('Nothing used yet')
+})
+
+describe('the receipt', () => {
+  const paid = order({
+    id: 'order-9',
+    status: 'PAID',
+    settled_at: '2026-12-24T06:00:00Z',
+    razorpay_payment_id: 'pay_9',
+  })
+  const openReceipt = (path = '/account/orders/order-9', changes = {}) =>
+    openSite(
+      path,
+      { 'GET /account': account({ orders: [paid, order({ id: 'order-1' })] }), 'GET /public/site': site(changes) },
+      user(),
+    )
+
+  test('is reached from the order, and says who paid what to whom', async () => {
+    const { actor } = openReceipt('/account')
+    await actor.click(await screen.findByRole('link', { name: /^Receipt for Pro, Browser extension/ }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Receipt' })).toBeVisible()
+    const sheet = within(screen.getByRole('article'))
+    for (const text of [
+      'Paid on 24 Dec 2026',
+      /^Asha Rao Software\s12 Lake Road/,
+      /asha@example.com$/,
+      'pay_9',
+      'order-9',
+    ])
+      expect(sheet.getByText(text)).toBeVisible()
+    expect(sheet.getByRole('row', { name: /Pro for the browser extension ?30 days ₹199/ })).toBeVisible()
+    expect(sheet.getByText('This is a receipt, not a tax invoice.')).toBeVisible()
+    expect(document.title).toBe('Receipt 24 Dec 2026 | Party')
+  })
+
+  test('can be printed', async () => {
+    const print = vi.fn()
+    vi.stubGlobal('print', print)
+    const { actor } = openReceipt()
+    await actor.click(await screen.findByRole('button', { name: 'Print or save as PDF' }))
+    expect(print).toHaveBeenCalledOnce()
+  })
+
+  test('says when the payment was only a test', async () => {
+    openReceipt(undefined, { online_payment: 'TEST' })
+    expect(await screen.findByText(/no real money was taken/)).toBeVisible()
+  })
+
+  test.each(['order-1', 'order-of-somebody-else'])('there is none for %s', async (id) => {
+    openReceipt(`/account/orders/${id}`)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Where did this page go?' })).toBeVisible()
+  })
 })

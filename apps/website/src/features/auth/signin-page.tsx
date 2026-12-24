@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
 import { Button } from '@quickassist/ui/button'
@@ -23,6 +23,7 @@ export function Component() {
   const site = useSite().data
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } })
   const { errors, isSubmitting } = form.formState
+  const email = useWatch({ control: form.control, name: 'email' })
   const submit = form.handleSubmit((values) => signIn(values).catch((error: unknown) => showProblems(form, error)))
 
   return (
@@ -55,15 +56,9 @@ export function Component() {
           label="Password"
           error={errors.password?.message}
           hint={
-            site?.support_email && (
-              <>
-                Forgotten your password? Write to{' '}
-                <a href={`mailto:${site.support_email}`} className="link">
-                  {site.support_email}
-                </a>{' '}
-                from the address of your account, and we set a new one.
-              </>
-            )
+            <Link to="/forgot-password" state={{ email }} className="link touch-link">
+              Forgotten your password?
+            </Link>
           }
         >
           {(control) => (

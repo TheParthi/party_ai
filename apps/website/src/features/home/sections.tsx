@@ -87,7 +87,7 @@ export function Prices() {
 const FACTS = [
   {
     title: 'What leaves my computer?',
-    text: 'Nothing, until you press a key. Then the text or the picture you chose goes through the Party server to an AI provider, which writes the answer.',
+    text: 'Nothing, until you press a key. Then the text or the picture you chose goes through the Party server to an AI company, which writes the answer.',
   },
   {
     title: 'What is kept?',

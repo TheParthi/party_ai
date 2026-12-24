@@ -1,4 +1,4 @@
-import { countOf, formatMoney, formatNumber, type Amount } from '@quickassist/ui/lib/format'
+import { countOf, formatMoney, formatNumber, listOf, type Amount } from '@quickassist/ui/lib/format'
 import type { Plan } from '@/features/site/api'
 
 /** "₹199", and "₹199.50" when there are paise. */
@@ -34,6 +34,5 @@ export function periodOf(plan: Pick<Plan, 'is_free' | 'period_days'>) {
 
 /** "20 text answers, 5 picture answers and 15 minutes of listening" */
 export function limitsInWords(plan: Pick<Plan, 'text_limit' | 'image_limit' | 'audio_minutes'>) {
-  const parts = limitsOf(plan).map(({ amount, unit }) => `${amount.replace('No', 'no')} ${unit}`)
-  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+  return listOf(limitsOf(plan).map(({ amount, unit }) => `${amount.replace('No', 'no')} ${unit}`))
 }

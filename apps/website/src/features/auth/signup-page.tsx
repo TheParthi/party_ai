@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Button } from '@quickassist/ui/button'
 import { Field, FormError } from '@quickassist/ui/field'
 import { Input, PasswordInput } from '@quickassist/ui/input'
+import { MailTo, ToNewTab } from '@/components/links'
 import { ApiError } from '@/lib/api'
 import { showProblems } from '@/lib/forms'
 import { entrance } from '@/lib/return-path'
@@ -74,6 +75,10 @@ function SignupForm() {
       <Button type="submit" variant="primary" pending={isSubmitting} className="h-13 w-full text-base">
         Make my account
       </Button>
+      <p className="text-muted">
+        With an account you agree to the <ToNewTab to="/terms">terms</ToNewTab> and say that you are 18 or older. See{' '}
+        <ToNewTab to="/privacy">what happens to your data</ToNewTab>.
+      </p>
     </form>
   )
 }
@@ -88,11 +93,7 @@ function Closed({ email, children }: { email: string; children: React.ReactNode 
         </p>
         {email && (
           <p>
-            To hear when it opens again, write to{' '}
-            <a href={`mailto:${email}`} className="link">
-              {email}
-            </a>
-            .
+            To hear when it opens again, write to <MailTo email={email} />.
           </p>
         )}
       </div>

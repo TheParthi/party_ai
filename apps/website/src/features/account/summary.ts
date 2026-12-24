@@ -1,5 +1,5 @@
 /** The first line of the account: the one thing worth knowing now, and what to do about it. */
-import { formatDay } from '@quickassist/ui/lib/format'
+import { formatDay, listOf } from '@quickassist/ui/lib/format'
 import { PRODUCTS } from '../site/api'
 import { forecastOf, isLow, isUsedUp, KIND_NAMES, leftOf, readingOf } from './amounts'
 import type { Access, Account, Allowance, Order } from './api'
@@ -20,8 +20,6 @@ const again = ({ renews_at, ends_at, plan_name }: Access) =>
       ? `Your ${plan_name} plan runs until ${formatDay(ends_at)}.`
       : ''
 
-const list = (names: string[]) =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** `online`: orders can be paid on this page. */
@@ -44,7 +42,7 @@ export function summaryOf({ access, orders }: Account, online: boolean): Summary
     if (empty.length === 0) continue
     const names = empty.map(({ kind }) => (kind === 'AUDIO' ? 'listening' : KIND_NAMES[kind].many))
     return {
-      title: `${sentence(list(names))} ${names.join() === 'listening' ? 'is' : 'are'} used up ${PRODUCTS[one.product].where}`,
+      title: `${sentence(listOf(names))} ${names.join() === 'listening' ? 'is' : 'are'} used up ${PRODUCTS[one.product].where}`,
       text: [again(one), 'A bigger plan starts as soon as it is paid.'].filter(Boolean).join(' '),
       action: PLANS,
     }

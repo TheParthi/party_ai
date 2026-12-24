@@ -16,7 +16,7 @@ import { summaryOf, type Summary } from './summary'
 import { YourDownloads } from './your-downloads'
 
 export function Component() {
-  usePage('Your account', 'Your plans, what is left of them, your orders and the downloads.')
+  usePage('Your account', 'Your plans, what is left of them, your orders and the downloads.', { unlisted: true })
   const { full_name: name } = useCurrentUser()
   const { data, error, refetch, isFetching } = useAccount()
   const online = useOnlinePayment() !== 'OFF'

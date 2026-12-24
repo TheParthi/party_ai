@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { searchEngines } from './search-engines.ts'
 
 const backend = process.env.QA_BACKEND_URL ?? 'http://127.0.0.1:8200'
 const port = Number(process.env.QA_WEBSITE_PORT ?? 5200)
@@ -22,7 +23,7 @@ const preloadFont = (): Plugin => ({
 })
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadFont()],
+  plugins: [react(), tailwindcss(), preloadFont(), searchEngines()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // Everything is a file of its own: the content security policy allows no data: fonts.
   build: { outDir: process.env.QA_OUT_DIR ?? 'dist', assetsInlineLimit: 0 },

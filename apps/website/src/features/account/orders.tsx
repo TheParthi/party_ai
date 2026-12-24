@@ -1,5 +1,6 @@
 /** Orders: the ones that wait can be paid, or say how to pay. The others are a short history. */
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Button } from '@quickassist/ui/button'
 import { ConfirmDialog } from '@quickassist/ui/confirm-dialog'
 import { StatusBadge, type StatusTone } from '@quickassist/ui/status-badge'
@@ -140,6 +141,15 @@ function Settled({ orders }: { orders: Order[] }) {
                   {number}
                 </span>
               ))}
+              {order.status === 'PAID' && (
+                <Link
+                  to={`/account/orders/${order.id}`}
+                  aria-label={`Receipt for ${order.plan_name}, ${PRODUCTS[order.product].name}, ${formatDate(order.created_at)}`}
+                  className="link inline-flex min-h-11 items-center"
+                >
+                  Receipt
+                </Link>
+              )}
             </span>
           </li>
         )

@@ -2,6 +2,11 @@
 # `docker compose --profile full up -d`     database, backend, admin panel and website in containers
 name: quickassist
 
+# The page about privacy says that logs are overwritten.
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -19,6 +24,7 @@ services:
       timeout: 3s
       retries: 20
     mem_limit: 384m
+    logging: *logs
 
   backend:
     profiles: [full]
@@ -47,6 +53,7 @@ services:
       retries: 20
     # The larger speech model needs about 0.9 GB of it.
     mem_limit: 1536m
+    logging: *logs
 
   admin:
     profiles: [full]
@@ -59,18 +66,22 @@ services:
     ports:
       - "127.0.0.1:${ADMIN_PORT:-5180}:8080"
     mem_limit: 128m
+    logging: *logs
 
   website:
     profiles: [full]
     build:
       context: .
       dockerfile: infrastructure/docker/website.Dockerfile
+      # For search engines and for the picture that is shown when somebody shares a link.
+      args: { WEBSITE_URL: "${WEBSITE_URL:-}" }
     depends_on:
       backend:
         condition: service_healthy
     ports:
       - "127.0.0.1:${WEBSITE_PORT:-5200}:8080"
     mem_limit: 128m
+    logging: *logs
 
 volumes:
   pgdata:

@@ -8,7 +8,8 @@ COPY packages/ui/package.json packages/ui/
 RUN npm ci
 COPY packages packages
 COPY apps/website apps/website
-RUN npm run build --workspace @quickassist/website
+ARG WEBSITE_URL=""
+RUN WEBSITE_URL="$WEBSITE_URL" npm run build --workspace @quickassist/website
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 COPY infrastructure/docker/nginx.conf /etc/nginx/conf.d/default.conf

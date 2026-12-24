@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { Button } from '@quickassist/ui/button'
 import { Dialog, DialogFooter } from '@quickassist/ui/dialog'
 import { formatDate } from '@quickassist/ui/lib/format'
+import { MailTo } from '@/components/links'
 import { useAccount, type Order } from '../account/api'
 import { PRODUCTS, useSite } from '../site/api'
 import { formatPrice } from './format'
@@ -145,10 +146,7 @@ function Tell() {
   if (!email) return 'keep the message of your bank'
   return (
     <>
-      write to{' '}
-      <a href={`mailto:${email}`} className="link">
-        {email}
-      </a>
+      write to <MailTo email={email} />
     </>
   )
 }

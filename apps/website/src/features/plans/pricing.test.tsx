@@ -92,6 +92,14 @@ test('somebody who is signed in orders and then sees how to pay', async () => {
   expect(server.calls('POST /account/orders')[0]!.body).toEqual({ plan_id: 'plan-pro' })
 })
 
+test.each([
+  ['plan-pro', 'It runs in Chrome and Edge on a computer, not on a phone.'],
+  ['desk-pro', 'It runs on a computer with Windows 10 or 11, not on a phone.'],
+])('before anybody orders %s, it says where the product runs', async (id, needs) => {
+  openSite(`/pricing?plan=${id}`, {}, user())
+  expect(within(await screen.findByRole('dialog')).getByText(needs)).toBeVisible()
+})
+
 test('an order that is refused says why and can be repeated', async () => {
   const routes = { 'POST /account/orders': () => fail(409, 'not_for_sale', 'This plan is not for sale any more.') }
   const { actor } = openSite('/pricing?plan=plan-pro', routes, user())

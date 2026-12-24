@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { fail } from '@/test/mock-api'
 import { openSite } from '@/test/render-app'
-import { user } from '@/test/samples'
+import { access, account, order, user } from '@/test/samples'
 
 test('the name can be changed', async () => {
   const { server, actor } = openSite('/account/settings', { 'PATCH /auth/me': user({ full_name: 'Asha R' }) }, user())
@@ -36,4 +36,62 @@ test('signing out leads to the first page', async () => {
   await screen.findByLabelText('Name')
   await actor.click(screen.getAllByRole('button', { name: 'Sign out' })[0]!)
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+})
+
+describe('deleting the account', () => {
+  const ask = async (actor: ReturnType<typeof openSite>['actor']) => {
+    await actor.click(await screen.findByRole('button', { name: 'Delete my account' }))
+    return within(await screen.findByRole('dialog', { name: 'Delete your account?' }))
+  }
+
+  test('asks for the password, and then nobody is signed in any more', async () => {
+    const wrong = 'The password is not correct.'
+    const { server, router, actor } = openSite(
+      '/account/settings',
+      { 'POST /auth/delete-account': () => fail(400, 'wrong_password', wrong) },
+      user(),
+    )
+    const dialog = await ask(actor)
+    await actor.click(dialog.getByRole('button', { name: 'Delete my account' }))
+    expect(await dialog.findByText('Enter your password.')).toBeVisible()
+    expect(server.calls('POST /auth/delete-account')).toHaveLength(0)
+
+    await actor.type(dialog.getByLabelText('Your password'), 'not it')
+    await actor.click(dialog.getByRole('button', { name: 'Delete my account' }))
+    await waitFor(() => expect(dialog.getByLabelText('Your password')).toHaveAccessibleDescription(wrong))
+    expect(router.state.location.pathname).toBe('/account/settings')
+
+    server.on('POST /auth/delete-account', undefined)
+    await actor.clear(dialog.getByLabelText('Your password'))
+    await actor.type(dialog.getByLabelText('Your password'), 'four words are fine')
+    await actor.click(dialog.getByRole('button', { name: 'Delete my account' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Is my account gone?' })).toBeVisible()
+    expect(server.calls('POST /auth/delete-account').at(-1)!.body).toEqual({ password: 'four words are fine' })
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/deleted')
+    expect(server.calls('POST /auth/logout')).toHaveLength(0)
+  })
+
+  test('says which plan ends with it, and to wait for a payment', async () => {
+    const paid = access({ source: 'PAID', plan_name: 'Pro', renews_at: null, ends_at: '2027-01-20T06:00:00Z' })
+    const paying = order({ payment_started_at: '2026-12-24T06:00:00Z' })
+    const { actor } = openSite(
+      '/account/settings',
+      { 'GET /account': account({ access: [paid], orders: [paying] }) },
+      user(),
+    )
+    const dialog = await ask(actor)
+    expect(await dialog.findByText(/Pro for the browser extension runs until 20 January. It ends now/)).toBeVisible()
+    expect(
+      dialog.getByText(/If you have already paid, wait until the plan runs, then delete the account/),
+    ).toBeVisible()
+    await actor.click(dialog.getByRole('button', { name: 'Keep it' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  test('is not offered to an administrator', async () => {
+    openSite('/account/settings', {}, user({ role: 'ADMIN' }))
+    expect(await screen.findByText(/This is the account of an administrator/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Delete my account' })).not.toBeInTheDocument()
+  })
 })

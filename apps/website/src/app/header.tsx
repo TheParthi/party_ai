@@ -17,7 +17,7 @@ const LINKS = [
 
 export function Header() {
   return (
-    <header className="page relative z-30 flex h-18 items-center gap-8">
+    <header className="page relative z-30 flex h-18 items-center gap-8 print:hidden">
       <Link to="/" aria-label="Party, first page" className="-m-2 rounded-control p-2">
         <Brand />
       </Link>

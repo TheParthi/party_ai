@@ -39,18 +39,29 @@ export function Entrance({ title, intro, children, other }: EntranceProps) {
     )
   }
   return (
-    <div className="page grid gap-x-20 gap-y-14 pt-8 pb-24 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div>
-        <h1 className="type-question">
-          <Selected>{title}</Selected>
-        </h1>
-        <div className="mt-8 max-w-md space-y-6 md:mt-12">
-          {intro}
-          {children}
-          <p>{other}</p>
-        </div>
-      </div>
-      <Reminder next={given} />
-    </div>
+    <Columns title={title} aside={<Reminder next={given} />}>
+      {intro}
+      {children}
+      <p>{other}</p>
+    </Columns>
   )
 }
+
+type ColumnsProps = {
+  title: string
+  children: ReactNode
+  aside: ReactNode
+}
+
+/** A form at the left edge, and beside it what it is for. */
+export const Columns = ({ title, children, aside }: ColumnsProps) => (
+  <div className="page grid gap-x-20 gap-y-14 pt-8 pb-24 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div>
+      <h1 className="type-question">
+        <Selected>{title}</Selected>
+      </h1>
+      <div className="mt-8 max-w-md space-y-6 md:mt-12">{children}</div>
+    </div>
+    {aside}
+  </div>
+)

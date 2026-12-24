@@ -6,6 +6,7 @@ import { Button } from '@quickassist/ui/button'
 import { Dialog, DialogFooter } from '@quickassist/ui/dialog'
 import { FormError } from '@quickassist/ui/field'
 import { formatDay } from '@quickassist/ui/lib/format'
+import { ToNewTab } from '@/components/links'
 import { PaymentNote, TestMode, useOnlinePayment } from '@/components/payment'
 import { PaymentError } from '@/lib/razorpay'
 import { reasonOf } from '@/lib/reason'
@@ -53,6 +54,7 @@ function PayNow({ plan, onClose, payment }: OrderDialogProps & { payment: Paymen
           You pay in a window of Razorpay, by UPI, card or your bank. The plan starts at once and does not renew by
           itself.
         </p>
+        <Rules />
         <TestMode />
         <FormError message={stage.name === 'not-started' ? stage.reason : undefined} />
         <DialogFooter>
@@ -106,6 +108,7 @@ function PayLater({ plan, onClose }: OrderDialogProps) {
       ) : (
         <Contents plan={plan}>
           <p className="text-muted">Nothing is charged now. After ordering you see how to pay.</p>
+          <Rules />
           <FormError message={order.error ? reasonOf(order.error) : undefined} />
           <DialogFooter>
             <Button variant="primary" className="h-12 px-6" pending={order.isPending} onClick={() => void submit()}>
@@ -131,11 +134,19 @@ function Contents({ plan, children }: { plan: Plan; children: ReactNode }) {
           </li>
         ))}
       </ul>
+      <p>{PRODUCTS[plan.product].needs}</p>
       <Replaces plan={plan} />
       {children}
     </div>
   )
 }
+
+/** What somebody agrees to by paying. */
+const Rules = () => (
+  <p className="text-muted">
+    The <ToNewTab to="/terms">terms</ToNewTab> apply, and the rules for <ToNewTab to="/refunds">refunds</ToNewTab>.
+  </p>
+)
 
 /** The same plan again is added at the end. Another one takes the place of the one that runs. */
 function Replaces({ plan }: { plan: Plan }) {

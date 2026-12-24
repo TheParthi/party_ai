@@ -50,6 +50,25 @@ Alt key. The left edge and the order of things stay.
 
 **The one thing.** The first line: a question at poster size with two real, pressable keys.
 
+### Pages to read
+
+About, contact, terms, privacy and refunds are read by people who want one fact, or who have a problem. They get the same
+gesture as everything else: the question is selected, and **the short answer opens below it in the box of the product**.
+Three sentences there are enough for most. Below the box follows the whole text, in the calm type of the help page.
+
+- The short answer never says more than the whole text, and the whole text never takes back what the box says.
+- Headings are the reader's questions ("Can I get my money back?"), never the names of clauses.
+- The terms are numbered, because people refer to them by number. Nothing else is.
+- What is stored is a table, because people look for one row. On a phone each row stands on its own.
+- What the owner has not entered yet is said plainly. No placeholder ever looks like an answer.
+- On wide screens the list of questions stays at the left while the text moves, as on the help page.
+
+**Receipt.** The one page made for paper: on the screen it is a sheet like a dialog, printed it is black on white without
+header and footer.
+
+**Payment.** Razorpay's window is light and lies in front of the page. Our own dialog leaves before it opens and comes
+back with the result. The page behind it stays black and dimmed.
+
 ### Reviewed against the brief
 
 - First draft had an accent-coloured word in the headline and a screenshot in a browser frame below it. Any product could

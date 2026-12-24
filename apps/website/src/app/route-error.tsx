@@ -8,7 +8,7 @@ import { usePage } from '@/lib/use-page'
 export function RouteError() {
   const error = useRouteError()
   const outdated = error instanceof TypeError && /import|module/i.test(error.message)
-  usePage('Something went wrong', 'This page could not be shown.')
+  usePage('Something went wrong', 'This page could not be shown.', { unlisted: true })
   return (
     <Standing title={outdated ? 'Why did this page not load?' : 'Why did this page stop?'}>
       <p>
@@ -25,7 +25,7 @@ export function RouteError() {
 }
 
 export function NotFoundPage() {
-  usePage('Page not found', 'There is no page at this address.')
+  usePage('Page not found', 'There is no page at this address.', { unlisted: true })
   return (
     <Standing title="Where did this page go?">
       <p>There is no page at this address. The link may be old, or the address may have a typing mistake.</p>

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { To } from '@/components/links'
 import { useOnlinePayment } from '@/components/payment'
 import { Lead } from '@/components/question'
 import { Selected } from '@/components/selected'
@@ -24,7 +25,8 @@ export function Component() {
           <Selected>What does it cost?</Selected>
         </h1>
         <Lead className="mt-8 mb-14 md:mb-20">
-          The extension and the Windows app are two products with two prices. Buy one, or both, or stay with Free.
+          The extension and the Windows app are two products with two prices. Buy one, or both, or stay with Free. They
+          run on a computer, not on a phone.
         </Lead>
         <PriceList onChoose={useChoose().choose} />
       </div>
@@ -60,7 +62,7 @@ function ChosenPlan() {
 
 const HERE = [
   { title: 'You choose', text: 'Make a free account and choose a plan. You see once more what is in it.' },
-  { title: 'You pay', text: 'By UPI, card or your bank, in a window of Razorpay. Party never sees your card.' },
+  { title: 'You pay', text: 'By UPI, card or your bank, in a window of Razorpay. We never get your card number.' },
   { title: 'It runs', text: 'Your plan starts as soon as the payment has arrived. The days count from then on.' },
 ]
 const BY_A_PERSON = [
@@ -73,7 +75,6 @@ const BY_A_PERSON = [
 ]
 
 function HowItWorks() {
-  const email = useSite().data?.support_email
   const session = useSession()
   const steps = useOnlinePayment() === 'OFF' ? BY_A_PERSON : HERE
   return (
@@ -103,15 +104,10 @@ function HowItWorks() {
               to begin with it.
             </p>
           )}
-          {email && (
-            <p>
-              Another question about paying? Write to{' '}
-              <a href={`mailto:${email}`} className="link">
-                {email}
-              </a>
-              .
-            </p>
-          )}
+          <p>
+            Something went wrong after you paid? See <To to="/refunds">when you get a refund</To>, or{' '}
+            <To to="/contact">ask us</To>.
+          </p>
         </div>
       </div>
     </section>

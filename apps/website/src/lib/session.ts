@@ -7,6 +7,7 @@ export type { CurrentUser, SessionState } from '@quickassist/ui/lib/session'
 export const {
   api,
   authorizedFetch,
+  endSession,
   register,
   resetSession,
   restoreSession,

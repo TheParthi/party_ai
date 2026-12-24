@@ -171,6 +171,9 @@ export function createSession({ client, csrfCookie, queryClient, onUser }: Optio
     end('signed-out')
   }
 
+  /** The backend has ended it already, together with every other one of this person. */
+  const endSession = () => end('signed-out')
+
   /** Tests only. */
   function resetSession() {
     accessToken = null
@@ -226,6 +229,7 @@ export function createSession({ client, csrfCookie, queryClient, onUser }: Optio
     signIn,
     register,
     signOut,
+    endSession,
     resetSession,
     authorizedFetch,
     api,

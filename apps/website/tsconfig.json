@@ -1,6 +1,7 @@
 {
   "extends": "@quickassist/shared-config/tsconfig.web.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"],
     "paths": { "@/*": ["./src/*"] }
   },

@@ -1,6 +1,7 @@
 import { Notice } from '@quickassist/ui/states'
 import { useAccount } from '@/features/account/api'
 import { useSite } from '@/features/site/api'
+import { MailTo } from './links'
 
 /** How to pay, in the words an administrator wrote. Line breaks count: it is often an account number and a name. */
 export function PaymentNote() {
@@ -13,11 +14,7 @@ export function PaymentNote() {
     <p className="rounded-control bg-under px-4 py-3.5">
       {email ? (
         <>
-          Write to{' '}
-          <a href={`mailto:${email}`} className="link">
-            {email}
-          </a>{' '}
-          and ask how to pay.
+          Write to <MailTo email={email} /> and ask how to pay.
         </>
       ) : (
         'The way to pay will be shown here as soon as it is set up. Your order is kept until then.'

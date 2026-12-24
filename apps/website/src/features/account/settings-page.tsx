@@ -3,11 +3,12 @@ import { Selected } from '@/components/selected'
 import { useCurrentUser } from '@/lib/session'
 import { usePage } from '@/lib/use-page'
 import { AccountBar } from './account-bar'
+import { DeleteAccount } from './delete-account'
 import { NameForm } from './name-form'
 import { PasswordForm } from './password-form'
 
 export function Component() {
-  usePage('Settings', 'Your name and your password.')
+  usePage('Settings', 'Your name, your password, and deleting your account.', { unlisted: true })
   const { full_name: name } = useCurrentUser()
   return (
     <div className="page pb-28">
@@ -21,13 +22,19 @@ export function Component() {
       <Part title="Password" text="Changing it signs you out everywhere else, also in the programs.">
         <PasswordForm />
       </Part>
+      <Part id="leave" title="Delete your account" text="You do not have to ask anybody, and nothing renews.">
+        <DeleteAccount />
+      </Part>
     </div>
   )
 }
 
-function Part({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+type PartProps = { id?: string; title: string; text: string; children: ReactNode }
+
+function Part({ id, title, text, children }: PartProps) {
   return (
     <section
+      id={id}
       aria-label={title}
       className="grid gap-x-10 gap-y-7 border-t py-10 md:py-12 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]"
     >

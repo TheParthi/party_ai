@@ -1,10 +1,12 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { openSite } from '@/test/render-app'
 import { user } from '@/test/samples'
 import { callAt } from './desktop/call'
 
 const demo = () => screen.findByRole('article', { name: /a page to try Party on/ })
 const desktop = () => screen.findByRole('group', { name: /a Windows screen with Party/ })
+/** The demos listen a moment after they can be seen. A key was taken when the browser is told to leave it alone. */
+const pressAlt = (code: string) => waitFor(() => expect(fireEvent.keyDown(window, { code, altKey: true })).toBe(false))
 
 test('the first page says what Party is and leads to an account', async () => {
   openSite('/')
@@ -30,9 +32,9 @@ test('the demo by mouse: choose a text, press its button, read, close', async ()
 test('the demo by keyboard: Alt and a letter, and Escape', async () => {
   openSite('/')
   const page = await demo()
-  fireEvent.keyDown(window, { code: 'KeyA', altKey: true })
+  await pressAlt('KeyA')
   expect(within(page).getByRole('status')).toHaveTextContent(/^Answer: The land cools down faster/)
-  fireEvent.keyDown(window, { code: 'KeyC', altKey: true })
+  await pressAlt('KeyC')
   expect(within(page).getByRole('status')).toHaveTextContent(/^Program:/)
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(within(page).queryByRole('status')).not.toBeInTheDocument()
@@ -41,8 +43,7 @@ test('the demo by keyboard: Alt and a letter, and Escape', async () => {
 test('a key that a demo uses does nothing else in the browser, also while it is held down', async () => {
   openSite('/')
   const page = await demo()
-  // The answer is false when the browser has been told to leave the key alone.
-  expect(fireEvent.keyDown(window, { code: 'KeyE', altKey: true })).toBe(false)
+  await pressAlt('KeyE')
   expect(fireEvent.keyDown(window, { code: 'KeyE', altKey: true, repeat: true })).toBe(false)
   expect(within(page).getByRole('status')).toHaveTextContent(/^Explanation:/)
   // Keys that no demo uses stay with the browser.
@@ -53,7 +54,7 @@ test('a key that a demo uses does nothing else in the browser, also while it is 
 test('a picture of the chart can be taken without a mouse', async () => {
   const { actor } = openSite('/')
   const page = await demo()
-  fireEvent.keyDown(window, { code: 'KeyX', altKey: true })
+  await pressAlt('KeyX')
   await actor.click(within(page).getByRole('button', { name: 'Take all of it' }))
   expect(within(page).getByRole('status')).toHaveTextContent(/^Answer: July, with 840 mm/)
 })

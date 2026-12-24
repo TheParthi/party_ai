@@ -210,6 +210,6 @@ test.each([
 
 test('prices and help say how to pay here', async () => {
   open('/pricing')
-  expect(await screen.findByText(/Party never sees your card/)).toBeVisible()
+  expect(await screen.findByText(/We never get your card number/)).toBeVisible()
   expect(screen.queryByText(/A person switches it on/)).not.toBeInTheDocument()
 })

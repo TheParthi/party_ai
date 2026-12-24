@@ -227,14 +227,20 @@
   margin-bottom: -0.5em;
 }
 
-/* The selection behind a line of text. It runs on from line to line, as a selection does. */
+/*
+ * The selection behind a line of text. It runs on from line to line, as a selection does. It ends below the tail of a g
+ * and is as tall as the lines are apart: any taller, and the second line would lie on the tails of the first. Two
+ * pixels more go under the next line, so that no gap shows between them.
+ */
 @utility band {
+  --tall: calc(max(1lh, 0.92em) + 2px);
   padding-inline-end: 0.07em;
-  background: linear-gradient(var(--selection) 0 0) no-repeat 0 62% / 100% 1.02em;
+  padding-block-end: 3px;
+  background: linear-gradient(var(--selection) 0 0) no-repeat 0 calc(1.09em + 2px - var(--tall)) / 100% var(--tall);
   transition: background-size 900ms cubic-bezier(0.6, 0, 0.2, 1);
 
   &[data-swept='false'] {
-    background-size: 0% 1.02em;
+    background-size: 0% var(--tall);
   }
 }
 
@@ -264,6 +270,39 @@
 @utility bg-dotted-track {
   background-image: radial-gradient(circle, var(--control) 1.25px, transparent 1.5px);
   background-size: 10px 10px;
+}
+
+/* On paper everything is black on white. */
+@media print {
+  :root {
+    color-scheme: light;
+    --frame: #ffffff;
+    --sheet: #ffffff;
+    --sunken: #ffffff;
+    --moss: #ffffff;
+    --under: #ffffff;
+    --ink: #000000;
+    --muted: #444444;
+    --rule: #b5b5b5;
+    --selection: transparent;
+    --selection-muted: #000000;
+    --float: none;
+  }
+  @page {
+    margin: 16mm;
+  }
+  /* A question stays on one page with its answer. */
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  /* Paper shows how it ends, also when somebody prints right away. */
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

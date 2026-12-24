@@ -1,14 +1,9 @@
 /** Short answers. Each one is checked against the documents of the product; change both together. */
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { MailTo, To } from '@/components/links'
+import { Named } from '@/components/named'
 
 export type Topic = { id: string; title: string; answers: { question: string; answer: ReactNode }[] }
-
-const To = ({ to, children }: { to: string; children: ReactNode }) => (
-  <Link to={to} className="link">
-    {children}
-  </Link>
-)
 
 export const keys: Topic = {
   id: 'keys',
@@ -19,8 +14,9 @@ export const keys: Topic = {
       answer: (
         <>
           <p>
-            Yes, all of them. In the extension, open the panel, then Settings and Shortcuts. In the Windows app, open
-            Settings and then Edit shortcuts. Press the keys that are shown, then the new ones.
+            Yes, all of them. In the extension, open the panel, then <Named>Settings</Named> and{' '}
+            <Named>Shortcuts</Named>. In the Windows app, open <Named>Settings</Named> and then{' '}
+            <Named>Edit shortcuts</Named>. Press the keys that are shown, then the new ones.
           </p>
           <p>
             A few keys cannot be given away, because the browser or Windows never hands them over: Ctrl+T, Ctrl+N and
@@ -42,7 +38,15 @@ export const keys: Topic = {
   ],
 }
 
-export const topics = ({ email, online }: { email?: string; online: boolean }): Topic[] => [
+type Facts = {
+  email?: string
+  /** People can pay on the website. */
+  online: boolean
+  /** A link for a forgotten password can be sent. */
+  links: boolean
+}
+
+export const topics = ({ email, online, links }: Facts): Topic[] => [
   {
     id: 'start',
     title: 'Getting started',
@@ -60,8 +64,9 @@ export const topics = ({ email, online }: { email?: string; online: boolean }): 
         question: 'Why does Windows warn me about the installer?',
         answer: (
           <p>
-            The installer is not signed yet, so Windows does not know who made it. Press More info, then Run anyway. To
-            be sure that you have the right file, compare its SHA-256 checksum with the one on the download page.
+            The installer is not signed yet, so Windows does not know who made it. Press <Named>More info</Named>, then{' '}
+            <Named>Run anyway</Named>. To be sure that you have the right file, compare its SHA-256 checksum with the
+            one on the download page.
           </p>
         ),
       },
@@ -74,8 +79,8 @@ export const topics = ({ email, online }: { email?: string; online: boolean }): 
               permission once. Reload pages that were open before.
             </p>
             <p>
-              In the Windows app, open Settings and then Edit shortcuts. The keys can be turned on there, and a line
-              says when another program has taken one.
+              In the Windows app, open <Named>Settings</Named> and then <Named>Edit shortcuts</Named>. The keys can be
+              turned on there, and a line says when another program has taken one.
             </p>
             <p>Pages of the browser itself and its store are closed to every extension.</p>
           </>
@@ -89,7 +94,8 @@ export const topics = ({ email, online }: { email?: string; online: boolean }): 
               The extension runs in Chrome and Edge on Windows. On a Mac it should run, but it has not been tested
               there.
             </p>
-            <p>The app is for Windows 10 and 11 only. There is no version for the iPhone or the iPad.</p>
+            <p>The app is for Windows 10 and 11 only.</p>
+            <p>Party does not run on phones or tablets, neither on Android nor on an iPhone or iPad.</p>
           </>
         ),
       },
@@ -148,12 +154,51 @@ export const topics = ({ email, online }: { email?: string; online: boolean }): 
                 <p>
                   Do not pay again. Open your <To to="/account">account</To>: it asks Razorpay about your payment. Some
                   banks report a payment late, and your plan then starts by itself. When money has left your account and
-                  nothing has happened after a day, <To to="#contact">write to us</To> with the payment number.
+                  nothing has happened after a day, <To to="/contact">write to us</To>.
                 </p>
               ),
             },
           ]
         : []),
+      {
+        question: 'Can I get my money back?',
+        answer: (
+          <p>
+            In some cases, for example when you were charged twice. All of them are on the page{' '}
+            <To to="/refunds">Refunds</To>.
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: 'account',
+    title: 'Your account',
+    answers: [
+      {
+        question: 'I have forgotten my password',
+        answer: links ? (
+          <p>
+            <To to="/forgot-password">Ask for a link</To> and choose a new one. The link comes by email and works for 30
+            minutes.
+          </p>
+        ) : email ? (
+          <p>
+            Write to <MailTo email={email} /> from the address of your account, and we set a new one.
+          </p>
+        ) : (
+          <p>Nobody can send you a new one yet, because there is no address for questions. It will be shown here.</p>
+        ),
+      },
+      {
+        question: 'How do I delete my account?',
+        answer: (
+          <p>
+            Yourself, in the <To to="/account/settings#leave">settings</To> of your account. Your conversations and
+            settings go with it, and nobody can bring them back.
+          </p>
+        ),
+      },
     ],
   },
   {
@@ -166,12 +211,18 @@ export const topics = ({ email, online }: { email?: string; online: boolean }): 
           <>
             <p>
               Nothing is sent before you press a key, press Send or start listening. Then the text or the picture goes
-              to the Party server and from there to an AI provider, which writes the answer. With text from a web page
-              go the paragraphs around it, its title and its address.
+              to the Party server and from there to an AI company, which writes the answer. With text from a web page go
+              the paragraphs around it, its title and its address.
             </p>
             <p>
-              Your name, your email address and your password never go to the provider. If you upload a resume, its text
-              is sent once without email addresses, phone numbers and links.
+              While you listen to a call, its sound goes to the Party server, which turns it into text. It goes no
+              further. In the Windows app, every question it hears goes to the AI company by itself, unless you turn
+              that off before you start.
+            </p>
+            <p>
+              The name of your account, your email address and your password never go to an AI company. If you upload a
+              resume, its text is sent once, without email addresses, phone numbers and links. Your name can still be in
+              it.
             </p>
           </>
         ),
@@ -179,10 +230,16 @@ export const topics = ({ email, online }: { email?: string; online: boolean }): 
       {
         question: 'What happens to my payment details?',
         answer: online ? (
-          <p>
-            You enter them in the window of Razorpay, and Party never sees them. Razorpay gets your name and your email
-            address from us and asks for your mobile number. We keep the number of the payment, the amount and the day.
-          </p>
+          <>
+            <p>
+              You enter them in the window of Razorpay. We never get your whole card number, its code or a PIN. Party
+              keeps the number of the payment, the amount and the day.
+            </p>
+            <p>
+              Razorpay gets your name and your email address from us, and asks for your mobile number. It shows us that
+              number and how you paid: your UPI ID, your bank, or the name and the last four digits on your card.
+            </p>
+          </>
         ) : (
           <p>There is no field for them on this website. We keep what you ordered, the amount and the day.</p>
         ),
@@ -198,11 +255,20 @@ export const topics = ({ email, online }: { email?: string; online: boolean }): 
         ),
       },
       {
-        question: 'What does the provider do with it?',
+        question: 'What does the AI company do with it?',
         answer: (
           <p>
             Its own rules decide how long it keeps texts and whether it learns from them. Do not send anything that must
             stay secret.
+          </p>
+        ),
+      },
+      {
+        question: 'Where is all of it written down?',
+        answer: (
+          <p>
+            On the page <To to="/privacy">Privacy</To>: what is kept and for how long, who else gets something, and how
+            you delete it.
           </p>
         ),
       },
@@ -235,7 +301,7 @@ export const topics = ({ email, online }: { email?: string; online: boolean }): 
         answer: (
           <p>
             Not unless you turn it on. It hears what the computer plays, so it hears the others and not you. Muting
-            yourself in the call does not change that; use Pause or Stop in the bar.
+            yourself in the call does not change that; use <Named>Pause</Named> or <Named>Stop</Named> in the bar.
           </p>
         ),
       },
@@ -251,16 +317,17 @@ export const topics = ({ email, online }: { email?: string; online: boolean }): 
     answers: [
       {
         question: 'Who can help me?',
-        answer: email ? (
+        answer: (
           <p>
-            Write to{' '}
-            <a href={`mailto:${email}`} className="link wrap-anywhere">
-              {email}
-            </a>
-            . If you have forgotten your password, write from the address of your account, and we set a new one.
+            {email ? (
+              <>
+                Write to <MailTo email={email} />.
+              </>
+            ) : (
+              'There is no address for questions yet.'
+            )}{' '}
+            The page <To to="/contact">Contact</To> says what to write, and who takes complaints.
           </p>
-        ) : (
-          <p>There is no address for questions yet. It will be shown here.</p>
         ),
       },
     ],
