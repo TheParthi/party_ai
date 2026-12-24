@@ -22,7 +22,7 @@ background:linear-gradient(#f00,#f00) 0 0/50% 50%,linear-gradient(#0f0,#0f0) 100
 const MEETING = `<!doctype html><meta charset="utf-8"><title>Weekly planning</title><h1>Weekly planning</h1>
 <button onclick="document.querySelector('audio').play()">Let them speak</button><audio src="/speech.wav" onplay="window.began=Date.now()"></audio>`
 
-export function startSite(port = 8297, speech) {
+export function startSite(port, speech) {
   const server = createServer((request, response) => {
     if (request.url === '/speech.wav' && speech) {
       response.setHeader('Content-Type', 'audio/wav')

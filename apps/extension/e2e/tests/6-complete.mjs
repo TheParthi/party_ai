@@ -18,7 +18,7 @@ const wait = live ? 290_000 : 20_000
 async function startConsole(backend) {
   const root = fileURLToPath(new URL('../../../admin-panel', import.meta.url))
   const vite = createRequire(`${root}/package.json`).resolve('vite/package.json').replace('package.json', 'bin/vite.js')
-  const server = spawn(process.execPath, [vite, 'preview', '--port', '5189'], { cwd: root, env: { ...process.env, QA_BACKEND_URL: backend.replace('localhost', '127.0.0.1') }, stdio: 'ignore' })
+  const server = spawn(process.execPath, [vite, 'preview', '--port', '5189', '--bypass-lock'], { cwd: root, env: { ...process.env, QA_BACKEND_URL: backend.replace('localhost', '127.0.0.1') }, stdio: 'ignore' })
   process.on('exit', () => server.kill())
   await until(() => fetch(CONSOLE).then((response) => response.ok), 'the admin panel. Build it with: npm run build --workspace @quickassist/admin-panel', 15_000)
   return () => server.kill()

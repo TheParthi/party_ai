@@ -18,7 +18,11 @@ const sounds = mkdtempSync(join(tmpdir(), 'quickassist-speech-'))
 const speech = join(sounds, 'meeting.wav')
 const script = fileURLToPath(new URL('../../../infrastructure/scripts/speak.ps1', import.meta.url))
 const spoken = files.includes('7-meeting.mjs') && process.platform === 'win32' && spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, speech]).status === 0
-const [stack, site] = await Promise.all([startStack(slot ? { port: 8300 + slot * 3, providerPort: 8301 + slot * 3, database: `quickassist_test_browser_${slot}` } : {}), startSite(slot ? 8302 + slot * 3 : undefined, spoken ? speech : undefined)])
+const sitePort = slot ? 8302 + slot * 3 : 8297
+const [stack, site] = await Promise.all([
+  startStack({ website: `http://127.0.0.1:${sitePort}`, ...(slot && { port: 8300 + slot * 3, providerPort: 8301 + slot * 3, database: `quickassist_test_browser_${slot}` }) }),
+  startSite(sitePort, spoken ? speech : undefined),
+])
 const builds = buildExtension(stack.origin, slot ? `dist-e2e-${slot}` : 'dist-e2e')
 let [passed, failed] = [0, 0]
 

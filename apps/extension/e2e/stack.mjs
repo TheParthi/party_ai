@@ -14,7 +14,7 @@ const python = [join(backend, '.venv/Scripts/python.exe'), join(backend, '.venv/
 const { QA_LIVE_URL, QA_LIVE_KEY, QA_LIVE_MODEL } = process.env
 export const live = QA_LIVE_URL && QA_LIVE_KEY && QA_LIVE_MODEL ? { url: QA_LIVE_URL, key: QA_LIVE_KEY, model: QA_LIVE_MODEL } : null
 
-export async function startStack({ port = 8298, providerPort = 8299, database = 'quickassist_test_browser', script } = {}) {
+export async function startStack({ port = 8298, providerPort = 8299, database = 'quickassist_test_browser', script, website = 'http://localhost:5200' } = {}) {
   const configured = process.env.DATABASE_URL ?? readFileSync(join(backend, '../../.env'), 'utf8').match(/^DATABASE_URL=(.+)$/m)[1].trim()
   const url = configured.replace(/\/[^/?]+(\?|$)/, `/${database}$1`)
   const password = randomBytes(15).toString('base64url')
@@ -28,6 +28,7 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
     COOKIE_SECURE: 'false',
     LOG_LEVEL: 'WARNING',
     QA_ADMIN_PASSWORD: password,
+    WEBSITE_URL: website,
   }
   const run = (...args) => {
     const result = spawnSync(python, args, { cwd: backend, env, encoding: 'utf8' })
@@ -71,7 +72,9 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
     ...(live && { request_timeout_seconds: 280, max_retries: 0, max_output_tokens: 300, coding_max_output_tokens: 1500 }),
   })
   const user = { email: 'asha@example.com', full_name: 'Asha Rao', password: `User-${password}` }
-  await admin('POST', '/users', user)
+  const { id: userId } = await admin('POST', '/users', user)
+  // They also ask more than the free plan of the extension allows. That of the Windows app is enough, and its tests look at it.
+  await admin('POST', `/users/${userId}/grants`, { product: 'EXTENSION', is_unlimited: true })
   const { id } = await admin('POST', '/providers', { name: 'Scripted', provider_type: 'openai_compatible', base_url: live?.url ?? `http://127.0.0.1:${providerPort}/v1` })
   const providerKey = live?.key ?? randomBytes(16).toString('hex')
   await admin('POST', `/providers/${id}/credentials`, { api_key: providerKey })
@@ -107,6 +110,7 @@ export async function startStack({ port = 8298, providerPort = 8299, database = 
     canListen: speech !== null,
     admin,
     lastUsage,
+    website,
     user,
     password,
     provider,

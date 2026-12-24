@@ -9,10 +9,12 @@ import {
   type ProductAccess,
 } from './lib/allowance'
 
-/** "Until 23 January" for a bought plan, "Starts again on 11 January" for the free one. */
-export function periodOf({ renews_at, ends_at }: ProductAccess) {
+/** "Until 23 January" for a bought plan, "Starts again on 11 January" for the free one. Nothing where nothing is limited. */
+export function periodOf({ source, renews_at, ends_at, allowances }: ProductAccess) {
+  if (source === 'ADMINISTRATOR' || source === 'FREE_FOR_ALL') return null
   if (ends_at) return `Until ${formatDay(ends_at)}`
-  return renews_at ? `Starts again on ${formatDay(renews_at)}` : null
+  const isLimited = allowances.some(({ limit }) => limit !== null)
+  return isLimited && renews_at ? `Starts again on ${formatDay(renews_at)}` : null
 }
 
 /** What one person used of one product, and when it runs out at their pace. */

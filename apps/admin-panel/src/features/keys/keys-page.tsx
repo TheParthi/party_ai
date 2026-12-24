@@ -169,7 +169,7 @@ function RunsOut({ left }: { left: Left | undefined }) {
   if (!left.runsOutAt) return <span className="text-muted">Not at this pace</span>
   return (
     <StatusBadge tone="warning" className="whitespace-normal">
-      {describeMoment(left.runsOutAt)}
+      <span className="inline-block first-letter:uppercase">{describeMoment(left.runsOutAt)}</span>
     </StatusBadge>
   )
 }

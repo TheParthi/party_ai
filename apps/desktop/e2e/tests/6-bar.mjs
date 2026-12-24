@@ -87,9 +87,9 @@ export default async function ({ test, stack, restart }) {
     })
 
     await test('the menu shows what is set up, and settings are kept', async () => {
-      await bar.getByText('No spending limit is set for you').waitFor()
+      await bar.getByText('20 text answers, 5 image answers, 15 minutes of listening left').waitFor()
       await button('See plan').click()
-      await bar.getByText(/There are no paid plans/).waitFor()
+      await bar.getByRole('meter', { name: 'Windows app, text answers' }).waitFor()
       await bar.getByRole('tab', { name: 'Settings' }).click()
       await fits()
       await bar.getByText('Light', { exact: true }).click()
@@ -212,6 +212,46 @@ export default async function ({ test, stack, restart }) {
         await button('Close').click()
       })
     }
+
+    await test('a plan that is used up says so, and leads to the prices', async () => {
+      const free = (await stack.admin('GET', '/plans')).find(({ product, is_free }) => product === 'DESKTOP' && is_free)
+      const change = (text_limit) =>
+        stack.admin('PUT', `/plans/${free.id}`, { name: free.name, description: free.description, is_public: true, period_days: free.period_days, text_limit, image_limit: free.image_limit, audio_minutes: free.audio_minutes })
+      const answer = async (question) => {
+        await bar.getByRole('textbox').fill(question)
+        await bar.keyboard.press('Enter')
+      }
+      await openMenu(bar)
+      await button(/^Send to AI/).click()
+      // The one before has a picture, and its questions count as such.
+      await button('New conversation').click()
+      await bar.getByRole('tab', { name: 'Text' }).click()
+      await answer('What is a mutex?')
+      await answered(bar)
+      const account = await stack.client(stack.user.email, stack.user.password)
+      const { items } = await stack.admin('GET', `/users?search=${stack.user.email}`)
+      const { access } = await stack.admin('GET', `/users/${items[0].id}/access`)
+      const { used } = access.find(({ product }) => product === 'DESKTOP').allowances.find(({ kind }) => kind === 'TEXT')
+      assert.ok(used >= 1, 'the answer was counted')
+      await change(used)
+      const before = stack.provider.requests.length
+      await answer('And a semaphore?')
+      await bar.getByText(new RegExp(`You have used all ${used} answers to text of your plan`)).waitFor()
+      assert.equal(stack.provider.requests.length, before, 'no provider was asked')
+      const { website_url } = await account('GET', '/assistant/config')
+      assert.equal(await bar.getByRole('link', { name: 'See plans' }).getAttribute('href'), `${website_url}/pricing`)
+      await fits()
+      await button('Close').click()
+      await openMenu(bar)
+      await bar.getByText('Text answers used up').waitFor()
+      await bar.keyboard.press('Escape')
+      await change(free.text_limit)
+      await openMenu(bar)
+      await button(/^Send to AI/).click()
+      await answer('And a semaphore?')
+      await answered(bar)
+      await button('Close').click()
+    })
 
     await test('a shortcut moves the bar, and it stays on the screen', async () => {
       const { x, y } = await quickPanel(app)
