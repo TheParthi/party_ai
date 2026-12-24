@@ -85,28 +85,38 @@ export function Component() {
       header: 'Status',
       cell: (order) =>
         order.status === 'PENDING' ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              aria-label={`Confirm the payment of ${order.user_name}`}
-              onClick={() => setSettling({ order, paid: true })}
-            >
-              Confirm payment
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Decline the order of ${order.user_name}`}
-              onClick={() => setSettling({ order, paid: false })}
-            >
-              Decline
-            </Button>
-          </div>
+          <>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                aria-label={`Confirm the payment of ${order.user_name}`}
+                onClick={() => setSettling({ order, paid: true })}
+              >
+                Confirm payment
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Decline the order of ${order.user_name}`}
+                onClick={() => setSettling({ order, paid: false })}
+              >
+                Decline
+              </Button>
+            </div>
+            {order.payment_started_at && (
+              <span className="mt-1 block text-xs text-muted" title={formatDateTime(order.payment_started_at)}>
+                Began to pay on the website {formatAgo(order.payment_started_at)}
+              </span>
+            )}
+          </>
         ) : (
           <>
             <StatusBadge tone={STATUS[order.status].tone} className="whitespace-normal">
               {STATUS[order.status].label}
             </StatusBadge>
+            {order.razorpay_payment_id && (
+              <span className="block text-xs wrap-anywhere text-muted">Razorpay {order.razorpay_payment_id}</span>
+            )}
             {order.reference && <span className="block text-xs wrap-anywhere text-muted">{order.reference}</span>}
           </>
         ),
@@ -117,7 +127,7 @@ export function Component() {
     <>
       <PageHeader
         title="Orders"
-        description="People order on the website and pay you directly. Confirm an order when the money has arrived; the plan starts at that moment."
+        description="An order that is paid on the website starts by itself. When somebody pays you directly, confirm the order as soon as the money has arrived; the plan starts at that moment."
       />
       <div>
         <div className="pb-5">

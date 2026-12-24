@@ -10,9 +10,9 @@ type Group = {
 /** What the website needs to know besides the plans. */
 export const SELLING_SETTINGS: Group[] = [
   {
-    title: 'Paying',
+    title: 'Paying you directly',
     description:
-      'People order a plan on the website and pay you directly. The plan starts when you confirm the payment under Orders.',
+      'Only while nobody can pay on the website: people order a plan and pay you, and it starts when you confirm the payment under Orders.',
     saveLabel: 'Save how to pay',
     fields: [
       {

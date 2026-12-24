@@ -47,6 +47,8 @@ const order = (changes: Partial<Schema<'AdminOrder'>> = {}): Schema<'AdminOrder'
   period_days: 30,
   reference: '',
   settled_at: null,
+  payment_started_at: null,
+  razorpay_payment_id: null,
   user_id: 'user-1',
   user_email: 'asha@example.com',
   user_name: 'Asha Rao',
@@ -54,7 +56,11 @@ const order = (changes: Partial<Schema<'AdminOrder'>> = {}): Schema<'AdminOrder'
 })
 
 describe('plans and prices', () => {
-  const routes = { 'GET /plans': [plan(), pro()], 'GET /settings': settings() }
+  const routes = {
+    'GET /plans': [plan(), pro()],
+    'GET /settings': settings(),
+    'GET /payments/status': { mode: 'OFF', problem: null },
+  }
 
   test('shows the limits and says when nobody can buy anything', async () => {
     openApp('/plans', routes)
@@ -128,7 +134,49 @@ describe('plans and prices', () => {
   })
 })
 
+describe('paying on the website', () => {
+  const routes = { 'GET /plans': [plan(), pro()], 'GET /settings': settings() }
+  const region = () => screen.findByRole('region', { name: 'Paying on the website' })
+
+  test.each([
+    ['OFF', null, 'Not set up', false],
+    ['TEST', null, 'Test mode', true],
+    ['LIVE', null, 'Takes real money', true],
+    ['LIVE', 'KEYS_REFUSED', 'Razorpay refuses the keys', true],
+    ['TEST', 'NOT_REACHED', 'Razorpay does not answer as it should', true],
+  ] as const)('%s %s: %s', async (mode, problem, title, canSwitch) => {
+    openApp('/plans', { ...routes, 'GET /payments/status': { mode, problem } })
+    const section = await region()
+    expect(await within(section).findByText(title)).toBeInTheDocument()
+    await waitFor(() => expect(within(section).queryAllByRole('switch')).toHaveLength(canSwitch ? 1 : 0))
+    expect(within(section).queryAllByRole('button', { name: 'Ask Razorpay again' })).toHaveLength(problem ? 1 : 0)
+  })
+
+  test('it can be stopped without touching the keys', async () => {
+    const { server, user: actor } = openApp('/plans', {
+      ...routes,
+      'GET /payments/status': { mode: 'LIVE', problem: null },
+      'PATCH /settings': settings({ online_payment_enabled: false }),
+    })
+    await actor.click(await within(await region()).findByRole('switch', { name: /People pay on the website/ }))
+    expect(await screen.findByText('People now order and pay you directly')).toBeInTheDocument()
+    expect(server.calls('PATCH /settings')[0]?.body).toEqual({ online_payment_enabled: false })
+    expect(await within(await region()).findByText(/people order and pay you directly/)).toBeInTheDocument()
+  })
+})
+
 describe('orders', () => {
+  test('a payment on the website shows its number, and one that has only begun says so', async () => {
+    openApp('/orders', {
+      'GET /orders': page([
+        order({ id: 'order-2', status: 'PAID', razorpay_payment_id: 'pay_123' }),
+        order({ payment_started_at: '2026-12-20T06:01:00Z' }),
+      ]),
+    })
+    expect(await screen.findByText('Razorpay pay_123')).toBeInTheDocument()
+    expect(screen.getByText(/Began to pay on the website/)).toBeInTheDocument()
+  })
+
   test('confirming a payment starts the plan', async () => {
     const { server, user: actor } = openApp('/orders', { 'GET /orders': page([order()]), 'POST /orders/order-1/confirm': undefined })
     expect(await screen.findByRole('link', { name: 'Orders, 1 waiting' })).toBeInTheDocument()

@@ -15,6 +15,7 @@ import { SettingsForm } from '@/features/system/settings-form'
 import { countOf, formatMoney, formatNumber } from '@/lib/format'
 import { useDeletePlan, usePlans, type Plan, type Product } from './api'
 import { FreeSwitch } from './free-switch'
+import { OnlinePayment } from './online-payment'
 import { PlanDialog } from './plan-dialog'
 import { SELLING_SETTINGS } from './selling-settings'
 
@@ -30,6 +31,13 @@ export function Component() {
       {PRODUCTS.map((product) => (
         <ProductPlans key={product} product={product} query={plans} settings={settings.data} />
       ))}
+      <Section
+        split
+        title="Paying on the website"
+        description="Through Razorpay, by UPI, card or bank. The plan starts by itself as soon as the money has arrived."
+      >
+        <OnlinePayment on={settings.data?.online_payment_enabled} />
+      </Section>
       {SELLING_SETTINGS.map((group) => (
         <Section key={group.title} split title={group.title} description={group.description}>
           {settings.data ? (

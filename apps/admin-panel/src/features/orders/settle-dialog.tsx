@@ -52,7 +52,7 @@ export function SettleDialog({ order, paid, onOpenChange }: Props) {
       }
       description={
         paid
-          ? `The plan ${order.plan_name} of the ${product} starts now and lasts ${countOf(order.period_days, 'day')}. Look at your account first: Party cannot see payments.`
+          ? `The plan ${order.plan_name} of the ${product} starts now and lasts ${countOf(order.period_days, 'day')}. Look at your account first. This is only for money that was paid to you directly: what is paid on the website, Party confirms itself.`
           : `The plan ${order.plan_name} of the ${product} does not start. They see that it was declined, and can order again.`
       }
     >

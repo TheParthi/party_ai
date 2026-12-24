@@ -265,6 +265,7 @@ export const settings = (changes: Partial<Schema<'RuntimeSettings'>> = {}): Sche
   signup_enabled: true,
   extension_free_for_all: false,
   desktop_free_for_all: false,
+  online_payment_enabled: true,
   support_email: '',
   payment_note: '',
   extension_store_url: '',

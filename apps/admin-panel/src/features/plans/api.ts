@@ -32,6 +32,15 @@ export function useOrders(filters: OrderFilters) {
   })
 }
 
+/** Whether people can pay on the website. The server asks Razorpay each time, so it is not asked for often. */
+export function usePaymentStatus() {
+  return useQuery({
+    queryKey: ['payments', 'status'],
+    queryFn: ({ signal }) => api.get<Schema<'PaymentStatus'>>('/payments/status', { signal }),
+    staleTime: 60_000,
+  })
+}
+
 /** How many orders wait for their payment to be confirmed. Shown in the navigation, so it is asked for now and then. */
 export function useWaitingOrders() {
   const { data } = useQuery({
