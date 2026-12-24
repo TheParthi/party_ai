@@ -50,9 +50,16 @@ Voice detection is Silero VAD (MIT), and sherpa-onnx is Apache 2.0.
 
 ## Behaviour
 
-- **Silence** of 0.5 seconds ends a sentence; one that goes on is cut after 15 seconds.
+- **Silence** of 0.65 seconds ends a sentence; one that goes on is cut after 15 seconds.
 - **The beginning:** 0.3 seconds from before the speech are recognized with it. Without them, soft first sounds were lost ("pl me" for "tell me"):
   the first word was wrong in 5 of 60 sentences that begin abruptly, and in none with them.
+- **Real people:** 42 short clips of Indian university lectures (NPTEL, public). Given a whole clip, both models differ from the published text in about 18% of the
+  words, much of it other spelling ("12" for "twelve") and mistakes of that text. Live, more was lost where speech is cut at pauses. With 0.65 instead of 0.5 seconds,
+  a detector that hears softer speech and 0.3 seconds kept after each piece, the difference between live and whole fell from 11.5% to 9.3% on 18 clips that were not
+  used to choose the numbers. This is a small sample.
+- **Guesses are left out.** The larger model scores its own words. From noise, scraps of words or another language it writes things nobody said, with
+  low scores. Below a mean of -0.3 (-0.5 for more than 8 tokens) nothing is shown. With -0.3, 63 of 65 made-up scraps disappeared, and none of 95 good sentences.
+  The recordings were the ones the limit was chosen with, so calls may differ. The small model gives no scores.
 - **Noise** without speech gives no text. The browser also reduces noise and echo of the microphone.
 - **Buffering:** up to 20 seconds of sound may wait on the server. Beyond that the oldest is dropped and the user is told how much is missing.
   When it falls behind, partial texts are left out first.

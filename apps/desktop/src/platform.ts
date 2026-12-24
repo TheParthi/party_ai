@@ -46,11 +46,11 @@ export const platform: Platform = {
     look: () => Promise.resolve({
       name: '',
       title: '',
-      hint: 'Works with the Teams app, Zoom and everything else this computer plays, so close what the meeting should not contain. Muting yourself there does not mute QuickAssist. Use Pause for that.',
+      hint: 'Works with the Teams app, Zoom and everything else this computer plays, so close what the meeting should not contain.',
     }),
     choices: [
-      { label: 'The computer and my microphone', description: 'What the others say, from your speaker or headphones, and what you say', sources: ['MICROPHONE', 'MEETING'] },
-      { label: 'Only the computer', description: 'Everything it plays', sources: ['MEETING'] },
+      { label: 'Only the others', description: 'What this computer plays. Your microphone stays off', sources: ['MEETING'] },
+      { label: 'The others and me', description: 'Your microphone too, so your own words are written down. Muting yourself in the call does not mute it', sources: ['MICROPHONE', 'MEETING'] },
       { label: 'Only my microphone', description: 'For a talk in the room. It cannot tell who speaks', sources: ['MICROPHONE'] },
     ],
     start: async (sources, { onEvent, onEnd }) => {

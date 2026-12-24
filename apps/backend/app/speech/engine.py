@@ -17,6 +17,22 @@ RATE = 16_000
 """Samples a second. Clients send this rate."""
 
 
+UNSURE = -0.3
+UNSURE_LONG = -0.5
+LONG_TOKENS = 8
+"""Real sentences score near 0. Noise, other languages and scraps of words score far below."""
+
+
+def is_guess(scores: Sequence[float]) -> bool:
+    """The model always writes something. From sound it did not understand, it writes words nobody said.
+
+    A long sentence with one bad patch is still worth reading, so it may score lower.
+    """
+    if not scores:
+        return False
+    return sum(scores) / len(scores) < (UNSURE_LONG if len(scores) > LONG_TOKENS else UNSURE)
+
+
 class Detector(Protocol):
     """Finds where somebody speaks. Gives finished pieces of speech."""
 
@@ -42,6 +58,8 @@ class _SileroDetector:
     WINDOW = 512
     LEAD = int(0.3 * RATE)
     """Sound given from before the speech. A soft beginning, as in "Tell" or "How", is found too late."""
+    TRAIL = int(0.3 * RATE)
+    """Sound given from after it. Soft endings were lost."""
     KEPT = 30 * RATE
 
     def __init__(self, vad: Any) -> None:
@@ -69,13 +87,21 @@ class _SileroDetector:
         self._vad.flush()
 
     def take(self) -> list[tuple[int, Sequence[float]]]:
-        found = []
+        pieces: list[tuple[int, Sequence[float]]] = []
         while not self._vad.empty():
-            piece = self._vad.front
-            start, samples = self._with_lead(piece.start, piece.samples)
-            self._given = piece.start + len(piece.samples)
-            found.append((start, samples))
+            pieces.append((self._vad.front.start, self._vad.front.samples))
             self._vad.pop()
+        heard = self._heard_from + len(self._heard)
+        # The trail must not take the beginning of what is said next.
+        following = self._vad.current_segment.start if self._vad.is_speech_detected() else heard
+        found: list[tuple[int, Sequence[float]]] = []
+        for index, (position, said) in enumerate(pieces):
+            begin, samples = self._with_lead(position, said)
+            end = position + len(said)
+            limit = pieces[index + 1][0] if index + 1 < len(pieces) else following
+            self._given = max(end, min(end + self.TRAIL, limit, heard))
+            trail = self._heard[max(0, end - self._heard_from) : max(0, self._given - self._heard_from)]
+            found.append((begin, [*samples, *trail]))
         return found
 
     def _with_lead(self, start: int, samples: Sequence[float]) -> tuple[int, Sequence[float]]:
@@ -134,9 +160,9 @@ class SpeechEngine:
         self._load()
         config = sherpa_onnx.VadModelConfig()
         config.silero_vad.model = str(self._folder / VAD_FILE)
-        config.silero_vad.threshold = 0.5
-        # Shorter cuts sentences at a breath; longer makes everybody wait.
-        config.silero_vad.min_silence_duration = 0.5
+        config.silero_vad.threshold = 0.35
+        # Shorter cuts sentences at a breath, and words are lost there; longer makes everybody wait.
+        config.silero_vad.min_silence_duration = 0.65
         config.silero_vad.min_speech_duration = 0.25
         config.silero_vad.max_speech_duration = 15
         config.sample_rate = RATE
@@ -147,7 +173,11 @@ class SpeechEngine:
         stream = recognizer.create_stream()
         stream.accept_waveform(RATE, samples)
         recognizer.decode_stream(stream)
-        text: str = stream.result.text
+        result = stream.result
+        # The small model gives no scores.
+        if is_guess(result.ys_log_probs):
+            return ""
+        text: str = result.text
         return text.strip()
 
 

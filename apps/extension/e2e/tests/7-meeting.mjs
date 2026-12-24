@@ -36,7 +36,7 @@ export default async function ({ test, stack, site, browser, restart }) {
   })
 
   await test('it listens to the tab, and shows that it does', async () => {
-    await panel.click('Only the meeting*')
+    await panel.click('Only the others*')
     await panel.click('Everyone I will hear knows and agrees')
     await panel.click('Start listening')
     await panel.seen('Listening')
@@ -122,7 +122,7 @@ export default async function ({ test, stack, site, browser, restart }) {
     await until(() => popup.has('Listen to this meeting'), 'the entry in the popup')
     await popup.click('Listen to this meeting')
     panel = await browser.panel()
-    await panel.click('The meeting and my microphone*')
+    await panel.click('The others and me*')
     await panel.click('Everyone I will hear knows and agrees')
     await panel.click('Start listening')
     await until(async () => (await badge()) === 'ON', 'the badge').catch(async (error) => {

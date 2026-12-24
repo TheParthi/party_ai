@@ -42,7 +42,7 @@ function Problem() {
 }
 
 const listener = platform.listener!
-const NAMES = ['Computer and me', 'Computer', 'Microphone']
+const NAMES = ['Others', 'Others and me', 'Only me']
 const MAX_NOTES = 4_000
 
 function Before({ onStart, onBack }: { onStart: () => void; onBack?: () => void }) {

@@ -44,8 +44,8 @@ export const platform: Platform = {
   listener: {
     look: async () => placeOf(await activeTab()),
     choices: [
-      { label: 'The meeting and my microphone', description: 'What the others say, from this tab, and what you say', sources: ['MICROPHONE', 'MEETING'] },
-      { label: 'Only the meeting', description: 'The sound of this tab', sources: ['MEETING'] },
+      { label: 'Only the others', description: 'The sound of this tab. Your microphone stays off', sources: ['MEETING'] },
+      { label: 'The others and me', description: 'Your microphone too, so your own words are written down', sources: ['MICROPHONE', 'MEETING'] },
       { label: 'Only my microphone', description: 'For a talk in the room. It cannot tell who speaks', sources: ['MICROPHONE'] },
     ],
     start: listen,

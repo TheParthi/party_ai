@@ -38,7 +38,7 @@ test('nothing is heard before the user has confirmed that the others know', asyn
   const { user, start, begin } = await openMeeting()
   const button = await screen.findByRole('button', { name: 'Start listening' })
   expect(button).toBeDisabled()
-  await user.click(screen.getByRole('radio', { name: /Only the meeting/ }))
+  await user.click(screen.getByRole('radio', { name: /Only the others/ }))
   await begin()
   expect(start.mock.calls[0]![0]).toEqual(['MEETING'])
   expect(screen.getByRole('region', { name: 'Listening' })).toBeVisible()

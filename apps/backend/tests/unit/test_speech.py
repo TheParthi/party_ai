@@ -12,7 +12,7 @@ import pytest
 
 from app.schemas.meeting import QuestionCategory as C
 from app.speech import models
-from app.speech.engine import RATE, _SileroDetector
+from app.speech.engine import RATE, _SileroDetector, is_guess
 from app.speech.listener import Listener, to_samples
 from app.speech.models import ENGLISH, SpeechModel, installed_model
 from app.speech.questions import QuestionFinder, categorize, is_question
@@ -218,7 +218,9 @@ class FakeVad:
     def front(self) -> SimpleNamespace:
         return self.found[0]
 
-    current_segment = front
+    @property
+    def current_segment(self) -> SimpleNamespace:
+        return self.found[0] if self.found else SimpleNamespace(start=43_000, samples=[1.0] * 100)
 
     def is_speech_detected(self) -> bool:
         return True
@@ -232,9 +234,29 @@ def test_the_soft_beginning_of_a_sentence_is_kept_and_no_sound_comes_twice() -> 
     detector.feed([0.5] * 60_000)
     assert len(detector.current() or []) == 1_000 + detector.LEAD
     pieces = detector.take()
-    assert [start for start, _ in pieces] == [8_000 - detector.LEAD, 9_000, 40_000 - detector.LEAD]
-    assert [len(samples) for _, samples in pieces] == [1_000 + detector.LEAD, 1_100, 1_000 + detector.LEAD]
-    assert list(pieces[1][1][:101]) == [0.5] * 100 + [1.0]
+    assert [start for start, _ in pieces] == [8_000 - detector.LEAD, 9_100, 40_000 - detector.LEAD]
+    # The ends are kept too, up to where the next piece begins.
+    assert [len(samples) for _, samples in pieces] == [
+        1_100 + detector.LEAD,
+        1_000 + detector.TRAIL,
+        3_000 + detector.LEAD,
+    ]
+    assert list(pieces[0][1][-101:]) == [1.0] + [0.5] * 100
+
+
+@pytest.mark.parametrize(
+    ("scores", "guess"),
+    [
+        ([-0.01] * 5, False),
+        ([-0.2] * 5, False),
+        ([-0.6] * 4, True),
+        ([-0.4] * 20, False),
+        ([-0.7] * 20, True),
+        ([], False),
+    ],
+)
+def test_words_the_model_only_guessed_are_left_out(scores: list[float], guess: bool) -> None:
+    assert is_guess(scores) is guess
 
 
 def test_the_best_installed_model_for_english_is_taken(tmp_path: Path) -> None:

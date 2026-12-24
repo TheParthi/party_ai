@@ -1,6 +1,6 @@
 # Phase completion report
 
-State on 24 December 2026, version 0.15.0. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
+State on 24 December 2026, version 0.15.1. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -25,11 +25,11 @@ model on a local server, through the OpenAI-compatible provider. The same is tru
 
 ## Checks
 
-`npm run check` for version 0.15.0, 24 December 2026: all 24 checks passed.
+`npm run check` for version 0.15.1, 24 December 2026: all 24 checks passed.
 
 | Check | Result |
 |---|---|
-| Backend unit tests | 272 passed |
+| Backend unit tests | 278 passed |
 | Backend integration tests, on PostgreSQL | 306 passed |
 | Admin panel tests | 63 passed |
 | Extension unit and component tests | 196 passed |
