@@ -1,13 +1,18 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Schema } from '@quickassist/shared-types'
+import { describeMoment } from '@quickassist/ui/lib/allowance'
 import { Meter, METER_FILL, type MeterTone } from '@/components/ui/meter'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDay, formatMoney, formatPercent } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const DAY = 86_400_000
-const TONE: Record<Schema<'BudgetState'>, MeterTone> = { OK: 'normal', WARNING: 'warning', EXHAUSTED: 'danger' }
+const TONE: Record<Schema<'BudgetState'>, MeterTone> = {
+  OK: 'normal',
+  WARNING: 'warning',
+  EXHAUSTED: 'danger',
+}
 
 type BudgetPanelProps = {
   budget: Schema<'BudgetStatus'> | null
@@ -73,6 +78,11 @@ export function BudgetPanel({ budget, month, now }: BudgetPanelProps) {
       {budget.state === 'WARNING' && (
         <StatusBadge tone="warning" className="items-start whitespace-normal">
           {usedShare} of the budget is used, which is past the warning level.
+        </StatusBadge>
+      )}
+      {budget.runs_out_at && budget.state !== 'EXHAUSTED' && (
+        <StatusBadge tone="warning" className="items-start whitespace-normal">
+          At this pace the budget is used up {describeMoment(budget.runs_out_at)}.
         </StatusBadge>
       )}
       <p className="max-w-prose text-sm text-muted">

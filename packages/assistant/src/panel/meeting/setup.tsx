@@ -58,7 +58,7 @@ function Form({ listener, onBack, onStart, languages, canSuggest }: Props & { la
       <div className="space-y-1">
         {place.data?.name && <p className="text-lg leading-snug font-semibold">{place.data.name}</p>}
         {place.data?.title && <p className="truncate text-sm text-muted">{place.data.title}</p>}
-        <p className="text-sm text-pretty text-muted">You read what is said, and get an answer suggested to a question. QuickAssist never speaks or writes in the meeting.</p>
+        <p className="text-sm text-pretty text-muted">You read what is said, and get an answer suggested to a question. Party never speaks or writes in the meeting.</p>
       </div>
       {place.data?.hint && <Notice>{place.data.hint}</Notice>}
       <FormError message={problem ?? undefined} />

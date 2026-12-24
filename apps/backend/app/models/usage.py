@@ -26,6 +26,7 @@ from app.models.enums import (
     CodeCheckStatus,
     CostStatus,
     Currency,
+    Product,
     ReservationStatus,
     TaskType,
     TokenSource,
@@ -56,6 +57,8 @@ class UsageRecord(UuidMixin, CreatedMixin, Base):
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("conversations.id", ondelete="SET NULL")
     )
+    product: Mapped[Product | None] = enum_column(Product, nullable=True)
+    """Where the person asked. Null for requests that the program made for itself."""
     task_type: Mapped[TaskType] = enum_column(TaskType)
     category: Mapped[str | None] = mapped_column(String(40))
     """What was asked for within the task type, such as SUMMARIZE. Null in records from before version 0.6."""

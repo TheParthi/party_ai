@@ -26,7 +26,7 @@ fn is_own_page(url: &Url) -> bool {
 
 pub fn builder<'a>(app: &'a AppHandle, label: &str) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
     WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
-        .title("QuickAssist AI")
+        .title("Party")
         .visible(false)
         .zoom_hotkeys_enabled(true)
         .on_navigation(is_own_page)
@@ -131,7 +131,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "panel", "Show or hide QuickAssist", true, None::<&str>)?,
+            &MenuItem::with_id(app, "panel", "Show or hide Party", true, None::<&str>)?,
             &MenuItem::with_id(app, "open", "Open the full window", true, None::<&str>)?,
             &shortcuts_item,
             &MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?,
@@ -142,7 +142,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     app.manage(ShortcutsItem(shortcuts_item));
     TrayIconBuilder::with_id("tray")
         .icon(app.default_window_icon().expect("the icon is part of the program").clone())
-        .tooltip("QuickAssist AI")
+        .tooltip("Party")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -173,11 +173,11 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
 /// While it listens, the title of the window and the icon beside the clock say so.
 pub fn show_listening(app: &AppHandle, owner: &str, on: bool) {
     if let Some(window) = app.get_webview_window(owner) {
-        let name = if owner == MAIN { "QuickAssist AI" } else { panel::TITLE };
+        let name = if owner == MAIN { "Party" } else { panel::TITLE };
         let _ = window.set_title(&if on { format!("Listening - {name}") } else { name.into() });
     }
     if let Some(tray) = app.tray_by_id("tray") {
-        let _ = tray.set_tooltip(Some(if on { "QuickAssist AI is listening" } else { "QuickAssist AI" }));
+        let _ = tray.set_tooltip(Some(if on { "Party is listening" } else { "Party" }));
     }
 }
 

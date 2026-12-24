@@ -7,11 +7,12 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const only = process.argv[2] // "backend" | "admin" | "extension" | "desktop" | undefined
+const only = process.argv[2] // "backend" | "admin" | "website" | "extension" | "desktop" | undefined
 const py = (args, env) => ({ command: process.execPath, args: [join(root, 'infrastructure/scripts/py.mjs'), '-m', ...args], env })
 const node = (script, ...args) => ({ command: process.execPath, args: [join(root, 'infrastructure/scripts', script), ...args] })
 const workspace = (name, area) => (script) => ({ command: `npm run --silent ${script} --workspace @quickassist/${name}`, args: [], shell: true, area })
 const admin = workspace('admin-panel', 'admin')
+const website = workspace('website', 'website')
 const extension = workspace('extension', 'extension')
 const assistant = workspace('assistant', 'extension')
 const desktop = workspace('desktop', 'desktop')
@@ -43,6 +44,10 @@ const checks = [
   { name: 'admin: lint', ...admin('lint') },
   { name: 'admin: types', ...admin('typecheck') },
   { name: 'admin: build', ...admin('build') },
+  { name: 'website: tests', ...website('test') },
+  { name: 'website: lint', ...website('lint') },
+  { name: 'website: types', ...website('typecheck') },
+  { name: 'website: build', ...website('build') },
   { name: 'extension: tests', ...extension('test') },
   { name: 'extension: lint', ...extension('lint') },
   { name: 'extension: types', ...extension('typecheck') },

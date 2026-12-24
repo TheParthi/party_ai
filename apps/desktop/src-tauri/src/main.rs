@@ -1,4 +1,4 @@
-//! QuickAssist AI for Windows. The interface is a web page in `../src`; this program gives it what a page cannot have:
+//! Party for Windows. The interface is a web page in `../src`; this program gives it what a page cannot have:
 //! a safe place for the session, the tray icon, pictures of the screen and sound.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -70,7 +70,7 @@ fn settings_change(app: AppHandle, store: State<'_, Store>, mut change: Value) -
 
 fn main() {
     let mut context = tauri::generate_context!();
-    let mut start_entry = "QuickAssist AI".to_string();
+    let mut start_entry = "Party".to_string();
     // Tests and a second account get settings, a session and a window of their own.
     if let Ok(profile) = std::env::var("QUICKASSIST_PROFILE")
         && !profile.is_empty()
@@ -158,5 +158,5 @@ fn main() {
             Ok(())
         })
         .run(context)
-        .expect("QuickAssist AI could not start");
+        .expect("Party could not start");
 }

@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { App } from '@/App'
 import { restoreSession } from '@/lib/session'
-import { admin, mockApi, overview, tokens } from './mock-api'
+import { admin, mockApi, overview, page, tokens } from './mock-api'
 
 /**
  * Opens the whole panel at a path, signed in as `as` (null: signed out), with the given backend answers.
- * The overview is always answered because the shell reads it.
+ * The overview and the waiting orders are always answered because the shell reads them.
  */
 export function openApp(
   path: string,
@@ -15,7 +15,12 @@ export function openApp(
   { as = admin() }: { as?: ReturnType<typeof admin> | null } = {},
 ) {
   if (as) document.cookie = 'qa_csrf=csrf-1; path=/'
-  const server = mockApi({ 'POST /auth/refresh': tokens(as ?? admin()), 'GET /overview': overview(), ...routes })
+  const server = mockApi({
+    'POST /auth/refresh': tokens(as ?? admin()),
+    'GET /overview': overview(),
+    'GET /orders': page([]),
+    ...routes,
+  })
   void restoreSession()
   let router!: ReturnType<typeof createMemoryRouter>
   render(

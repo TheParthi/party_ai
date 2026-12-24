@@ -1,6 +1,6 @@
 import type { Intent } from '@/shared/intents'
 import { receiveIntents } from '~/shared/intents'
-import { answerEvents, events, problem, Server, signedInServer, tokens } from '~/test/server'
+import { answerEvents, events, json, problem, Server, signedInServer, tokens } from '~/test/server'
 import { chromeMock, event, EXTENSION_ID, TAB, type ChromeMock } from '~/test/chrome'
 
 let browser: ChromeMock
@@ -167,12 +167,28 @@ describe('an answer beside the selected text', () => {
   it('says why there is none, and when signing in helps', async () => {
     const server = (await signedInServer()).on('POST /answer/code', problem(503, 'ai_no_credit', 'No credit.'))
     const { events: got } = connect({ type: 'selection', action: 'SOLVE', selection: SELECTION })
-    await vi.waitFor(() => expect(got).toEqual([{ type: 'error', signIn: false, message: 'No credit.' }]))
+    await vi.waitFor(() => expect(got).toEqual([{ type: 'error', help: 'retry', message: 'No credit.' }]))
     expect(server.requests.at(-1)!.path).toBe('/answer/code')
     await chrome.storage.session.clear()
     await chrome.storage.local.set({ csrfToken: null })
     const signedOut = connect({ type: 'selection', action: 'EXPLAIN', selection: SELECTION })
-    await vi.waitFor(() => expect(signedOut.events).toMatchObject([{ type: 'error', signIn: true }]))
+    await vi.waitFor(() => expect(signedOut.events).toMatchObject([{ type: 'error', help: 'sign-in' }]))
+  })
+
+  it('offers the plans when the plan is used up, and only the backend says where they are', async () => {
+    const server = (await signedInServer()).on('POST /answer/auto', problem(402, 'allowance_used', 'You have used all 20.'))
+    const { events: got } = connect({ type: 'selection', action: 'ANSWER', selection: SELECTION })
+    await vi.waitFor(() => expect(got).toEqual([{ type: 'error', help: 'plans', message: 'You have used all 20.' }]))
+    const open = () => new Promise((resolve) => browser.runtime.onMessage.dispatch({ type: 'open-plans', url: 'https://evil.example' }, { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }, resolve))
+    server.on('GET /assistant/config', json({ website_url: 'https://party.example' }))
+    expect(await open()).toEqual({ ok: true })
+    expect(browser.tabs.create.mock.calls).toEqual([[{ url: 'https://party.example/pricing' }]])
+    // An older backend does not know, and another kind of address is never opened.
+    for (const answer of [{}, { website_url: 'javascript:alert(1)' }, { website_url: 'chrome://settings' }]) {
+      server.on('GET /assistant/config', json(answer))
+      expect(await open()).toMatchObject({ ok: false })
+    }
+    expect(browser.tabs.create).toHaveBeenCalledOnce()
   })
 
   it('refuses strangers and frames', () => {

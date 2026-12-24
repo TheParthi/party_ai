@@ -46,6 +46,8 @@ class BudgetStatus(ApiModel):
     warning_threshold_percent: int
     state: BudgetState
     resets_at: datetime
+    runs_out_at: datetime | None
+    """At the pace of this period, if that is before it resets."""
 
 
 class UserCounts(ApiModel):

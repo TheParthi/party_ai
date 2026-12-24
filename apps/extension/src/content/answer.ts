@@ -5,7 +5,7 @@
 import { button, CLOSE_ICON, createLayer, icon, MARK_ICON } from '@/shared/layer'
 import type { Rect } from '@/shared/geometry'
 import type { SelectedText, SelectionAction } from '@/shared/intents'
-import { ANSWER_PORT, type AnswerEvent, type ContentMessage } from '~/shared/messages'
+import { ANSWER_PORT, type AnswerEvent, type ContentMessage, type Reply } from '~/shared/messages'
 import { place, type Anchor } from './anchor'
 import { drawMarkdown } from './markdown'
 
@@ -92,7 +92,7 @@ function show(request: Request, anchor: Anchor, problem: string) {
   const box = document.createElement('div')
   box.className = 'box'
   box.setAttribute('role', 'dialog')
-  box.setAttribute('aria-label', `QuickAssist: ${TITLES[action]}`)
+  box.setAttribute('aria-label', `Party: ${TITLES[action]}`)
   const head = document.createElement('div')
   head.className = 'head'
   const title = document.createElement('h2')
@@ -179,9 +179,14 @@ function show(request: Request, anchor: Anchor, problem: string) {
     } else if (event.type === 'done') {
       finish(event.cut ? say('The answer reached the longest length that is allowed.', 'note') : null, event.conversation, false)
     } else {
-      finish(say(event.message, 'problem'), null, !event.signIn)
-      if (event.signIn) foot.append(button('Sign in', { className: 'main', onClick: toPanel }))
+      finish(say(event.message, 'problem'), null, event.help !== 'sign-in')
+      if (event.help === 'sign-in') foot.append(button('Sign in', { className: 'main', onClick: toPanel }))
+      if (event.help === 'plans') foot.prepend(button('See plans', { className: 'main', onClick: seePlans }))
     }
+  }
+  async function seePlans() {
+    const reply = (await tell({ type: 'open-plans' })) as Reply | undefined
+    if (!reply?.ok) body.append(say('The plans could not be opened. Try again.', 'problem'))
   }
   function stop() {
     if (port) finish(say('Stopped before the end.', 'note'), null, true)
@@ -194,7 +199,7 @@ function show(request: Request, anchor: Anchor, problem: string) {
     try {
       port = chrome.runtime.connect({ name: ANSWER_PORT })
     } catch {
-      return finish(say('QuickAssist was updated. Reload this page to use it here.', 'note'), null, false)
+      return finish(say('Party was updated. Reload this page to use it here.', 'note'), null, false)
     }
     port.onMessage.addListener(receive)
     port.onDisconnect.addListener(() => port && finish(say('The connection broke before the answer was complete.', 'problem'), null, true))

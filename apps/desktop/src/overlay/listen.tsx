@@ -6,6 +6,7 @@ import { FormError } from '@ui/field'
 import { Notice } from '@ui/states'
 import { Textarea } from '@ui/textarea'
 import { getBackendUrl } from '@/api/session'
+import { PlansWhenUsedUp } from '@/panel/allowance'
 import { MeetingSetup } from '@/panel/meeting/setup'
 import { meeting, useMeeting } from '@/panel/meeting/store'
 import { SuggestionPane } from '@/panel/meeting/suggestion'
@@ -35,8 +36,9 @@ function Problem() {
   const { problem, status } = useMeeting()
   if (!problem || status !== 'off') return null
   return (
-    <div className="p-3">
+    <div className="space-y-2 p-3">
       <FormError message={problem} />
+      <PlansWhenUsedUp kind="AUDIO" />
     </div>
   )
 }
@@ -74,6 +76,7 @@ function Question({ canSuggest, onStart, onBack }: { canSuggest: boolean; onStar
   return (
     <>
       <FormError message={problem ?? undefined} />
+      {problem && <PlansWhenUsedUp kind="AUDIO" />}
       <div className="space-y-1.5">
         <h2 className="text-lg leading-snug font-semibold">Do the others know?</h2>
         <p className="text-sm text-pretty text-muted">
@@ -117,7 +120,7 @@ function Question({ canSuggest, onStart, onBack }: { canSuggest: boolean; onStar
         )}
       </div>
       <p className="text-xs text-pretty text-muted">
-        The sound goes to your server, {new URL(getBackendUrl()).host}, which turns it into text and keeps neither. QuickAssist only shows you words. It never speaks.
+        The sound goes to your server, {new URL(getBackendUrl()).host}, which turns it into text and keeps neither. Party only shows you words. It never speaks.
       </p>
     </>
   )

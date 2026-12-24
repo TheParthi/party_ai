@@ -1,6 +1,6 @@
 # System architecture
 
-QuickAssist AI is a modular monolith: one FastAPI backend, one PostgreSQL database and browser
+Party is a modular monolith: one FastAPI backend, one PostgreSQL database and browser
 clients that only talk to the backend. The clients are the admin panel, the
 [Chrome extension](../extension/extension-architecture.md) and the [Windows application](../desktop/architecture.md). The local companion service is a reserved folder with no code.
 

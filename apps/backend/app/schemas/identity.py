@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import StringConstraints
 
-from app.models.enums import RoleName, Theme, UserStatus
+from app.models.enums import Client, RoleName, Theme, UserStatus
 from app.schemas.asks import (
     CodeLevel,
     CodeOrder,
@@ -87,6 +87,12 @@ class LoginInput(ApiInput):
     password: Annotated[str, StringConstraints(min_length=1, max_length=128, strip_whitespace=False)]
 
 
+class RegisterInput(ApiInput):
+    email: Email
+    full_name: Name
+    password: NewPassword
+
+
 class TokenResponse(ApiModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"  # noqa: S105
@@ -98,6 +104,8 @@ class TokenResponse(ApiModel):
 
 class SessionOut(ApiModel):
     id: uuid.UUID
+    client: Client | None
+    """Null for sessions from before version 0.16."""
     ip_address: str | None
     user_agent: str | None
     created_at: datetime
@@ -118,6 +126,10 @@ class UserCreate(ApiInput):
 
 class RoleInput(ApiInput):
     role: RoleName
+
+
+class PasswordSetInput(ApiInput):
+    password: NewPassword
 
 
 class RevokedSessions(ApiModel):

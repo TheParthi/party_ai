@@ -240,7 +240,7 @@ export default async function ({ test, stack, site, browser, restart }) {
   await test('a page that Chrome protects gives a reason instead of a picture', async () => {
     await browser.page.goto('chrome://version')
     await browser.useShortcut('capture-region')
-    await panel.seen(/protected|has not given QuickAssist access/)
+    await panel.seen(/protected|has not given Party access/)
     assert.equal(await panel.has('Cancel'), false)
   })
 

@@ -5,13 +5,13 @@ same backend, account, conversations, preferences and budgets as the extension, 
 
 ```mermaid
 flowchart LR
-  subgraph App[QuickAssist AI]
+  subgraph App[Party]
     page[Interface<br/>React] -->|commands| rust[Native part<br/>Rust]
     rust -->|events, answer stream| page
   end
   rust --> vault[(Windows Credential Manager<br/>refresh token)]
   rust --> file[(settings.json<br/>no secrets)]
-  rust -->|HTTPS, one address only| backend[QuickAssist backend]
+  rust -->|HTTPS, one address only| backend[Party backend]
   ext[Chrome extension] --> backend
 ```
 

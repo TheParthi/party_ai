@@ -27,6 +27,19 @@ const CONFIG: Schema<'AssistantConfig'> = {
   image_retention_days: 7,
   conversation_retention_days: null,
   speech: { model: 'Parakeet', languages: ['English'], max_minutes: 180 },
+  website_url: 'http://localhost:5200',
+}
+export const ALLOWANCE: Schema<'ProductAccess'> = {
+  product: 'DESKTOP',
+  source: 'FREE',
+  plan_name: 'Free',
+  allowances: [
+    { kind: 'TEXT', used: 3, limit: 20, extra: 0, runs_out_at: null },
+    { kind: 'IMAGE', used: 4, limit: 5, extra: 0, runs_out_at: null },
+    { kind: 'AUDIO', used: 150, limit: 900, extra: 0, runs_out_at: null },
+  ],
+  renews_at: '2027-01-11T00:00:00Z',
+  ends_at: null,
 }
 
 type Events = { onmessage: (message: unknown) => void }

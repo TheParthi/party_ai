@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from base64 import b64encode
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 
 import httpx
@@ -91,6 +92,25 @@ class DiscoveredModel:
 
 
 @dataclass(frozen=True)
+class Quota:
+    """What the provider said about its own limits. ``None`` means it did not say."""
+
+    requests_limit: int | None = None
+    requests_left: int | None = None
+    requests_reset_at: datetime | None = None
+    tokens_limit: int | None = None
+    tokens_left: int | None = None
+    tokens_reset_at: datetime | None = None
+
+
+@dataclass
+class Noted:
+    """What came with an answer besides the answer."""
+
+    quota: Quota | None = None
+
+
+@dataclass(frozen=True)
 class ProviderContext:
     """Everything one call needs. The key is left out of ``repr`` so it cannot reach a log."""
 
@@ -98,6 +118,7 @@ class ProviderContext:
     api_key: str = field(repr=False)
     base_url: str
     timeout: httpx.Timeout
+    noted: Noted = field(default_factory=Noted)
 
 
 class ProviderError(Exception):

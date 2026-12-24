@@ -1,7 +1,7 @@
 # Extension architecture
 
 The Chrome extension (Manifest V3, React, TypeScript, Vite, Tailwind) is the application for end users. It holds no
-AI logic, no provider names and no provider keys: every question goes to the QuickAssist backend.
+AI logic, no provider names and no provider keys: every question goes to the Party backend.
 
 ## Parts
 
@@ -19,7 +19,7 @@ flowchart LR
     session[(chrome.storage.session<br/>access token, waiting intent)]
     local[(chrome.storage.local<br/>server address, CSRF token)]
   end
-  backend[QuickAssist backend]
+  backend[Party backend]
   selection -->|typed message| worker
   answer <-->|port: text, words of the answer| worker
   region -->|typed message| worker

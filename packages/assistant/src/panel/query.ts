@@ -17,6 +17,7 @@ export const CONVERSATIONS = ['conversations']
 /** Shown beside each other in a wide window, so they are read once. */
 export const MODELS = ['assistant-models']
 export const USAGE = ['own-usage']
+export const ALLOWANCE = ['own-allowance']
 
 /** Characters of attached text that the server accepts. */
 export const maxContext = () => queryClient.getQueryData<AssistantConfig>(CONFIG)?.max_context_chars ?? 20_000

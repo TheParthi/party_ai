@@ -59,6 +59,8 @@ PUBLIC = {
     ("GET", "/api/v1/health"),
     ("GET", "/api/v1/system/version"),
     ("POST", "/api/v1/auth/login"),
+    ("POST", "/api/v1/auth/register"),
+    ("GET", "/api/v1/public/site"),
 }
 """Everything else needs a session. Refresh, logout and the WebSocket check theirs in their own way."""
 OWN_CHECK = {
@@ -66,7 +68,7 @@ OWN_CHECK = {
     ("POST", "/api/v1/auth/logout"),
     ("GET", "/api/v1/speech/stream"),
 }
-FOR_USERS = re.compile(r"/api/v1/(auth|answer|assistant|conversations|images)(/|$)")
+FOR_USERS = re.compile(r"/api/v1/(auth|answer|assistant|conversations|images|account|downloads)(/|$)")
 
 
 async def test_every_address_checks_who_asks(client: httpx.AsyncClient, user: httpx.AsyncClient) -> None:
@@ -75,7 +77,8 @@ async def test_every_address_checks_who_asks(client: httpx.AsyncClient, user: ht
     calls = {(method.upper(), path) for path, methods in paths.items() for method in methods}
     assert calls > PUBLIC | OWN_CHECK and len(calls) > 60
     for method, path in sorted(calls - PUBLIC - OWN_CHECK):
-        address = re.sub(r"\{\w*id\}", str(uuid.uuid4()), path).replace("{task_type}", "GENERAL_TEXT")
+        address = re.sub(r"\{\w*id\}", str(uuid.uuid4()), path)
+        address = address.replace("{task_type}", "GENERAL_TEXT").replace("{platform}", "WINDOWS")
         assert "{" not in address, path
         body = {} if method in {"POST", "PUT", "PATCH"} else None
         anonymous = await client.request(method, address, json=body, headers={"Authorization": ""})

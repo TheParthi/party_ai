@@ -5,6 +5,7 @@ import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigation } from '
 import { overlayClasses } from '@/components/ui/dialog'
 import { Notice } from '@/components/ui/states'
 import { useOverview } from '@/features/overview/api'
+import { useWaitingOrders } from '@/features/plans/api'
 import { cn } from '@/lib/utils'
 import { AccountMenu } from './account-menu'
 import { Brand } from './brand'
@@ -68,6 +69,7 @@ function AiOffNotice() {
 }
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const waiting = useWaitingOrders()
   return (
     <nav aria-label="Main" className="min-h-0 flex-1 space-y-4 overflow-y-auto py-1 pl-3">
       {NAVIGATION.map((group, index) => (
@@ -87,6 +89,12 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
               >
                 <Icon aria-hidden className="size-4.5 shrink-0" />
                 {label}
+                {to === '/orders' && waiting > 0 && (
+                  <span className="ml-auto rounded-full bg-signal px-2 text-xs leading-5 font-semibold text-signal-ink tabular-nums">
+                    <span aria-hidden>{waiting}</span>
+                    <span className="sr-only">{`, ${waiting} waiting`}</span>
+                  </span>
+                )}
               </NavLink>
             </li>
           ))}

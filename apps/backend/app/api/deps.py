@@ -14,8 +14,9 @@ from app.core.errors import ForbiddenError, UnauthenticatedError
 from app.core.security import read_access_token
 from app.db.session import SessionFactory
 from app.models import User, UserSession
-from app.models.enums import RoleName
+from app.models.enums import Product, RoleName
 from app.services import auth
+from app.services.access import product_of
 from app.services.audit import Actor
 from app.services.providers import ProviderService
 
@@ -73,6 +74,11 @@ class Principal:
     user: User
     session: UserSession
     actor: Actor
+
+    @property
+    def product(self) -> Product:
+        """Taken from how the person signed in, so a request cannot claim another one."""
+        return product_of(self.session.client)
 
 
 async def get_principal(db: DbDep, settings: SettingsDep, actor: ActorDep, bearer: BearerDep) -> Principal:

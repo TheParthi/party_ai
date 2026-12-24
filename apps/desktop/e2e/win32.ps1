@@ -19,7 +19,7 @@ public static class Win {
   [DllImport("user32")] public static extern int GetWindowLong(IntPtr window, int index);
   /// Tells a program that one of its shortcuts was pressed, as Windows does. No key is pressed.
   public static bool Shortcut(uint wanted, int number) {
-    for (IntPtr window = IntPtr.Zero; (window = FindWindowEx((IntPtr)(-3), window, "Static", "QuickAssist shortcuts")) != IntPtr.Zero;) {
+    for (IntPtr window = IntPtr.Zero; (window = FindWindowEx((IntPtr)(-3), window, "Static", "Party shortcuts")) != IntPtr.Zero;) {
       uint process; GetWindowThreadProcessId(window, out process);
       if (process == wanted) return PostMessage(window, 0x0312, (IntPtr)number, IntPtr.Zero);
     }

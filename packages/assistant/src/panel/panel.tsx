@@ -44,7 +44,7 @@ function Screen({ Frame }: { Frame: ComponentType }) {
       return (
         <main className="grid min-h-dvh place-content-center bg-sheet p-6">
           <p role="status" className="text-sm text-muted">
-            Opening QuickAssist
+            Opening Party
           </p>
         </main>
       )

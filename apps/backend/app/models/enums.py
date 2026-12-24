@@ -14,6 +14,36 @@ class UserStatus(StrEnum):
     DISABLED = "DISABLED"
 
 
+class Client(StrEnum):
+    """The program somebody signed in with."""
+
+    WEB = "web"
+    """The admin panel."""
+    WEBSITE = "website"
+    EXTENSION = "extension"
+    DESKTOP = "desktop"
+
+
+class Product(StrEnum):
+    """What people use and pay for. Each has plans and allowances of its own."""
+
+    EXTENSION = "EXTENSION"
+    DESKTOP = "DESKTOP"
+
+
+class AllowanceKind(StrEnum):
+    TEXT = "TEXT"
+    IMAGE = "IMAGE"
+    AUDIO = "AUDIO"
+
+
+class OrderStatus(StrEnum):
+    PENDING = "PENDING"
+    PAID = "PAID"
+    DECLINED = "DECLINED"
+    CANCELLED = "CANCELLED"
+
+
 class Theme(StrEnum):
     SYSTEM = "SYSTEM"
     LIGHT = "LIGHT"

@@ -120,6 +120,9 @@ async def _reset(connection: AsyncConnection) -> None:
         " unnest(ARRAY['GENERAL_TEXT','CODING','IMAGE','MEETING_STT','RESUME'])",
         "INSERT INTO budget_limits (id, scope, period, amount)"
         " VALUES (gen_random_uuid(), 'GLOBAL', 'MONTHLY', 500)",
+        "INSERT INTO plans (id, product, name, is_free, is_public, price, period_days, text_limit,"
+        " image_limit, audio_minutes) SELECT gen_random_uuid(), product, 'Free', true, true, 0, 30, 20, 5, 15"
+        " FROM unnest(ARRAY['EXTENSION','DESKTOP']) AS product",
     ):
         await connection.execute(text(seed))
 

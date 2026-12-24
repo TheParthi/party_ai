@@ -33,13 +33,19 @@ describe('signing in', () => {
   test('shows why signing in failed', async () => {
     const { server, user: actor } = openApp(
       '/login',
-      { 'POST /auth/login': () => fail(401, 'invalid_credentials', 'The email or password is not correct.') },
+      {
+        'POST /auth/login': () => fail(401, 'invalid_credentials', 'The email or password is not correct.'),
+      },
       { as: null },
     )
     await fillSignIn(actor)
     expect(await screen.findByRole('alert')).toHaveTextContent('The email or password is not correct.')
 
-    server.on('POST /auth/login', () => fail(429, 'too_many_requests', 'Wait.', { headers: { 'Retry-After': '840' } }))
+    server.on('POST /auth/login', () =>
+      fail(429, 'too_many_requests', 'Wait.', {
+        headers: { 'Retry-After': '840' },
+      }),
+    )
     await actor.click(screen.getByRole('button', { name: 'Sign in' }))
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Try again in 14 minutes.'))
   })
@@ -84,7 +90,10 @@ describe('keeping the session', () => {
     const needsNewToken = (answer: object) => (call: { headers: Headers }) =>
       call.headers.get('Authorization') === 'Bearer access-2' ? answer : fail(401, 'unauthenticated', 'Expired.')
     openApp('/audit-logs', {
-      'POST /auth/refresh': () => ({ ...tokens(), access_token: `access-${++refreshes}` }),
+      'POST /auth/refresh': () => ({
+        ...tokens(),
+        access_token: `access-${++refreshes}`,
+      }),
       'GET /overview': needsNewToken(overview()),
       'GET /audit-logs': needsNewToken(page([auditEntry({ actor_email: 'found@example.com' })])),
     })
@@ -134,25 +143,35 @@ describe('the shell', () => {
       'AI Models',
       'Model Routing',
       'Usage & Billing',
+      'Plans & Prices',
+      'Orders',
+      'Customers',
       'Users',
       'System Configuration',
       'Audit Logs',
       'Settings',
     ])
-    expect(NAVIGATION.flat()).toHaveLength(10)
+    expect(NAVIGATION.flat()).toHaveLength(13)
     await actor.click(within(nav).getByRole('link', { name: 'AI Models' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'AI Models' })).toBeInTheDocument()
-    expect(document.title).toBe('AI Models | QuickAssist AI')
+    expect(document.title).toBe('AI Models | Party')
   })
 
   test('changes the theme and saves it', async () => {
     const { server, user: actor } = openApp('/', {
-      'PATCH /auth/me': (call) => ({ ...tokens().user, ...(call.body as object) }),
+      'PATCH /auth/me': (call) => ({
+        ...tokens().user,
+        ...(call.body as object),
+      }),
     })
     await actor.click(await screen.findByRole('button', { name: /Account menu/ }))
     await actor.click(await screen.findByRole('menuitemradio', { name: 'Dark' }))
     expect(document.documentElement).toHaveClass('dark')
-    await waitFor(() => expect(server.calls('PATCH /auth/me')[0]?.body).toEqual({ theme: 'DARK' }))
+    await waitFor(() =>
+      expect(server.calls('PATCH /auth/me')[0]?.body).toEqual({
+        theme: 'DARK',
+      }),
+    )
     expect(localStorage.getItem('qa-theme')).toBe('DARK')
   })
 

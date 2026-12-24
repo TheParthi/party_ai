@@ -75,7 +75,7 @@ export const platform: Platform = {
   ],
   words: {
     copyFailed: 'Windows did not allow copying. Click in the window and try again.',
-    crashed: 'Something went wrong in QuickAssist. Close it and open it again.',
+    crashed: 'Something went wrong in Party. Close it and open it again.',
     serverHint: '',
     noSelection: 'There is no text on the clipboard. Copy some first, then try again.',
     openingText: 'Paste a text from any program. Then have it explained, summarized, improved or translated, or ask your own question.',
@@ -84,7 +84,7 @@ export const platform: Platform = {
     captureTitle: 'Capture code or a problem on the screen',
     pictureHint: 'Capture part of the screen, choose a file, or paste a picture you have copied.',
     privacy: [
-      'QuickAssist reads the clipboard only when you press Paste, and takes a picture only when you ask for one. The shortcut and the button of the bar take the whole screen that you are using, with everything on it, and send it at once. More settings can turn the sending off. Drawing an area sends only that area. QuickAssist itself is not in the picture.',
+      'Party reads the clipboard only when you press Paste, and takes a picture only when you ask for one. The shortcut and the button of the bar take the whole screen that you are using, with everything on it, and send it at once. More settings can turn the sending off. Drawing an area sends only that area. Party itself is not in the picture.',
       'It reads selected text only when you press one of your shortcuts, and sends it at once, except for the ones that ask you first. Password fields are never read.',
       'Your questions and the answers are stored on your server. The server passes them to its AI provider to answer.',
       'You stay signed in through Windows Credential Manager, which keeps the session encrypted for your Windows account. Your password is never stored.',

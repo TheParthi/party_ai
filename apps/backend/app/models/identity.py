@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedMixin, TimestampMixin, UuidMixin
-from app.models.enums import RoleName, Theme, UserStatus
+from app.models.enums import Client, RoleName, Theme, UserStatus
 from app.models.types import enum_column
 
 
@@ -73,6 +73,8 @@ class UserSession(UuidMixin, TimestampMixin, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     ip_address: Mapped[str | None] = mapped_column(String(45))
     user_agent: Mapped[str | None] = mapped_column(String(255))
+    client: Mapped[Client | None] = enum_column(Client, nullable=True)
+    """Null in sessions from before version 0.16, until they are renewed."""
     last_seen_at: Mapped[datetime] = mapped_column(server_default=func.now())
     expires_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]

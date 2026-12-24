@@ -18,6 +18,8 @@ export type ContentMessage =
   /** Bring the script that shows answers into this page. */
   | { type: 'load-answer' }
   | { type: 'open-conversation'; conversation: string }
+  /** Show the prices on the website in a new tab. */
+  | { type: 'open-plans' }
   /** Answer the picture that was just captured in this tab. */
   | { type: 'picture' }
   /** Take that picture to the panel. */
@@ -35,7 +37,8 @@ export const ANSWER_PORT = 'answer'
 export type AnswerEvent =
   | { type: 'text'; text: string }
   | { type: 'done'; conversation: string | null; cut: boolean }
-  | { type: 'error'; message: string; signIn: boolean }
+  /** `help` is what the user can do about it. */
+  | { type: 'error'; message: string; help: 'sign-in' | 'plans' | 'retry' }
 
 /** Sent to the pages when the sites or the keys were changed. */
 export const SETUP_CHANGED = 'quickassist:setup-changed'
@@ -77,6 +80,7 @@ function fromContentScript(value: Record<string, unknown>): ContentMessage | nul
     case 'load-answer':
     case 'picture':
     case 'open-picture':
+    case 'open-plans':
       return { type: value.type }
     case 'command':
       return isCommand(value.command) ? { type: 'command', command: value.command } : null

@@ -97,7 +97,7 @@ export async function openBrowser(extension, profile, { scale, args = [], ignore
 }
 
 export async function signIn(panel, { email, password }, then = 'New conversation') {
-  await panel.seen('Sign in to QuickAssist')
+  await panel.seen('Sign in to Party')
   await panel.fill('Email', email)
   await panel.fill('Password', password)
   await panel.click('Sign in')

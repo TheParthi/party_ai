@@ -91,6 +91,23 @@ test('deactivates only after confirmation, and shows a refusal in the dialog', a
   expect(screen.getByText('Not signed in anywhere')).toBeInTheDocument()
 })
 
+test('sets a new password for somebody who forgot theirs', async () => {
+  const { server, user: actor } = openApp('/users/user-1', {
+    'GET /users/user-1': detail(),
+    'PUT /users/user-1/password': undefined,
+  })
+  await actor.click(await screen.findByRole('button', { name: 'New password' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Set a new password for Asha Rao' }))
+  await actor.type(dialog.getByLabelText('New password'), 'short')
+  await actor.click(dialog.getByRole('button', { name: 'Set new password' }))
+  expect(await dialog.findByText('Use at least 12 characters.')).toBeInTheDocument()
+  expect(server.calls('PUT /users/user-1/password')).toHaveLength(0)
+  await actor.type(dialog.getByLabelText('New password'), ' but longer')
+  await actor.click(dialog.getByRole('button', { name: 'Set new password' }))
+  expect(await screen.findByText('Set a new password for Asha Rao')).toBeInTheDocument()
+  expect(server.calls('PUT /users/user-1/password')[0]!.body).toEqual({ password: 'short but longer' })
+})
+
 test('changes a role', async () => {
   const { server, user: actor } = openApp('/users/user-1', {
     'GET /users/user-1': detail(),

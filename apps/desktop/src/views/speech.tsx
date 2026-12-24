@@ -29,7 +29,7 @@ function Microphones() {
     <section aria-label="Microphone" className="space-y-4">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">Microphone</h2>
-        <p className="text-sm text-muted">QuickAssist listens only while you test it here or have started it yourself. Windows then shows a microphone beside the clock.</p>
+        <p className="text-sm text-muted">Party listens only while you test it here or have started it yourself. Windows then shows a microphone beside the clock.</p>
       </div>
       {list.isError && (
         <ErrorState className="py-0" title="The microphones could not be listed" error={list.error} message={String(list.error)} onRetry={() => void list.refetch()} />

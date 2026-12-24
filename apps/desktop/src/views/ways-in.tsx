@@ -10,7 +10,7 @@ export function WaysIn() {
       <Way name="Shortcuts">
         {shortcutsOn ? 'Select text in any program and press your keys for it. The answer opens beside it.' : 'They ask about selected text in any program. Turn them on under Shortcuts.'}
       </Way>
-      <Way name="Browser">Your conversations are the same as in the QuickAssist extension.</Way>
+      <Way name="Browser">Your conversations are the same as in the Party extension.</Way>
     </dl>
   )
 }

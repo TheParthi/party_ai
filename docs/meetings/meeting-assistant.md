@@ -1,12 +1,12 @@
 # Meetings
 
-QuickAssist turns what is said in a meeting into text, notices questions, and suggests an answer when you ask for one. You read the
+Party turns what is said in a meeting into text, notices questions, and suggests an answer when you ask for one. You read the
 suggestion and decide what to say. It never speaks or writes in the meeting.
 
 ## Before you start: the others must know
 
 - **Tell everybody, and get their agreement where it is needed.** In many places the law, and in many companies a rule, requires it before a
-  talk is recorded or transcribed, even when nothing is kept. QuickAssist asks you to confirm this every time. It cannot check it.
+  talk is recorded or transcribed, even when nothing is kept. Party asks you to confirm this every time. It cannot check it.
 - **Do not use it in an exam, or in an interview that does not allow help.** It is not made to be hidden: it shows itself on
   your screen, and in Chrome the tab carries Chrome's own mark. No part of it tries to avoid screen sharing, recording or monitoring.
 
@@ -18,7 +18,7 @@ Suggestions also need a model for text questions. Without one you get the text o
 ## In the browser
 
 1. Open the meeting in a tab of Chrome.
-2. Press the QuickAssist icon there, then **Listen to this meeting**. Chrome gives access to a tab only after this.
+2. Press the Party icon there, then **Listen to this meeting**. Chrome gives access to a tab only after this.
 3. Only the others are heard unless you choose your microphone too. Write a line about yourself if you like, and confirm that the others know.
 4. **Start listening.** The first time, Chrome asks for permission to hear tabs, and for the microphone if you chose it.
 
@@ -57,8 +57,8 @@ Assessed, not tested in a real call:
 - **Questions of the others** are highlighted and wait at the top. **Suggest an answer** asks the AI model. You can press any other sentence too.
 - **Length:** Short, Balanced or Detailed. Beside a suggestion, choosing another length writes it again.
 - **Suggest at once** is off at first. When it is on, every question costs a request.
-- **Pause** stops hearing. **Stop** ends it; the text stays until you clear it, sign out or close QuickAssist.
-- **Muting yourself in the meeting does not mute QuickAssist.** Use Pause.
+- **Pause** stops hearing. **Stop** ends it; the text stays until you clear it, sign out or close Party.
+- **Muting yourself in the meeting does not mute Party.** Use Pause.
 
 Kinds of question: technical, coding, about your work, follow-up, request to clarify, general. They are found by the form of the sentence, without
 an AI model. Of 30 sentences it was not made with, 28 were judged correctly; the two mistakes were then corrected. Questions can still be missed.
@@ -67,7 +67,7 @@ an AI model. Of 30 sentences it was not made with, 28 were judged correctly; the
 
 | What | Where |
 |---|---|
-| Sound | To your QuickAssist server, which turns it into text in memory. Never to an AI provider, never to disk |
+| Sound | To your Party server, which turns it into text in memory. Never to an AI provider, never to disk |
 | Text | Back to your screen. The server does not keep or log it |
 | The question, up to 8,000 characters said before it, and your note | To the AI provider, when you ask for a suggestion or have turned on "at once" |
 | The suggestion | To your screen. No conversation is stored; the usage record holds only numbers |

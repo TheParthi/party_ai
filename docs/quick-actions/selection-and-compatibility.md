@@ -6,7 +6,7 @@ How the Windows application gets the text you have selected, and in which progra
 
 1. **UI Automation**, the interface of Windows for screen readers. It gives the selection without touching anything.
 2. **The text box itself**, for the plain boxes of older programs that do not take part in UI Automation.
-3. **Copying**, when "Copy when there is no other way" is on. QuickAssist presses Ctrl+C for you, reads the text, and puts back what was
+3. **Copying**, when "Copy when there is no other way" is on. Party presses Ctrl+C for you, reads the text, and puts back what was
    on the clipboard, in all formats it can copy. If something else arrives on the clipboard meanwhile, that stays.
 
 The clipboard is opened only in step 3 and when you press Paste. It is never watched. Windows' own clipboard history (Win+V), when it is on,
@@ -26,7 +26,7 @@ At most 50,000 characters are taken.
 ## Compatibility
 
 There is no method that works in every program. **Tested** means an automated test read a real selection there. **Expected** means the program
-documents the interface that is used, but it has not been tried with QuickAssist.
+documents the interface that is used, but it has not been tried with Party.
 
 | Program | Way | State |
 |---|---|---|
@@ -53,7 +53,7 @@ documents the interface that is used, but it has not been tried with QuickAssist
 | Terminals that offer no UI Automation (mintty, PuTTY, the terminal in VS Code) | Ctrl+C would stop a program | Copy, then Paste |
 | Remote desktops and virtual machines | The text is on the other computer | Copy, if the clipboard is shared |
 | Games, scanned PDFs, pictures, videos | There is no text | Capture part of the screen |
-| Programs that forbid copying | QuickAssist does not work around it | None |
+| Programs that forbid copying | Party does not work around it | None |
 
 Step 3 itself was tested with a real clipboard that belongs to the test. The key press in it has not been tested end to end, because that needs the
 visible screen: see the [phase report](../PHASE_COMPLETION_REPORT.md#phase-10-shortcuts-and-quick-actions).

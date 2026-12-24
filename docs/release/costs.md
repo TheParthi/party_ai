@@ -2,7 +2,7 @@
 
 Two limits are needed, one here and one at the provider. They do not know of each other.
 
-## In QuickAssist
+## In Party
 
 | Control | Where |
 |---|---|
@@ -19,10 +19,10 @@ Speech recognition runs on your server and costs nothing at a provider. Suggesti
 
 ## At the provider
 
-**A budget in QuickAssist does not limit the provider's bill.** Prices can be typed in wrongly, a timed-out request can still be charged, and the key could be
+**A budget in Party does not limit the provider's bill.** Prices can be typed in wrongly, a timed-out request can still be charged, and the key could be
 used elsewhere. For every provider:
 
-1. Make a key for QuickAssist alone, in a project of its own. Then its use can be seen and stopped separately.
+1. Make a key for Party alone, in a project of its own. Then its use can be seen and stopped separately.
 2. Set a limit that **stops** requests, if the provider has one. Many settings called "budget" or "alert" only send an email.
 3. Prefer credit that is paid in advance, without automatic top-up.
 4. Look up the limits of a free tier, and whether its texts may be used for training.

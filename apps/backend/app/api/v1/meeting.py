@@ -13,12 +13,14 @@ from starlette.responses import Response
 
 from app.ai.prompts import MEETING, Ask
 from app.ai.router import ready_tasks
+from app.ai.streaming import run_to_completion
 from app.ai.types import AiRequest
 from app.api.asking import limit, respond
 from app.api.deps import CurrentPrincipal, DbDep, OrchestratorDep, ProvidersDep, SessionsDep
-from app.core.errors import AppError, UnauthenticatedError
+from app.core.errors import AppError
 from app.core.security import AccessClaims, read_access_token
-from app.models.enums import TaskType
+from app.db.session import SessionFactory
+from app.models.enums import AllowanceKind, TaskType
 from app.schemas.answers import Answer
 from app.schemas.asks import AskDetails, Source, SourceKind
 from app.schemas.identity import Preferences
@@ -32,7 +34,7 @@ from app.schemas.meeting import (
     SpeechReady,
     SpeechStart,
 )
-from app.services import auth
+from app.services import access, auth
 from app.services.settings import RuntimeSettings
 from app.speech.sessions import SpeechService, SpeechSession
 
@@ -64,11 +66,37 @@ async def describe_stream() -> Response:
     return Response(status_code=426, headers={"Upgrade": "websocket"})
 
 
-async def _who(socket: WebSocket, token: str) -> tuple[AccessClaims, RuntimeSettings]:
-    claims = read_access_token(socket.app.state.settings, token)
-    async with socket.app.state.sessions() as db:
-        await auth.authenticate(db, claims)
-        return claims, await RuntimeSettings.load(db)
+class Meter:
+    """Counts what somebody listens to against what they may use."""
+
+    def __init__(self, sessions: SessionFactory, claims: AccessClaims) -> None:
+        self._sessions, self._claims = sessions, claims
+        self.session: SpeechSession | None = None
+        self._counted = 0
+        self._allowed: access.Access | None = None
+
+    async def check(self) -> None:
+        """Whether the person may go on. The token only opened the connection, so this is asked again and
+        again, and an administrator's change counts at once."""
+        await self.count()
+        async with self._sessions() as db:
+            user, user_session = await auth.authenticate(db, self._claims)
+            self._allowed = await access.check(
+                db, user, access.product_of(user_session.client), AllowanceKind.AUDIO
+            )
+
+    async def count(self) -> None:
+        if self.session is None or self._allowed is None:
+            return
+        seconds = self.session.heard_seconds - self._counted
+        if seconds > 0:
+            self._counted += seconds
+            await access.add_sound(self._sessions, self._allowed, seconds)
+
+    @property
+    def next_check(self) -> float:
+        left = self._allowed.left(AllowanceKind.AUDIO) if self._allowed else None
+        return RECHECK_SECONDS if left is None else min(max(left, 2), RECHECK_SECONDS)
 
 
 async def _refuse(socket: WebSocket, code: str, message: str) -> None:
@@ -85,7 +113,11 @@ async def speech_stream(socket: WebSocket) -> None:
     try:
         async with asyncio.timeout(START_SECONDS):
             start = SpeechStart.model_validate_json(await socket.receive_text())
-        claims, settings = await _who(socket, start.token)
+        claims = read_access_token(socket.app.state.settings, start.token)
+        meter = Meter(socket.app.state.sessions, claims)
+        await meter.check()
+        async with socket.app.state.sessions() as db:
+            settings = await RuntimeSettings.load(db)
     except AppError as exc:
         return await _refuse(socket, exc.code, exc.message)
     except (ValidationError, TimeoutError, KeyError):
@@ -105,6 +137,7 @@ async def speech_stream(socket: WebSocket) -> None:
 
     ticket = await service.enter(claims.user_id, replaced)
     session = SpeechSession(service.engine, service.workers, list(dict.fromkeys(start.sources)))
+    meter.session = session
     try:
         try:
             await session.prepare()
@@ -117,15 +150,14 @@ async def speech_stream(socket: WebSocket) -> None:
             model=model.name, languages=list(model.languages), max_minutes=settings.speech_max_minutes
         )
         await socket.send_json(ready.model_dump())
-        await _listen(socket, session, start.token, settings.speech_max_minutes)
+        await _listen(socket, session, meter, settings.speech_max_minutes)
     finally:
+        await run_to_completion(meter.count())
         service.leave(claims.user_id, ticket)
         logger.info("speech_ended", extra={"duration_ms": round(session.seconds * 1000)})
 
 
-async def _listen(socket: WebSocket, session: SpeechSession, token: str, max_minutes: int) -> None:
-    claims = read_access_token(socket.app.state.settings, token)
-
+async def _listen(socket: WebSocket, session: SpeechSession, meter: Meter, max_minutes: int) -> None:
     async def receive() -> None:
         while True:
             async with asyncio.timeout(SILENT_MINUTES * 60):
@@ -148,11 +180,9 @@ async def _listen(socket: WebSocket, session: SpeechSession, token: str, max_min
             await socket.send_json(event.model_dump(mode="json"))
 
     async def watch() -> None:
-        """The token only opened the connection. Whether the session still stands is asked again and again."""
         while session.seconds < max_minutes * 60:
-            await asyncio.sleep(RECHECK_SECONDS)
-            async with socket.app.state.sessions() as db:
-                await auth.authenticate(db, claims)
+            await asyncio.sleep(meter.next_check)
+            await meter.check()
         raise TimeoutError
 
     sending = asyncio.create_task(send())
@@ -167,7 +197,7 @@ async def _listen(socket: WebSocket, session: SpeechSession, token: str, max_min
         await socket.close(1000)
     except WebSocketDisconnect:
         pass
-    except UnauthenticatedError as exc:
+    except AppError as exc:  # signed out, or everything is used up
         await _refuse(socket, exc.code, exc.message)
     except TimeoutError:
         await _refuse(
@@ -226,4 +256,4 @@ async def answer_meeting(
     request = AiRequest(
         principal.user.id, Ask(task, message, details), None, body.stream, save=False, preferences=preferences
     )
-    return await respond(orchestrator, request)
+    return await respond(principal, db, sessions, orchestrator, request)

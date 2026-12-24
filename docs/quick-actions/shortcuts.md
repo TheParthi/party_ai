@@ -41,7 +41,7 @@ What happens with keys that cannot be used:
 | Keys that another program has registered | Windows refuses them. The row says so and the others keep working |
 | Keys that browsers or Office use, such as Ctrl+1 to Ctrl+3 (tabs of the browser) or Ctrl+Shift+T | Accepted. A note says what they do elsewhere |
 
-QuickAssist asks Windows for exactly these combinations (`RegisterHotKey`). It installs no keyboard hook, so it cannot see any other key.
+Party asks Windows for exactly these combinations (`RegisterHotKey`). It installs no keyboard hook, so it cannot see any other key.
 
 ## In the browser (extension)
 
@@ -66,7 +66,7 @@ Change any of them under **Settings, Shortcuts**: press the keys that are shown,
 **Reset all keys** restores the table. A combination needs Ctrl or Alt, or a function key; keys that Chrome or Windows keeps, and keys of another action, are refused with the reason.
 Changes work at once in pages that are open. These keys work on the sites you turned on, and in the panel. They cannot work on Chrome's own pages or in the Web Store.
 
-Chrome also has a list of its own for every extension, which works on all sites. It gives QuickAssist Alt+Space (open the panel), Alt+Shift+S (capture),
+Chrome also has a list of its own for every extension, which works on all sites. It gives Party Alt+Space (open the panel), Alt+Shift+S (capture),
 Alt+Shift+Q (ask about selected text) and Alt+Shift+K (Code) when they are free at installation. Only Chrome can change those: Settings, Shortcuts has a button that opens
 `chrome://extensions/shortcuts` (Edge: `edge://extensions/shortcuts`).
 
@@ -82,7 +82,7 @@ without taking the keyboard from the program you work in. Drag it to another pla
 | In the bar | Effect |
 |---|---|
 | "Waiting for input", "Picture ready", "Listening" | What it is doing. Pressing it opens or closes the menu |
-| Capture | **Takes a picture of the whole screen you are using and sends it at once.** Nothing has to be chosen, and the answer opens below the bar. Everything visible on that screen is sent, except QuickAssist itself, so close what is private or take a part |
+| Capture | **Takes a picture of the whole screen you are using and sends it at once.** Nothing has to be chosen, and the answer opens below the bar. Everything visible on that screen is sent, except Party itself, so close what is private or take a part |
 | Take a part, in the menu | Dims the screen. Drag over the question: letting go of the mouse sends it. A click takes the whole window under the mouse. Esc before that sends nothing. The keyboard returns to the program you were in |
 | Send | Only when a picture waits: with **Answer captures at once** turned off in More settings, or after a capture in the answer window. **Add** then takes another one for the same question |
 | Listen | Asks whether the others know, then shows what is said and suggests answers. See [meetings](../meetings/meeting-assistant.md) |
@@ -91,15 +91,15 @@ without taking the keyboard from the program you work in. Drag it to another pla
 |---|---|
 | Home | The four main actions with their keys, and all shortcuts |
 | Settings | Light, dark or as Windows; opacity from 80 to 100 percent; language, kind of question, programming language; an additional prompt of up to 1,500 characters. **More settings**: answer captures at once, length, level, order, style of code, start with Windows, place of the bar |
-| Plans | Your spending limits and what you have used. QuickAssist sells nothing: an administrator sets limits |
+| Plans | What your plan allows, what you have used of it, and **See plans**, which opens the prices on the website |
 | Profile | Your account, the full window, deleting pictures and conversations, the server, signing out |
-| The button at the right | Ends QuickAssist |
+| The button at the right | Ends Party |
 
 **The answer** opens in a window below the bar. It is larger when it contains a program, and each of the two sizes is remembered when you drag its corner. The line under
 the answer takes a follow-up question about it; the plus sign beside it opens all ways to ask. Every capture and every selected question starts a new conversation.
 
 **Hide / show** makes the bar and everything below it disappear, and brings it back as it was. An answer that is being written goes on
-meanwhile. The icon near the clock does the same. While QuickAssist listens, a small sign with the time stays on the screen, so that nobody forgets it.
+meanwhile. The icon near the clock does the same. While Party listens, a small sign with the time stays on the screen, so that nobody forgets it.
 
 **It is an ordinary window.** Others see it when you share or record your screen, and it is listed under its own name in the Task Manager.
 Nothing in it avoids recording, monitoring or exam software, and hiding it is only for a clear view.

@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { startStack } from '../../apps/extension/e2e/stack.mjs'
 
-const release = fileURLToPath(new URL('../../apps/desktop/src-tauri/target/release/QuickAssist.exe', import.meta.url))
+const release = fileURLToPath(new URL('../../apps/desktop/src-tauri/target/release/Party.exe', import.meta.url))
 const hasApp = process.platform === 'win32' && existsSync(release)
 if (hasApp) process.env.QA_PROGRAM = release
 

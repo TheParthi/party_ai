@@ -1,6 +1,13 @@
 # Admin panel design system
 
-Reference for tokens and components. Tokens live in `apps/admin-panel/src/index.css`.
+Reference for tokens and components. Tokens live in `packages/ui/src/theme.css`. The website has its own direction, dark green, in
+`apps/website/src/theme.css`.
+
+## Logo
+
+`packages/ui/brand/logo.svg` is the source, and `logo-small.svg` the version for 24 pixels and less, with fewer and thicker parts. After a change,
+`node packages/ui/brand/icons.mjs` writes every icon of the panel, the website, the extension and the Windows app. Never edit those files. The logo keeps its own blue and grey
+on every ground; nothing else takes its colours.
 
 ## Direction
 
@@ -68,7 +75,9 @@ frame        sheet (max 1200px, left aligned)
 - Settings are saved per group, and only the changed values are sent. The save button is disabled until something changes.
 - After a save that replaces the form, show the toast after `await mutateAsync`; callbacks of `mutate` are dropped
   when their component is gone.
-- Charts (`features/usage/spending-chart.tsx`): one measure and one axis, the highest value in words, arrow keys to
+- What a person or a key has left is said in words first, then drawn as a meter, then with the day it will run out. A forecast is only shown when
+  there is a pace to work it out from.
+- Charts (`components/bar-chart.tsx`): one measure and one axis, the highest value in words, arrow keys to
   read each bar, and a table with the same numbers.
 - Motion: only answers to an action (dialog, menu, expanding row), 150 ms. Removed under reduced motion.
 
@@ -126,7 +135,7 @@ sheet   |highlighted text          x|
   suggestion is the note beside or above it. In that note the question is large until there is a suggestion; then the words to say are.
 - **The question stays where it is** while the talk runs on, beside it in a wide window and below it in the panel. A new question
   never pushes away the one on screen. It announces itself with a marigold button, "New question".
-- **The one bold thing:** a solid bar (black in light, white in dark) above every view for as long as QuickAssist listens, with the time, Pause and Stop. It uses
+- **The one bold thing:** a solid bar (black in light, white in dark) above every view for as long as Party listens, with the time, Pause and Stop. It uses
   the ink colour, which nothing else fills, so it cannot be taken for part of a page. While paused it is pale and has no running time.
 - **Before the start** the form asks one question in large type, "Do the others know?". It is asked every time.
 - **Speakers** are "You" and "Others", only when there are two sources. A name is shown when the speaker changes, not on every line.

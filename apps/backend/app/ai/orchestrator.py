@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.adapters.base import (
     FinishReason,
     MessageRole,
+    ProviderContext,
     ProviderError,
     StreamChunk,
     TokenUsage,
@@ -215,6 +216,7 @@ class Orchestrator:
             user_id=request.user_id,
             task_type=request.ask.task_type if request.ask else TaskType.GENERAL_TEXT,
             streamed=request.streamed,
+            product=request.product,
         )
         return Run(request, draft, conversation_id=request.conversation_id or uuid.uuid4())
 
@@ -434,6 +436,8 @@ class Orchestrator:
                 raise ProviderError(ErrorCategory.TIMEOUT, may_be_billed=True) from None
             except _MALFORMED as exc:
                 raise _unexpected_format(exc) from None
+            finally:
+                self._note_quota(run, target, context)
             yield StreamChunk(result.text, result.finish_reason, result.usage)
             return
         chunks: AsyncIterator[StreamChunk] = adapter.stream(context, prompt.request)
@@ -453,8 +457,14 @@ class Orchestrator:
                     raise _unexpected_format(exc) from None
                 yield chunk
         finally:
+            self._note_quota(run, target, context)
             if isinstance(chunks, AsyncGenerator):
                 await chunks.aclose()
+
+    @staticmethod
+    def _note_quota(run: Run, target: Target, context: ProviderContext) -> None:
+        if context.noted.quota:
+            run.draft.quotas[target.model_id] = context.noted.quota
 
     # --- Long conversations ------------------------------------------------------------------
 

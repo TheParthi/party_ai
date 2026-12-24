@@ -30,7 +30,7 @@ export function ServerAddress({ hint }: { hint?: string }) {
     return (
       <div className="flex items-center gap-3 text-sm">
         <p className="min-w-0 flex-1 wrap-anywhere">
-          <span className="block text-xs text-muted">QuickAssist talks to</span>
+          <span className="block text-xs text-muted">Party talks to</span>
           {getBackendUrl().replace(/^https:\/\//, '')}
         </p>
         <Button size="sm" onClick={() => setEditing(true)} aria-label="Change the server">

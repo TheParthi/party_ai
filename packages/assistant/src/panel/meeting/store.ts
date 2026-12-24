@@ -301,7 +301,7 @@ export class Meeting {
       update({ text, status: 'complete' })
     } catch (error) {
       const stopped = writing.signal.aborted
-      const problem = stopped ? null : error instanceof ApiError ? error.message : 'Something went wrong in QuickAssist.'
+      const problem = stopped ? null : error instanceof ApiError ? error.message : 'Something went wrong in Party.'
       update(text || !previous ? { text, status: 'stopped', problem } : { ...previous, problem })
     } finally {
       cancelAnimationFrame(frame)

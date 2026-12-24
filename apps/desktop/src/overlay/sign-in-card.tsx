@@ -75,13 +75,13 @@ function Card({ about, onBack, small, children }: { about?: string; onBack?: () 
         ) : (
           <span />
         )}
-        <button type="button" className="round" aria-label="Hide QuickAssist" title="Hide. The icon beside the clock brings it back" onClick={hide}>
+        <button type="button" className="round" aria-label="Hide Party" title="Hide. The icon beside the clock brings it back" onClick={hide}>
           <X aria-hidden />
         </button>
       </div>
       <div className={small ? 'px-8 pt-14 pb-9' : 'px-8 pt-28 pb-24'}>
         <img src={logo} alt="" width={small ? 44 : 58} height={small ? 44 : 58} className="mx-auto" draggable={false} />
-        <h1 className={small ? 'pt-2 pb-5 text-center text-lg font-semibold' : 'pt-4 text-center text-xl font-semibold'}>QuickAssist</h1>
+        <h1 className={small ? 'pt-2 pb-5 text-center text-lg font-semibold' : 'pt-4 text-center text-xl font-semibold'}>Party</h1>
         {about && <p className="pt-1 pb-6 text-center text-sm">{about}</p>}
         {children}
       </div>

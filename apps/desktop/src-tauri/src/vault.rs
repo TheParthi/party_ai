@@ -89,7 +89,7 @@ impl Vault {
 
     fn write_once(&self, saved: &Saved) -> windows::core::Result<()> {
         let mut blob = serde_json::to_vec(saved).expect("plain strings");
-        let mut user: Vec<u16> = "QuickAssist AI\0".encode_utf16().collect();
+        let mut user: Vec<u16> = "Party\0".encode_utf16().collect();
         let credential = CREDENTIALW {
             Flags: CRED_FLAGS(0),
             Type: CRED_TYPE_GENERIC,

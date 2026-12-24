@@ -73,7 +73,7 @@ export function SignIn({ expired }: { expired: boolean }) {
       </div>
       <div className="flex flex-1 flex-col gap-6 px-5 py-6 min-[800px]:max-w-md min-[800px]:p-12">
         <div className="space-y-5">
-          <h1 className="text-xl font-semibold">Sign in to QuickAssist</h1>
+          <h1 className="text-xl font-semibold">Sign in to Party</h1>
           {expired && (
             <Notice tone="warning">
               <span role="status">Your session ended. Sign in again to continue where you were.</span>

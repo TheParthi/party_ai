@@ -27,7 +27,7 @@ class Health(BaseModel):
 
 
 class Version(BaseModel):
-    name: str = "QuickAssist AI"
+    name: str = "Party"
     version: str = APP_VERSION
     api_version: str = "v1"
 

@@ -30,7 +30,7 @@ export default async function ({ test, stack, browser, restart }) {
 
   await test('the toolbar button opens the popup, and the popup opens the side panel', async () => {
     panel = await browser.openPanel()
-    await panel.seen('Sign in to QuickAssist')
+    await panel.seen('Sign in to Party')
   })
 
   await test('a wrong password is refused', async () => {
@@ -152,7 +152,7 @@ export default async function ({ test, stack, browser, restart }) {
   await test('signing out empties the storage and ends the session on the server', async () => {
     await panel.click('Menu')
     await panel.click('Sign out')
-    await panel.seen('Sign in to QuickAssist')
+    await panel.seen('Sign in to Party')
     const { local, session } = await browser.storage()
     assert.equal(local.csrfToken, null)
     assert.deepEqual(session, {})

@@ -87,7 +87,7 @@ function show(selection: Selection) {
   const bar = document.createElement('div')
   bar.className = 'bar'
   bar.setAttribute('role', 'toolbar')
-  bar.setAttribute('aria-label', 'QuickAssist')
+  bar.setAttribute('aria-label', 'Party')
   const line = document.createElement('span')
   line.className = 'line'
   const act = (action: SelectionAction) => ({ onClick: () => void run(action) })

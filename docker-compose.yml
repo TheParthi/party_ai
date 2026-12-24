@@ -1,5 +1,5 @@
 # `docker compose up -d postgres`           database only (normal local development)
-# `docker compose --profile full up -d`     database, backend and admin panel in containers
+# `docker compose --profile full up -d`     database, backend, admin panel and website in containers
 name: quickassist
 
 services:
@@ -29,7 +29,10 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-quickassist}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-quickassist}
       SPEECH_MODEL_DIR: /models
+      DOWNLOADS_DIR: /downloads
     volumes:
+      # One folder for each version, as `npm run release` makes it. The website offers the newest.
+      - ./release:/downloads:ro
       # Filled by `npm run speech:install`. Without a model everything but listening works.
       - ./.models/speech:/models:ro
     depends_on:
@@ -55,6 +58,18 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${ADMIN_PORT:-5180}:8080"
+    mem_limit: 128m
+
+  website:
+    profiles: [full]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/website.Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEBSITE_PORT:-5200}:8080"
     mem_limit: 128m
 
 volumes:

@@ -1,15 +1,17 @@
-# QuickAssist AI
+# Party
 
-QuickAssist AI is an assistant in the side panel of Chrome and in a Windows application. It answers questions, and it explains, summarizes, improves
+Party is an assistant in the side panel of Chrome and in a Windows application. It answers questions, and it explains, summarizes, improves
 or translates selected text and whole pages, answers questions about pictures and parts of the screen, and solves programming
 problems, explains, fixes and reviews code, and turns a meeting into text and suggests answers to its questions, with AI models from providers you choose. Your own backend holds the conversations and the provider keys.
 
-This repository holds the Chrome extension, the Windows application, the backend, and the admin panel, where administrators:
+This repository holds the Chrome extension, the Windows application, the backend, the public website where people make an account, choose a plan and download
+both programs, and the admin panel, where administrators:
 
 - add AI providers and their keys, which are encrypted and never shown again
 - choose which model answers and which ones take over when it fails
 - limit spending for everybody, for each user and for one request, or turn AI off at once
-- see what was used and what it cost, manage users, and read the audit log
+- set plans and prices, give people more or everything for free, and confirm orders
+- see what each API key and each person used and when it will run out, manage users, and read the audit log
 
 The local companion is a reserved folder without code.
 
@@ -18,11 +20,12 @@ The local companion is a reserved folder without code.
 | Folder | Content |
 |---|---|
 | `apps/backend` | FastAPI, SQLAlchemy, PostgreSQL. Sign-in, administration, AI orchestration |
-| `apps/admin-panel` | React, TypeScript, Vite, Tailwind |
+| `apps/admin-panel` | For administrators only. React, TypeScript, Vite, Tailwind |
+| `apps/website` | For everybody: product, prices, account, downloads. The same tools |
 | `apps/extension` | The Chrome extension: side panel, popup, page scripts |
 | `apps/desktop` | The Windows application: Tauri 2, with a native part in Rust |
 | `packages/assistant` | The assistant itself, shared by the extension and the Windows application |
-| `packages/ui` | Components and theme shared by the panel and the extension |
+| `packages/ui` | Components and theme shared by all of them, and the logo in `brand` |
 | `packages/shared-types` | TypeScript types generated from the backend's API |
 | `packages/shared-config` | Shared TypeScript configuration |
 | `infrastructure` | Dockerfiles and the scripts behind the `npm run` commands |
@@ -41,12 +44,13 @@ npm run db:migrate      # tables
 npm run admin:create -- --email you@example.com --name "Your Name"   # asks for a password
 npm run dev:backend     # http://localhost:8200, API reference at /api/v1/docs
 npm run dev:admin       # http://localhost:5180, in a second terminal
+npm run dev:website     # http://localhost:5200, in a third
 ```
 
 Or run everything in containers after `npm run setup` (create the first administrator with `npm run admin:create`):
 
 ```sh
-docker compose --profile full up -d --build    # http://localhost:5180
+docker compose --profile full up -d --build    # admin panel http://localhost:5180, website http://localhost:5200
 ```
 
 `.env` holds the configuration. `npm run setup` creates it once and never overwrites it;
@@ -68,6 +72,8 @@ provider keys cannot be read.
 6. **Meetings:** `npm run speech:install` downloads a speech model (482 MB) that runs on your own server. See
    [meetings](docs/meetings/meeting-assistant.md).
 
+7. **Sell it:** set your prices and how to pay under Plans & Prices. See [plans, limits and orders](docs/plans/plans-and-limits.md).
+
 Everything the extension does is also available through the [API](docs/api/api-reference.md).
 
 The limit starts at ₹500 a month for everybody. Change it under Usage & Billing, and set a limit at the
@@ -77,7 +83,7 @@ provider as well: [how](docs/release/costs.md).
 
 ```sh
 npm run check           # everything: tests, lint, types, build, secret scan
-npm run check backend   # or: admin, extension, desktop
+npm run check backend   # or: admin, website, extension, desktop
 npm run test:browser    # the extension in a real Chromium, with the real backend
 npm run test:app        # the Windows application, with the real backend
 npm run test            # also: lint, typecheck, build
@@ -98,6 +104,7 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | Meetings | [Using it, Meet and Teams, consent](docs/meetings/meeting-assistant.md), [speech engine](docs/meetings/speech-engine.md) |
 | Extension | [Architecture](docs/extension/extension-architecture.md), [installation](docs/extension/chrome-installation.md), [permissions](docs/extension/permissions.md), [sign-in](docs/extension/authentication.md) |
 | Windows application | [Installation](docs/desktop/installation.md), [architecture](docs/desktop/architecture.md), [packaging and signing](docs/desktop/packaging.md), [security](docs/desktop/security.md) |
+| Selling | [Plans, limits and orders](docs/plans/plans-and-limits.md), [website](docs/plans/website.md), [API key tracking](docs/plans/key-tracking.md) |
 | Release | [Packages, server, upgrade](docs/release/release.md), [costs](docs/release/costs.md), [compatibility](docs/release/compatibility.md), [performance](docs/release/performance.md) |
 | Security | [What goes where](docs/security/privacy.md), [audit](docs/security/security-audit.md), [design and limitations](docs/security/security-design.md), [extension](docs/security/extension-security.md), [provider keys](docs/security/provider-credential-management.md) |
 | API | [Reference](docs/api/api-reference.md) |

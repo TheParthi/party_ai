@@ -10,7 +10,7 @@ import { native } from '~/native'
 import { changeSettings } from '~/settings'
 import { StartWithWindows, SwitchRow } from './this-computer'
 
-/** The first start: is the right server there, and may QuickAssist open by itself? */
+/** The first start: is the right server there, and may Party open by itself? */
 export function Welcome() {
   const connection = useConnection()
   const [shortcuts, setShortcuts] = useState(true)
@@ -28,7 +28,7 @@ export function Welcome() {
       </div>
       <div className="flex flex-1 flex-col gap-6 px-5 py-6 min-[800px]:max-w-md min-[800px]:p-12">
         <div className="space-y-2">
-          <h1 className="text-xl font-semibold">Welcome to QuickAssist</h1>
+          <h1 className="text-xl font-semibold">Welcome to Party</h1>
           <p className="text-sm text-muted">
             A text, a picture, a piece of code: bring it here and ask. Your conversations are the same here and in the browser extension.
           </p>
@@ -53,7 +53,7 @@ export function Welcome() {
         </section>
         <section aria-label="Start" className="space-y-5 border-t pt-5">
           <SwitchRow title="Shortcuts in every program" checked={shortcuts} onChange={setShortcuts}>
-            <Keys>Ctrl+1</Keys> hides or shows QuickAssist, <Keys>Ctrl+2</Keys> sends a picture of your screen and answers it, <Keys>Ctrl+3</Keys> listens. Browsers then no longer get these keys. You can
+            <Keys>Ctrl+1</Keys> hides or shows Party, <Keys>Ctrl+2</Keys> sends a picture of your screen and answers it, <Keys>Ctrl+3</Keys> listens. Browsers then no longer get these keys. You can
             change all of them later.
           </SwitchRow>
           <StartWithWindows />

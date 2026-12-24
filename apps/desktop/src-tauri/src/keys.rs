@@ -75,7 +75,7 @@ pub fn refusal(text: &str, keys: Keys) -> Option<&'static str> {
     Some("Add Ctrl or Alt. Without them you could no longer type this key in any program.")
 }
 
-/// What other programs do with these keys, which then no longer works while QuickAssist has them.
+/// What other programs do with these keys, which then no longer works while Party has them.
 pub fn warning(text: &str, keys: Keys) -> Option<&'static str> {
     let known = match text {
         "Alt+Space" => "Windows opens the menu of a window with these keys.",

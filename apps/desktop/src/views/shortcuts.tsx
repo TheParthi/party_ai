@@ -25,8 +25,8 @@ const LABELS: Record<Action, string> = {
   area: 'Capture a part of the screen',
   analyse: 'Explain the captured picture',
   open: 'Type a question',
-  hide: 'Hide or show QuickAssist',
-  restore: 'Show QuickAssist',
+  hide: 'Hide or show Party',
+  restore: 'Show Party',
   cancel: 'Stop the answer, while one is written',
   clear: 'New conversation',
   listen: 'Start or stop listening',
@@ -113,7 +113,7 @@ export function Everywhere() {
     <section aria-label="In every program" className="space-y-4">
       <h2 className="text-lg font-semibold">In every program</h2>
       <SwitchRow title="Use these shortcuts" checked={on} onChange={(next) => change(native.turnShortcuts(next))}>
-        Windows gives these keys to QuickAssist, so other programs no longer get them. QuickAssist sees no other key you press.
+        Windows gives these keys to Party, so other programs no longer get them. Party sees no other key you press.
       </SwitchRow>
       <ul className="text-sm">
         {actions.map((row) => (
@@ -147,7 +147,7 @@ export function Everywhere() {
         </Button>
       </div>
       <SwitchRow title="Copy when there is no other way" checked={copySelection} onChange={(next) => void changeSettings({ copySelection: next })}>
-        Some programs do not give out selected text. QuickAssist then presses Ctrl+C for you, reads the text, and puts back what was on your clipboard. This happens
+        Some programs do not give out selected text. Party then presses Ctrl+C for you, reads the text, and puts back what was on your clipboard. This happens
         only when you press a shortcut.
       </SwitchRow>
     </section>

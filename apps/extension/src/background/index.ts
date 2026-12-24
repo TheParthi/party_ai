@@ -11,7 +11,7 @@ import { ANSWER_PORT, readMessage, TOGGLE_ANSWER, type Message, type PageSetup, 
 import { openPanel } from '~/shared/panel'
 import { getLocal } from '~/shared/storage'
 import { accessProblem, isProtected, readSelection } from '~/shared/tabs'
-import { answerOverPort } from './answer'
+import { answerOverPort, openPlans } from './answer'
 import { cancelCapture, finishCapture, startCapture, startCaptureInPage } from './capture'
 import { showListening } from './listening'
 import { createMenus, MENU_CAPTURE, SELECTION_MENU } from './menus'
@@ -145,6 +145,8 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
       return
     case 'open-conversation':
       return sendIntent(tab.id!, { kind: 'conversation', conversation: message.conversation })
+    case 'open-plans':
+      return openPlans()
     case 'command':
       // From a page it has run already, see below.
       if ('tabId' in message) run(message.command, await chrome.tabs.get(message.tabId))
@@ -173,7 +175,7 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Re
     (answer) => reply(answer ?? { ok: true }),
     (error: unknown) => {
       logError(message.type, error)
-      reply({ ok: false, problem: 'QuickAssist could not do that. Try again.' })
+      reply({ ok: false, problem: 'Party could not do that. Try again.' })
     },
   )
   return true

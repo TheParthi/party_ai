@@ -100,7 +100,7 @@ struct Issued {
 impl Session {
     pub fn new(vault: Vault, backend: &str) -> Self {
         let http = Client::builder()
-            .user_agent(concat!("QuickAssist-Desktop/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("Party-Desktop/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(10))
             // A redirect could carry a question to another server.
             .redirect(redirect::Policy::none())

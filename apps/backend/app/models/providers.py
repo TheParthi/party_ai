@@ -52,6 +52,12 @@ class Provider(UuidMixin, TimestampMixin, Base):
     last_failure_category: Mapped[ErrorCategory | None] = enum_column(ErrorCategory)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
+    credit_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    """Money that was paid in at the provider, as an administrator entered it. No provider tells."""
+    credit_currency: Mapped[Currency | None] = enum_column(Currency)
+    credit_since: Mapped[datetime | None]
+    """What is spent from here on is taken from the credit."""
+
     credentials: Mapped[list["ProviderCredential"]] = relationship(
         back_populates="provider", order_by="ProviderCredential.created_at.desc()"
     )
@@ -155,6 +161,24 @@ class AiModel(UuidMixin, TimestampMixin, Base):
             Capability.STREAMING: self.supports_streaming,
         }
         return {capability for capability, supported in flags.items() if supported}
+
+
+class ProviderQuota(Base):
+    """What a provider last said about its own limits for one model."""
+
+    __tablename__ = "provider_quotas"
+
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai_models.id", ondelete="CASCADE"), primary_key=True
+    )
+    requests_limit: Mapped[int | None] = mapped_column(Integer)
+    requests_left: Mapped[int | None] = mapped_column(Integer)
+    requests_reset_at: Mapped[datetime | None]
+    """When all of them are free again."""
+    tokens_limit: Mapped[int | None] = mapped_column(Integer)
+    tokens_left: Mapped[int | None] = mapped_column(Integer)
+    tokens_reset_at: Mapped[datetime | None]
+    seen_at: Mapped[datetime]
 
 
 class ModelRoute(UuidMixin, TimestampMixin, Base):

@@ -102,7 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.info("shutdown")
 
     app = FastAPI(
-        title="QuickAssist AI API",
+        title="Party API",
         version=APP_VERSION,
         lifespan=lifespan,
         openapi_url="/api/v1/openapi.json" if settings.docs_enabled else None,

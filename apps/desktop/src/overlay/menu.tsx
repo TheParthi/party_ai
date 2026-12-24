@@ -1,8 +1,10 @@
 /** The menu that takes the place of the pill. */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Camera, ChevronLeft, ChevronRight, CircleUserRound, CreditCard, Crop, Eye, House, Keyboard, Mic, Power, Send, Settings2, type LucideIcon } from 'lucide-react'
+import { describeLeft, isUsedUp, KIND_NAMES } from '@ui/lib/allowance'
 import { formatDay, formatMoney } from '@ui/lib/format'
 import type { Schema } from '@quickassist/shared-types'
+import { useAllowance } from '@/panel/allowance'
 import { useConfig } from '@/panel/query'
 import { useUsage } from '@/panel/views/usage'
 import { native, type Action } from '~/native'
@@ -76,7 +78,7 @@ function Top() {
           </button>
         ))}
       </div>
-      <button type="button" className="round" aria-label="Quit QuickAssist" title="Quit QuickAssist" onClick={() => void native.quit()}>
+      <button type="button" className="round" aria-label="Quit Party" title="Quit Party" onClick={() => void native.quit()}>
         <Power aria-hidden />
       </button>
     </header>
@@ -150,13 +152,19 @@ const tightest = (budgets: Budget[]) => budgets.toSorted((one, other) => Number(
 function usePlanLine() {
   const config = useConfig()
   const usage = useUsage()
+  const plan = useAllowance().data
   if (config.isError && !config.data) return 'Your server does not answer'
   if (!config.data) return 'Looking at your plan'
   if (!config.data.ai_enabled) return 'AI is switched off for everyone'
   if (!config.data.ready.includes('GENERAL_TEXT')) return 'No AI model is set up yet'
   if (!config.data.ready.includes('IMAGE')) return 'No model for screenshots is set up'
+  if (plan?.source === 'NONE') return 'You have no plan for this app yet'
+  const usedUp = plan?.allowances.filter(isUsedUp).map(({ kind }) => KIND_NAMES[kind])[0]
+  if (usedUp) return `${usedUp} used up`
   if (!usage.data) return usage.isError ? 'Your usage could not be read' : 'Looking at your plan'
   const budget = tightest(usage.data.budgets)
+  const left = describeLeft(plan?.allowances ?? [])
+  if (left && budget?.state !== 'EXHAUSTED') return `${left} left`
   if (!budget) return 'No spending limit is set for you'
   if (budget.state === 'EXHAUSTED') return `Budget used up until ${formatDay(budget.resets_at)}`
   return `${formatMoney(budget.remaining, budget.currency)} left until ${formatDay(budget.resets_at)}`

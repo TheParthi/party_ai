@@ -1,7 +1,7 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { chromeMock } from '~/test/chrome'
 import { ASK, config, intent, renderPanel } from '~/test/render-panel'
-import { answerEvents, event, events, problem, Server, signedInServer, tokens, USER } from '~/test/server'
+import { answerEvents, event, events, json, problem, Server, signedInServer, tokens, USER } from '~/test/server'
 import { chat } from '@/panel/chat'
 
 const selection = { text: 'Text from the page', title: 'A page', url: 'https://example.com' }
@@ -298,6 +298,28 @@ describe('around the conversation', () => {
     await user.keyboard('{End}')
     expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleName('Code')
     expect(await screen.findByText(/Code questions are not set up/)).toBeInTheDocument()
+  })
+
+  it('shows what the plan allows, and the way to more', async () => {
+    const website = { website_url: 'https://party.example' }
+    const allowances = [
+      { kind: 'TEXT', used: 20, limit: 20, extra: 0, runs_out_at: null },
+      { kind: 'AUDIO', used: 61, limit: 600, extra: 0, runs_out_at: null },
+    ]
+    server
+      .on('GET /account/allowance', json({ product: 'EXTENSION', source: 'FREE', plan_name: 'Free', allowances, renews_at: '2027-01-11T00:00:00Z', ends_at: null }))
+      .on('GET /assistant/usage', problem(503, 'unavailable', 'Later.'))
+      .on(ASK, problem(402, 'allowance_used', 'You have used all 20 answers to text of your plan.'))
+    const user = await renderPanel(server, { config: config(website) })
+    await user.type(await field(), 'One more?{Enter}')
+    expect(await screen.findByText('You have used all 20 answers to text of your plan.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', 'https://party.example/pricing')
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Usage' }))
+    const plan = within(await screen.findByRole('region', { name: 'Your plan' }))
+    expect(plan.getByText('Used up')).toBeInTheDocument()
+    expect(plan.getByRole('meter', { name: 'Browser extension, listening' })).toHaveAttribute('aria-valuetext', '2 of 10 minutes used')
+    expect(plan.getByRole('link', { name: 'See plans' })).toBeInTheDocument()
   })
 
   it('says that AI is switched off', async () => {

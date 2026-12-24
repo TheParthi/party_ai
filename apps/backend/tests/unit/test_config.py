@@ -13,12 +13,20 @@ VALID = {
     "credential_encryption_keys": KEY,
     "cors_origins": "https://admin.example.com",
     "cookie_secure": True,
+    "website_url": "https://www.example.com",
 }
 
 
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("DATABASE_URL", "JWT_SECRET", "CREDENTIAL_ENCRYPTION_KEYS", "CORS_ORIGINS", "ENVIRONMENT"):
+    for name in (
+        "DATABASE_URL",
+        "JWT_SECRET",
+        "CREDENTIAL_ENCRYPTION_KEYS",
+        "CORS_ORIGINS",
+        "ENVIRONMENT",
+        "WEBSITE_URL",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -36,6 +44,7 @@ def test_valid_production_configuration() -> None:
         ({"credential_encryption_keys": ""}, "CREDENTIAL_ENCRYPTION_KEYS is required"),
         ({"cookie_secure": False}, "COOKIE_SECURE must be true"),
         ({"cors_origins": ""}, "CORS_ORIGINS is required"),
+        ({"website_url": "http://www.example.com"}, "WEBSITE_URL must use https"),
         ({"cors_origins": "http://admin.example.com"}, "must use https"),
         ({"cors_origins": "*"}, "exact origins"),
         ({"provider_allow_private_urls": True}, "PROVIDER_ALLOW_PRIVATE_URLS must be false"),

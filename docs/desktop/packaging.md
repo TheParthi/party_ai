@@ -19,9 +19,9 @@ program is not affected. It needs `WebView2Loader.dll` beside it, which the inst
 | Release build and installer | `npm run build:desktop` |
 | Unit tests, lint and types | `npm run check desktop` |
 | The built program with a real backend | `npm run test:app` |
-| Install, start, upgrade, uninstall | `npm run test:install --workspace @quickassist/desktop`, after a release build. It refuses to run when QuickAssist is installed already |
+| Install, start, upgrade, uninstall | `npm run test:install --workspace @quickassist/desktop`, after a release build. It refuses to run when Party is installed already |
 
-The installer is written to `apps/desktop/src-tauri/target/release/bundle/nsis`, the program itself to `apps/desktop/src-tauri/target/release/QuickAssist.exe`.
+The installer is written to `apps/desktop/src-tauri/target/release/bundle/nsis`, the program itself to `apps/desktop/src-tauri/target/release/Party.exe`.
 
 Tauri downloads NSIS, which makes the installer, on the first build. If that ends with `timeout: global`, download it with a browser: unpack
 [nsis-3.13.zip](https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip) as `%LOCALAPPDATA%\tauri\NSIS-3.13`, and

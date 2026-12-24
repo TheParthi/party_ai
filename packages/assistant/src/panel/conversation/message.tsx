@@ -99,7 +99,7 @@ function Answer({ message, last, idle, again, question }: { message: ChatMessage
   }
   return (
     <li className="space-y-2">
-      <span className="sr-only">QuickAssist answered:</span>
+      <span className="sr-only">Party answered:</span>
       <Suspense fallback={<div className="text-sm whitespace-pre-wrap wrap-anywhere">{content}</div>}>
         <Markdown text={content} live={live} />
       </Suspense>

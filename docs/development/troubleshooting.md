@@ -50,7 +50,7 @@ Every error response has a `request_id`. Search the backend log for it to find t
 | Symptom | Cause and fix |
 |---|---|
 | "Your server cannot listen yet" | Run `npm run speech:install` and restart the backend. Check that Meetings is on under System Configuration |
-| Chrome has not given access to this tab | Press the QuickAssist icon while the meeting's tab is open, then "Listen to this meeting" |
+| Chrome has not given access to this tab | Press the Party icon while the meeting's tab is open, then "Listen to this meeting" |
 | No text appears although somebody speaks | The meeting must play sound: check that the tab or the speaker is not muted. In the Windows application, choose the output device before starting; after changing it, start again |
 | My own voice is missing | Choose the option with the microphone. Chrome asks for it in a separate tab |
 | The others appear as "You" too | Your microphone hears your speaker. Use headphones |

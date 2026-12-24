@@ -1,5 +1,6 @@
 """Settings an administrator can change while the system runs."""
 
+import re
 import uuid
 from decimal import Decimal
 from typing import Any, Self
@@ -69,6 +70,19 @@ class RuntimeSettings(BaseModel):
     speech_max_minutes: int = Field(default=180, ge=5, le=720)
     """How long one person can be listened to without starting again."""
 
+    # Selling
+    signup_enabled: bool = True
+    """Whether people may make their own account on the website."""
+    extension_free_for_all: bool = False
+    """Everybody uses the extension without limits. Counting goes on."""
+    desktop_free_for_all: bool = False
+    support_email: str = Field(default="", max_length=254, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    """Shown on the website to people who want to pay or need help."""
+    payment_note: str = Field(default="", max_length=600)
+    """Shown after an order: how to pay."""
+    extension_store_url: str = Field(default="", max_length=300)
+    """Where the extension is in the Chrome Web Store. Empty offers the package instead."""
+
     # Calling providers
     request_timeout_seconds: int = Field(default=60, ge=1, le=300)
     max_retries: int = Field(default=2, ge=0, le=5)
@@ -76,7 +90,9 @@ class RuntimeSettings(BaseModel):
 
     # What is sent
     system_instruction: str = Field(
-        default="You are QuickAssist AI. Answer clearly and accurately. Say so when you are not sure.",
+        default=(
+            "You are Party, an AI assistant. Answer clearly and accurately. Say so when you are not sure."
+        ),
         max_length=4_000,
     )
     max_history_messages: int = Field(default=20, ge=0, le=200)
@@ -96,6 +112,13 @@ class RuntimeSettings(BaseModel):
     """INR counted against the budget for a request whose cost is unknown. A caution, not a price."""
     usd_to_inr_rate: Decimal | None = Field(default=None, gt=0, le=1_000, decimal_places=4)
     """Needed to turn USD prices into INR. Until it is set, USD prices count as unknown."""
+
+    @field_validator("extension_store_url")
+    @classmethod
+    def check_store(cls, value: str) -> str:
+        if value and not re.fullmatch(r"https://[^\s/@]+(/\S*)?", value):
+            raise ValueError("Enter a full address that begins with https://")
+        return value
 
     @field_validator("coding_languages")
     @classmethod

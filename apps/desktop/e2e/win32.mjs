@@ -17,7 +17,7 @@ export const win32 = (name, options = {}) =>
   })
 export const windowsOf = async (process) => [(await win32('windows', { process })) ?? []].flat()
 /** The main window, without the layers and helper windows of the same process. */
-export const mainWindow = async ({ child }) => (await windowsOf(child.pid)).find(({ title }) => title === 'QuickAssist AI')
+export const mainWindow = async ({ child }) => (await windowsOf(child.pid)).find(({ title }) => title === 'Party')
 /** The bar. */
 export const quickPanel = async ({ child }) => (await windowsOf(child.pid)).find(({ title }) => title.endsWith('Quick panel'))
 export const barShown = async (app) => (await quickPanel(app))?.visible === true

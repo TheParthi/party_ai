@@ -1,4 +1,4 @@
-/** The pill: what QuickAssist is doing, and the one or two things to do next. */
+/** The pill: what Party is doing, and the one or two things to do next. */
 import { useEffect, useState, type ReactNode } from 'react'
 import { MessageSquareText, Pause, Play } from 'lucide-react'
 import { useChat, chat } from '@/panel/chat'
@@ -151,7 +151,7 @@ type FrameProps = {
 
 function Frame({ light, words, time, extra, onOpen = () => openTab('home'), hint = 'Open the menu', children }: FrameProps) {
   return (
-    <div role="group" aria-label="QuickAssist" className="glass pill" {...useDrag()}>
+    <div role="group" aria-label="Party" className="glass pill" {...useDrag()}>
       <button type="button" className="state" title={hint} onClick={onOpen}>
         <span aria-hidden className="light" data-is={light} />
         {extra}

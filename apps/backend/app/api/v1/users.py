@@ -6,7 +6,15 @@ from fastapi import APIRouter, Query
 from app.api.deps import AdminPrincipal, DbDep
 from app.models.enums import RoleName, UserStatus
 from app.schemas.common import Page
-from app.schemas.identity import RevokedSessions, RoleInput, SessionOut, UserCreate, UserDetail, UserOut
+from app.schemas.identity import (
+    PasswordSetInput,
+    RevokedSessions,
+    RoleInput,
+    SessionOut,
+    UserCreate,
+    UserDetail,
+    UserOut,
+)
 from app.services import users
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -60,6 +68,14 @@ async def change_role(user_id: uuid.UUID, body: RoleInput, principal: AdminPrinc
     """Super administrators only."""
     user = await users.change_role(db, principal.actor, principal.user, user_id, body.role)
     return UserOut.model_validate(user)
+
+
+@router.put("/{user_id}/password", status_code=204)
+async def set_password(
+    user_id: uuid.UUID, body: PasswordSetInput, principal: AdminPrincipal, db: DbDep
+) -> None:
+    """For somebody who forgot theirs. Also signs them out everywhere."""
+    await users.set_password(db, principal.actor, principal.user, user_id, body.password)
 
 
 @router.post("/{user_id}/revoke-sessions")

@@ -15,7 +15,7 @@ type Service = {
   during: string
 }
 
-const MUTED = 'Muting yourself there does not mute QuickAssist. Use Pause for that.'
+const MUTED = 'Muting yourself there does not mute Party. Use Pause for that.'
 const TEAMS_HOSTS = ['teams.microsoft.com', 'teams.live.com', 'teams.cloud.microsoft']
 
 export const SERVICES: Service[] = [
@@ -47,7 +47,7 @@ const OTHER: MeetingPlace = {
 const UNKNOWN: MeetingPlace = {
   name: 'Listen to a meeting',
   title: '',
-  hint: 'Open the tab with the meeting, press the QuickAssist icon in the toolbar, and choose “Listen to this meeting”.',
+  hint: 'Open the tab with the meeting, press the Party icon in the toolbar, and choose “Listen to this meeting”.',
 }
 
 export function placeOf({ url, title = '' }: { url?: string; title?: string }): MeetingPlace {

@@ -2,6 +2,6 @@ import { useEffect } from 'react'
 
 export function useDocumentTitle(title: string) {
   useEffect(() => {
-    document.title = `${title} | QuickAssist AI`
+    document.title = `${title} | Party`
   }, [title])
 }

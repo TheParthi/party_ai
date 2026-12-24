@@ -39,7 +39,7 @@ of dependencies were not repeated, and no dependency was added.
 
 | Package | Finding | Judgement |
 |---|---|---|
-| Pillow 13.0.0 | GHSA-rr9w-vmjp-9cg9, moderate: a division in `ImageMath` can end the process | Not reachable: QuickAssist does not use `ImageMath`. Update when a fixed version is out |
+| Pillow 13.0.0 | GHSA-rr9w-vmjp-9cg9, moderate: a division in `ImageMath` can end the process | Not reachable: Party does not use `ImageMath`. Update when a fixed version is out |
 | glib 0.18.5 | RUSTSEC-2024-0429, moderate | Not in the Windows program. Tauri uses it on Linux |
 | chrono, proc-macro-error, zbus_names, zvariant, zvariant_derive | No longer maintained | No known weakness, and not in the Windows program either |
 

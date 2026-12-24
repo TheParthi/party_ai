@@ -39,6 +39,7 @@ class SpeechSession:
         self._waiting: deque[tuple[SoundSource, bytes]] = deque()
         self._size = 0
         self._left_out = 0
+        self._heard = dict.fromkeys(sources, 0)
         self._arrived = asyncio.Event()
         self._ended = False
         self._paused = False
@@ -53,9 +54,15 @@ class SpeechSession:
     def seconds(self) -> float:
         return time.monotonic() - self._started
 
+    @property
+    def heard_seconds(self) -> int:
+        """How much sound arrived. Two sources at the same time count once."""
+        return max(self._heard.values()) // BYTES_PER_SECOND
+
     def add(self, source: SoundSource, sound: bytes) -> None:
         if self._paused or self._ended or not sound:
             return
+        self._heard[source] += len(sound)
         self._waiting.append((source, sound))
         self._size += len(sound)
         while self._size > MAX_WAITING_SECONDS * BYTES_PER_SECOND * len(self._sources):

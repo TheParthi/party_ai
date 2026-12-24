@@ -34,7 +34,7 @@ test('the first start checks the server, then leads to signing in', async () => 
   expect(screen.getByRole('switch', { name: /Start with Windows/ })).not.toBeChecked()
   expect(screen.getByRole('switch', { name: /Shortcuts in every program/ })).toBeChecked()
   await user.click(screen.getByRole('button', { name: 'Continue to sign in' }))
-  expect(await screen.findByRole('heading', { name: 'Sign in to QuickAssist' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Sign in to Party' })).toBeInTheDocument()
   expect(rust.called('settings_change')).toEqual([{ change: { welcomed: true } }])
   expect(rust.called('shortcuts_turn')).toEqual([{ on: true }])
   await waitFor(() => expect(rust.called('begin')).toHaveLength(1))
@@ -98,6 +98,7 @@ test('usage shows the budgets and what an exhausted one means', async () => {
       ],
     },
   })
+  rust.auth = { ...rust.auth!, user: { ...rust.auth!.user, role: 'ADMIN' } }
   const user = await open()
   await user.click(within(await places()).getByRole('button', { name: 'Usage' }))
   expect(await screen.findByRole('heading', { name: 'About ₹1.50 this month' })).toBeInTheDocument()

@@ -22,3 +22,11 @@ def period_end(period: BudgetPeriod, timezone: str, now: datetime | None = None)
     else:
         end = (start + timedelta(days=32)).replace(day=1)
     return end.astimezone(UTC)
+
+
+def forecast(left: float, used: float, during: timedelta, now: datetime) -> datetime | None:
+    """When ``left`` is gone at the pace of ``used`` in ``during``. None when it is years away."""
+    if used <= 0 or during <= timedelta(0):
+        return None
+    seconds = left / (used / during.total_seconds())
+    return now + timedelta(seconds=seconds) if seconds < 3 * 365 * 86_400 else None

@@ -30,10 +30,12 @@ type ErrorStateProps = {
   message?: string
   onRetry?: () => void
   retrying?: boolean
+  /** What helps better than trying again, shown before it. */
+  action?: ReactNode
   className?: string
 }
 
-export function ErrorState({ title, error, message, onRetry, retrying, className }: ErrorStateProps) {
+export function ErrorState({ title, error, message, onRetry, retrying, action, className }: ErrorStateProps) {
   const reason = message ?? (error instanceof ApiError ? error.message : 'Something went wrong in this page.')
   const requestId = error instanceof ApiError ? error.requestId : null
   return (
@@ -44,12 +46,15 @@ export function ErrorState({ title, error, message, onRetry, retrying, className
       </p>
       <p className="text-sm">{reason}</p>
       {requestId && <p className="text-sm wrap-anywhere text-muted">Request ID for the logs: {requestId}</p>}
-      {onRetry && (
-        <div className="pt-3">
-          <Button onClick={onRetry} pending={retrying}>
-            {!retrying && <RotateCw aria-hidden />}
-            Try again
-          </Button>
+      {(onRetry || action) && (
+        <div className="flex flex-wrap gap-2 pt-3">
+          {action}
+          {onRetry && (
+            <Button onClick={onRetry} pending={retrying}>
+              {!retrying && <RotateCw aria-hidden />}
+              Try again
+            </Button>
+          )}
         </div>
       )}
     </div>

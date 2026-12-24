@@ -130,8 +130,8 @@ picture or name of that product, or of the open projects looked at for ideas, wa
 | Listening asks first, shows itself always, and suggests answers | `6-bar.mjs`, with a computer voice |
 | Language, kind of question and additional prompt reach the model | `6-bar.mjs`, `test_text_intelligence.py`, `test_images.py` |
 
-**Left out on purpose:** hiding from screen sharing, recording or exam software, and disguising the program. Not there because the backend has
-nothing behind them: signing up, product keys and paid plans.
+**Left out on purpose:** hiding from screen sharing, recording or exam software, and disguising the program. Not there because the backend had
+nothing behind them at the time: signing up, product keys and paid plans. Signing up and plans came with 0.16: [plans](plans/plans-and-limits.md).
 
 **Not tested:** real key presses, how the bar looks over real programs on the visible screen, several monitors, a real microphone, Windows 10.
 

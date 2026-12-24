@@ -30,6 +30,7 @@ async def test_ordinary_users_are_refused_everywhere(user: httpx.AsyncClient) ->
         ("POST", f"{USERS}/{some_id}/deactivate"),
         ("PUT", f"{USERS}/{some_id}/role"),
         ("POST", f"{USERS}/{some_id}/revoke-sessions"),
+        ("PUT", f"{USERS}/{some_id}/password"),
     ]
     bodies = {"POST": {}, "PATCH": {}, "PUT": {"role": "ADMIN"}}
     for method, path in calls:
@@ -81,6 +82,30 @@ async def test_revoke_sessions(admin: httpx.AsyncClient, user: httpx.AsyncClient
     user_id = (await user.get("/api/v1/auth/me")).json()["id"]
     assert (await admin.post(f"{USERS}/{user_id}/revoke-sessions")).json() == {"revoked": 1}
     assert (await user.get("/api/v1/auth/me")).status_code == 401
+
+
+async def test_set_a_forgotten_password(
+    admin: httpx.AsyncClient, super_admin: httpx.AsyncClient, user: httpx.AsyncClient
+) -> None:
+    user_id = (await user.get("/api/v1/auth/me")).json()["id"]
+    new = "another long password"
+    short = await admin.put(f"{USERS}/{user_id}/password", json={"password": "short"})
+    assert short.status_code == 422
+    assert (await user.get("/api/v1/auth/me")).status_code == 200
+    assert (await admin.put(f"{USERS}/{user_id}/password", json={"password": new})).status_code == 204
+    assert (await user.get("/api/v1/auth/me")).status_code == 401
+    old = await user.post("/api/v1/auth/login", json={"email": "user@example.com", "password": PASSWORD})
+    assert old.status_code == 401
+    login = {"email": "user@example.com", "password": new}
+    assert (await user.post("/api/v1/auth/login", json=login)).status_code == 200
+    # Never for the own account, and never by an administrator for a higher one.
+    for client, code in ((admin, 403), (super_admin, 409)):
+        root_id = (await super_admin.get("/api/v1/auth/me")).json()["id"]
+        answer = await client.put(f"{USERS}/{root_id}/password", json={"password": new})
+        assert answer.status_code == code
+    log = (await admin.get("/api/v1/audit-logs", params={"limit": 50})).json()["items"]
+    assert "user.password_set" in {entry["action"] for entry in log}
+    assert new not in str(log)
 
 
 async def test_administrators_cannot_manage_administrators(

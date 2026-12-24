@@ -1,23 +1,25 @@
 """Works out what a request used and writes it down."""
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, update
+from sqlalchemy.dialects.postgresql import insert
 
-from app.ai.adapters.base import TokenUsage
+from app.ai.adapters.base import Quota, TokenUsage
 from app.ai.budget import BudgetManager, lock_budget
 from app.ai.pricing import CostEstimator
 from app.ai.types import Target
 from app.db.session import SessionFactory
-from app.models import Provider, UsageRecord
+from app.models import Provider, ProviderQuota, UsageRecord
 from app.models.enums import (
     CodeCheckStatus,
     ConnectionStatus,
     CostStatus,
     ErrorCategory,
+    Product,
     TaskType,
     TokenSource,
     UsageStatus,
@@ -71,6 +73,7 @@ class UsageDraft:
     user_id: uuid.UUID
     task_type: TaskType
     streamed: bool
+    product: Product | None = None
     category: str | None = None
     template: str | None = None
     language: str | None = None
@@ -82,6 +85,8 @@ class UsageDraft:
     error: str | None = None
     ledger: CostLedger = field(default_factory=CostLedger)
     attempts: list[dict[str, Any]] = field(default_factory=list)
+    quotas: dict[uuid.UUID, Quota] = field(default_factory=dict)
+    """What providers said about their limits, by model."""
 
 
 class UsageTracker:
@@ -99,6 +104,7 @@ class UsageTracker:
                     user_id=draft.user_id,
                     provider_id=target.provider_id if target else None,
                     model_id=target.model_id if target else None,
+                    product=draft.product,
                     task_type=draft.task_type,
                     category=draft.category,
                     prompt_template=draft.template,
@@ -120,6 +126,13 @@ class UsageTracker:
                 )
             )
             await BudgetManager.settle(session, draft.request_id, draft.ledger.charge)
+            for model_id, quota in draft.quotas.items():
+                values = {**asdict(quota), "seen_at": func.now()}
+                await session.execute(
+                    insert(ProviderQuota)
+                    .values(model_id=model_id, **values)
+                    .on_conflict_do_update(index_elements=[ProviderQuota.model_id], set_=values)
+                )
             for provider_id in {
                 uuid.UUID(attempt["provider_id"])
                 for attempt in draft.attempts

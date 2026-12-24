@@ -1,15 +1,16 @@
 """HTTP plumbing shared by adapters: transport errors, retry hints and Server-Sent Events."""
 
 import json
+import re
 from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
 
-from app.ai.adapters.base import ProviderContext, ProviderError
+from app.ai.adapters.base import ProviderContext, ProviderError, Quota
 from app.models.enums import ErrorCategory
 
 ErrorParser = Callable[[int, Any, httpx.Headers], ProviderError]
@@ -48,6 +49,55 @@ def retry_after_seconds(headers: httpx.Headers) -> float | None:
         return None
 
 
+_SPAN = re.compile(r"(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?(?:(\d+(?:\.\d+)?)ms)?")
+
+
+def _moment(value: str | None, now: datetime) -> datetime | None:
+    """``2h24m0s``, ``7.66s``, ``120ms`` or a number of seconds from now, or a date."""
+    if not value:
+        return None
+    try:
+        if (found := _SPAN.fullmatch(value)) and any(found.groups()):
+            days, hours, minutes, seconds, thousandths = (float(part or 0) for part in found.groups())
+            span = timedelta(
+                days=days, hours=hours, minutes=minutes, seconds=seconds, milliseconds=thousandths
+            )
+            return now + span
+        if value.replace(".", "", 1).isdigit():
+            return now + timedelta(seconds=float(value))
+        when = datetime.fromisoformat(value)
+        return when if when.tzinfo else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def read_quota(headers: httpx.Headers) -> Quota | None:
+    """The limits that OpenAI, Groq and others put into ``x-ratelimit-…``, and Anthropic into names of its
+    own. Google does not send any.
+    """
+    now = datetime.now(UTC)
+    values: dict[str, int | datetime | None] = {}
+    for kind in ("requests", "tokens"):
+
+        def read(what: str, kind: str = kind) -> str | None:
+            other = f"anthropic-ratelimit-{kind}-{what}"
+            found: str | None = headers.get(f"x-ratelimit-{what}-{kind}") or headers.get(other)
+            return found
+
+        for name, what in (("limit", "limit"), ("left", "remaining")):
+            number = read(what)
+            is_number = number is not None and number.isdigit() and len(number) < 10
+            values[f"{kind}_{name}"] = int(number) if number and is_number else None
+        values[f"{kind}_reset_at"] = _moment(read("reset"), now)
+    known = any(values[f"{kind}_left"] is not None for kind in ("requests", "tokens"))
+    return Quota(**values) if known else None  # type: ignore[arg-type]
+
+
+def _note(context: ProviderContext, headers: httpx.Headers) -> None:
+    if quota := read_quota(headers):
+        context.noted.quota = quota
+
+
 def _transport_error(exc: httpx.TransportError) -> ProviderError:
     if isinstance(exc, httpx.ConnectError | httpx.ConnectTimeout | httpx.PoolTimeout):
         return ProviderError(ErrorCategory.NETWORK)
@@ -79,6 +129,7 @@ async def request_json(
         )
     except httpx.TransportError as exc:
         raise _transport_error(exc) from None
+    _note(context, response.headers)
     data = _decode(response.content)
     if not response.is_success:
         raise parse_error(response.status_code, data, response.headers)
@@ -102,6 +153,7 @@ async def open_event_stream(
         async with context.http.stream(
             "POST", url, headers=headers, json=body, params=params, timeout=context.timeout
         ) as response:
+            _note(context, response.headers)
             if not response.is_success:
                 content = b""
                 async for part in response.aiter_bytes():

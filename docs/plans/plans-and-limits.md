@@ -1,0 +1,60 @@
+# Plans, limits and orders
+
+Everything here is decided in the admin panel. The website and both programs only show what is set there.
+
+## How much somebody may use
+
+There are two products, each with its own plans and prices: the **browser extension** and the **Windows app**. Three things are counted, for each
+product on its own:
+
+| Counted | One is |
+|---|---|
+| Text answers | An answer that came. A failed or refused one is given back |
+| Image answers | The same, for a question with a picture |
+| Listening | Seconds of sound that were turned into text, shown in minutes |
+
+For each person and product the first of these decides:
+
+1. Administrators have no limits.
+2. **Free for everybody** is on for the product (Plans & Prices).
+3. **No limits** was given to the person (Users, the person, Give extra).
+4. A plan that was paid for and has not ended.
+5. The free plan of the product, if it is published.
+6. Nothing: the first question is refused.
+
+Extras that were given to a person are added to the limits of 4 and 5. Limits of a free plan start anew after the number of days in the plan, counted from the day the
+account was made. A paid plan is for a number of days and does not renew itself.
+
+When something is used up, the server answers 402 with the code `allowance_used` and says when it starts anew. Both programs then show **See plans**, which opens
+the prices on the website.
+
+## Set prices
+
+**Plans & Prices.** Each product starts with a free plan (20 text answers, 5 image answers and 15 minutes in 30 days), which works at once, and a draft for a paid plan. A draft is seen
+only by administrators: enter your price and limits, then publish it. An empty limit means no limit. Changing a plan does not change what people have already
+bought, because an order keeps a copy of the plan.
+
+Below the plans are the settings for selling: what the website shows after an order (how to pay you), the address for questions, whether people may make accounts, and the
+page of the extension in the Chrome Web Store once it is there.
+
+## Orders and payment
+
+There is no payment provider yet. An order works like this:
+
+1. Someone chooses a plan on the website. The order waits, and the website shows your text about how to pay.
+2. The person pays you outside Party, for example by UPI.
+3. You see the money in your account, open **Orders** and confirm, with the number of the payment as a reference. The plan starts at that moment. The same plan again is added after
+   the running one. A different plan for the same product replaces it at once, and what was left of it is lost.
+
+Nothing checks the payment for you: confirm only what has arrived. A provider such as Razorpay would replace step 3; it needs a merchant account.
+
+## Help one person
+
+**Users**, then the person, shows both products, what is used and when it will run out at this pace. From there you can give extra answers or minutes, lift the limits for some
+days or for good, start a plan without an order, and take each of them back. **Customers** lists everybody who made an account with their use, so
+that you see who is close to a limit. Every change is in the audit log.
+
+## What limits do not replace
+
+The limits count answers, not money. The [budgets](../release/costs.md) stay above them: when the budget of everybody is used up, paying customers are refused as well.
+**Raise the budget before you sell**, and set a limit at each AI provider.

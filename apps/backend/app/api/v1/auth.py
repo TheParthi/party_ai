@@ -3,12 +3,13 @@
 The access token is returned in the body and is meant to stay in memory. The refresh token is only ever
 sent as an HttpOnly cookie, and the endpoints that read it also require a matching CSRF header.
 
-The browser extension and the Windows application name themselves with ``X-QA-Client``. Cookies ignore
-ports, so each gets a cookie of its own; otherwise signing in to the extension would replace the admin
-panel's session on the same host. They cannot read the CSRF cookie, so that token travels in the body.
+Every program but the admin panel names itself with ``X-QA-Client``. Cookies ignore ports, so each gets a
+cookie of its own; otherwise signing in to the website would replace the admin panel's session on the same
+host. The extension and the application cannot read a CSRF cookie, so for them that token travels in the
+body.
 """
 
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Request, Response
 
@@ -17,34 +18,47 @@ from app.core import rate_limit
 from app.core.config import Settings
 from app.core.errors import ForbiddenError, UnauthenticatedError
 from app.core.security import csrf_token_for, csrf_token_matches, read_access_token
-from app.schemas.identity import LoginInput, PasswordChange, ProfileUpdate, TokenResponse, UserOut
+from app.models.enums import Client
+from app.schemas.identity import (
+    LoginInput,
+    PasswordChange,
+    ProfileUpdate,
+    RegisterInput,
+    TokenResponse,
+    UserOut,
+)
 from app.services import auth, users
 from app.services.auth import IssuedTokens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-REFRESH_COOKIES = {"web": "qa_refresh", "extension": "qa_ext_refresh", "desktop": "qa_desktop_refresh"}
-CSRF_COOKIE = "qa_csrf"
+REFRESH_COOKIES = {
+    Client.WEB: "qa_refresh",
+    Client.WEBSITE: "qa_site_refresh",
+    Client.EXTENSION: "qa_ext_refresh",
+    Client.DESKTOP: "qa_desktop_refresh",
+}
+CSRF_COOKIES = {Client.WEB: "qa_csrf", Client.WEBSITE: "qa_site_csrf"}
+"""Only for pages, which can read them."""
 REFRESH_PATH = "/api/v1/auth"
 PASSWORD_CHANGES = rate_limit.Limit("password-change", 5, 900)
 
 ClientHeader = Annotated[
-    Literal["web", "extension", "desktop"],
-    Header(alias="X-QA-Client", description="`extension` or `desktop` for those applications"),
+    Client, Header(alias="X-QA-Client", description="The program that signs in. `web` is the admin panel.")
 ]
 
 
-def _refresh_cookie(request: Request, client: ClientHeader = "web") -> str | None:
+def _refresh_cookie(request: Request, client: ClientHeader = Client.WEB) -> str | None:
     return request.cookies.get(REFRESH_COOKIES[client])
 
 
 RefreshCookie = Annotated[str | None, Depends(_refresh_cookie)]
 CsrfHeader = Annotated[
-    str | None, Header(alias="X-CSRF-Token", description="The value of the qa_csrf cookie")
+    str | None, Header(alias="X-CSRF-Token", description="The value of the qa_csrf or qa_site_csrf cookie")
 ]
 
 
-def _set_cookies(response: Response, settings: Settings, refresh_token: str, client: str) -> None:
+def _set_cookies(response: Response, settings: Settings, refresh_token: str, client: Client) -> None:
     max_age = settings.refresh_token_days * 86_400
     response.set_cookie(
         REFRESH_COOKIES[client],
@@ -55,10 +69,10 @@ def _set_cookies(response: Response, settings: Settings, refresh_token: str, cli
         secure=settings.cookie_secure,
         samesite="strict",
     )
-    if client != "web":
+    if client not in CSRF_COOKIES:
         return
     response.set_cookie(
-        CSRF_COOKIE,
+        CSRF_COOKIES[client],
         csrf_token_for(settings, refresh_token),
         max_age=max_age,
         path="/",
@@ -68,21 +82,21 @@ def _set_cookies(response: Response, settings: Settings, refresh_token: str, cli
     )
 
 
-def _clear_cookies(response: Response, settings: Settings, client: str) -> None:
+def _clear_cookies(response: Response, settings: Settings, client: Client) -> None:
     secure = settings.cookie_secure
     name = REFRESH_COOKIES[client]
     response.delete_cookie(name, path=REFRESH_PATH, httponly=True, secure=secure, samesite="strict")
-    if client == "web":
-        response.delete_cookie(CSRF_COOKIE, path="/", secure=secure, samesite="strict")
+    if client in CSRF_COOKIES:
+        response.delete_cookie(CSRF_COOKIES[client], path="/", secure=secure, samesite="strict")
 
 
-def _respond(response: Response, settings: Settings, issued: IssuedTokens, client: str) -> TokenResponse:
+def _respond(response: Response, settings: Settings, issued: IssuedTokens, client: Client) -> TokenResponse:
     _set_cookies(response, settings, issued.refresh_token, client)
     return TokenResponse(
         access_token=issued.access_token,
         expires_in=settings.access_token_minutes * 60,
         user=UserOut.model_validate(issued.user),
-        csrf_token=csrf_token_for(settings, issued.refresh_token) if client != "web" else None,
+        csrf_token=csrf_token_for(settings, issued.refresh_token) if client not in CSRF_COOKIES else None,
     )
 
 
@@ -99,9 +113,24 @@ async def login(
     sessions: SessionsDep,
     settings: SettingsDep,
     actor: ActorDep,
-    client: ClientHeader = "web",
+    client: ClientHeader = Client.WEB,
 ) -> TokenResponse:
-    issued = await auth.login(db, sessions, settings, actor, body.email, body.password)
+    issued = await auth.login(db, sessions, settings, actor, body.email, body.password, client)
+    return _respond(response, settings, issued, client)
+
+
+@router.post("/register", status_code=201)
+async def register(
+    body: RegisterInput,
+    response: Response,
+    db: DbDep,
+    sessions: SessionsDep,
+    settings: SettingsDep,
+    actor: ActorDep,
+    client: ClientHeader = Client.WEBSITE,
+) -> TokenResponse:
+    """Make your own account, as the website does. An administrator can close this."""
+    issued = await users.register(db, sessions, settings, actor, body, client)
     return _respond(response, settings, issued, client)
 
 
@@ -113,13 +142,14 @@ async def refresh(
     actor: ActorDep,
     refresh_token: RefreshCookie,
     csrf: CsrfHeader = None,
-    client: ClientHeader = "web",
+    client: ClientHeader = Client.WEB,
 ) -> TokenResponse:
     """Rotate the refresh token. Returns 409 `refresh_in_progress` when another tab has just done so."""
     if refresh_token is None:
         raise UnauthenticatedError("Sign in to continue.")
     _check_csrf(settings, refresh_token, csrf)
-    return _respond(response, settings, await auth.refresh(db, settings, actor, refresh_token), client)
+    issued = await auth.refresh(db, settings, actor, refresh_token, client)
+    return _respond(response, settings, issued, client)
 
 
 @router.post("/logout", status_code=204)
@@ -131,7 +161,7 @@ async def logout(
     bearer: BearerDep,
     refresh_token: RefreshCookie,
     csrf: CsrfHeader = None,
-    client: ClientHeader = "web",
+    client: ClientHeader = Client.WEB,
 ) -> None:
     """End the session. Works with either token, so it succeeds after the access token has expired."""
     session_id = None

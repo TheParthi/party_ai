@@ -37,6 +37,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register
+         * @description Make your own account, as the website does. An administrator can close this.
+         */
+        post: operations["register_api_v1_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -213,6 +233,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Password
+         * @description For somebody who forgot theirs. Also signs them out everywhere.
+         */
+        put: operations["set_password_api_v1_users__user_id__password_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}/revoke-sessions": {
         parameters: {
             query?: never;
@@ -224,6 +264,367 @@ export interface paths {
         put?: never;
         /** Revoke Sessions */
         post: operations["revoke_sessions_api_v1_users__user_id__revoke_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Site
+         * @description Prices, free limits and what can be downloaded. Anybody may read this.
+         */
+        get: operations["public_site_api_v1_public_site_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Account */
+        get: operations["my_account_api_v1_account_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/allowance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Allowance
+         * @description What is left in the program that asks.
+         */
+        get: operations["my_allowance_api_v1_account_allowance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order Plan
+         * @description Ask to buy a plan. It starts when an administrator has seen the payment.
+         */
+        post: operations["order_plan_api_v1_account_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel My Order */
+        delete: operations["cancel_my_order_api_v1_account_orders__order_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/downloads/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download
+         * @description The newest package. Only for people who have signed in.
+         */
+        get: operations["download_api_v1_downloads__platform__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Plans
+         * @description Every plan, also those that are hidden from the website.
+         */
+        get: operations["list_plans_api_v1_plans_get"];
+        put?: never;
+        /** Create Plan */
+        post: operations["create_plan_api_v1_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Plan
+         * @description The website shows the change at once. Plans that were sold already stay as they were sold.
+         */
+        put: operations["update_plan_api_v1_plans__plan_id__put"];
+        post?: never;
+        /** Delete Plan */
+        delete: operations["delete_plan_api_v1_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Orders */
+        get: operations["list_orders_api_v1_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Order
+         * @description The money has arrived. The plan starts now.
+         */
+        post: operations["confirm_order_api_v1_orders__order_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Order */
+        post: operations["decline_order_api_v1_orders__order_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Customers
+         * @description Who uses how much of what they may, and when it runs out.
+         */
+        get: operations["list_customers_api_v1_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Access */
+        get: operations["get_access_api_v1_users__user_id__access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give Extra
+         * @description Add answers or minutes for one person, or lift their limits.
+         */
+        post: operations["give_extra_api_v1_users__user_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take Extra Back */
+        delete: operations["take_extra_back_api_v1_users__user_id__grants__grant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give Plan
+         * @description Start a paid plan without an order.
+         */
+        post: operations["give_plan_api_v1_users__user_id__subscriptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/subscriptions/{subscription_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Plan */
+        post: operations["end_plan_api_v1_users__user_id__subscriptions__subscription_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracking/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Track Keys
+         * @description Calls, tokens, cost, people and what is left, for every active key.
+         */
+        get: operations["track_keys_api_v1_tracking_keys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracking/keys/{provider_id}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Credit
+         * @description Say how much money is at the provider now. Spending is taken from it.
+         */
+        put: operations["set_credit_api_v1_tracking_keys__provider_id__credit_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1110,11 +1511,82 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccessSource
+         * @description Why somebody may use a product as much as they may.
+         * @enum {string}
+         */
+        AccessSource: "ADMINISTRATOR" | "FREE_FOR_ALL" | "GIVEN" | "PAID" | "FREE" | "NONE";
+        /**
+         * Account
+         * @description What the person sees about their own plans on the website.
+         */
+        Account: {
+            /** Access */
+            access: components["schemas"]["ProductAccess"][];
+            /** Orders */
+            orders: components["schemas"]["OrderOut"][];
+            /** Payment Note */
+            payment_note: string;
+            /** Support Email */
+            support_email: string;
+        };
+        /** AdminOrder */
+        AdminOrder: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            status: components["schemas"]["OrderStatus"];
+            product: components["schemas"]["Product"];
+            /** Plan Name */
+            plan_name: string;
+            /** Price */
+            price: number | string;
+            /** Period Days */
+            period_days: number;
+            /** Reference */
+            reference: string;
+            /** Settled At */
+            settled_at: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** User Email */
+            user_email: string;
+            /** User Name */
+            user_name: string;
+        };
         /** AiSwitch */
         AiSwitch: {
             /** Enabled */
             enabled: boolean;
         };
+        /** Allowance */
+        Allowance: {
+            kind: components["schemas"]["AllowanceKind"];
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number | null;
+            /** Extra */
+            extra: number;
+            /** Runs Out At */
+            runs_out_at: string | null;
+        };
+        /**
+         * AllowanceKind
+         * @enum {string}
+         */
+        AllowanceKind: "TEXT" | "IMAGE" | "AUDIO";
         /** Answer */
         Answer: {
             /**
@@ -1217,12 +1689,14 @@ export interface components {
             /** Conversation Retention Days */
             conversation_retention_days: number | null;
             speech: components["schemas"]["SpeechSupport"] | null;
+            /** Website Url */
+            website_url: string;
         };
         /**
          * AuditAction
          * @enum {string}
          */
-        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "settings.updated" | "provider.created" | "provider.updated" | "provider.enabled" | "provider.disabled" | "credential.added" | "credential.replaced" | "credential.rotated" | "credential.revoked" | "credential.tested" | "model.created" | "model.updated" | "model.validated" | "route.updated" | "budget.updated" | "ai.enabled" | "ai.disabled";
+        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "user.password_set" | "settings.updated" | "provider.created" | "provider.updated" | "provider.enabled" | "provider.disabled" | "credential.added" | "credential.replaced" | "credential.rotated" | "credential.revoked" | "credential.tested" | "model.created" | "model.updated" | "model.validated" | "route.updated" | "budget.updated" | "ai.enabled" | "ai.disabled" | "user.registered" | "plan.created" | "plan.updated" | "plan.deleted" | "order.placed" | "order.settled" | "access.given" | "access.ended";
         /** AuditEntry */
         AuditEntry: {
             /**
@@ -1383,6 +1857,8 @@ export interface components {
              * Format: date-time
              */
             resets_at: string;
+            /** Runs Out At */
+            runs_out_at: string | null;
         };
         /**
          * BudgetsInput
@@ -1406,6 +1882,12 @@ export interface components {
          * @enum {string}
          */
         Capability: "TEXT_INPUT" | "TEXT_OUTPUT" | "IMAGE_INPUT" | "STREAMING";
+        /**
+         * Client
+         * @description The program somebody signed in with.
+         * @enum {string}
+         */
+        Client: "web" | "website" | "extension" | "desktop";
         /**
          * CodeCheck
          * @description A look at one code block of an answer. The code was not compiled or run.
@@ -1648,10 +2130,47 @@ export interface components {
          */
         CredentialStatus: "ACTIVE" | "REPLACED" | "REVOKED";
         /**
+         * CreditInput
+         * @description Both null stops keeping track of the credit.
+         */
+        CreditInput: {
+            /** Amount */
+            amount: number | string | null;
+            currency: components["schemas"]["Currency"] | null;
+        };
+        /**
          * Currency
          * @enum {string}
          */
         Currency: "INR" | "USD";
+        /**
+         * CustomerOut
+         * @description One person in the list of customers, with what they use.
+         */
+        CustomerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Asked At */
+            last_asked_at: string | null;
+            /** Requests */
+            requests: number;
+            /** Cost */
+            cost: number | string;
+            /** Access */
+            access: components["schemas"]["ProductAccess"][];
+        };
         /** DebugInput */
         DebugInput: {
             /**
@@ -1677,6 +2196,24 @@ export interface components {
              */
             error_output: string;
         };
+        /** DownloadOut */
+        DownloadOut: {
+            product: components["schemas"]["Product"];
+            platform: components["schemas"]["DownloadPlatform"];
+            /** Version */
+            version: string;
+            /** File Name */
+            file_name: string;
+            /** Size */
+            size: number;
+            /** Sha256 */
+            sha256: string;
+        };
+        /**
+         * DownloadPlatform
+         * @enum {string}
+         */
+        DownloadPlatform: "WINDOWS" | "CHROME" | "EDGE";
         /**
          * Environment
          * @enum {string}
@@ -1708,6 +2245,63 @@ export interface components {
          * @enum {string}
          */
         FinishReason: "stop" | "length" | "content_filter" | "other";
+        /** GrantInput */
+        GrantInput: {
+            product: components["schemas"]["Product"];
+            /**
+             * Is Unlimited
+             * @default false
+             */
+            is_unlimited: boolean;
+            /**
+             * Text Extra
+             * @default 0
+             */
+            text_extra: number;
+            /**
+             * Image Extra
+             * @default 0
+             */
+            image_extra: number;
+            /**
+             * Audio Minutes Extra
+             * @default 0
+             */
+            audio_minutes_extra: number;
+            /** Days */
+            days?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** GrantOut */
+        GrantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            product: components["schemas"]["Product"];
+            /** Is Unlimited */
+            is_unlimited: boolean;
+            /** Text Extra */
+            text_extra: number;
+            /** Image Extra */
+            image_extra: number;
+            /** Audio Minutes Extra */
+            audio_minutes_extra: number;
+            /** Expires At */
+            expires_at: string | null;
+            /** Note */
+            note: string;
+        };
         /** Health */
         Health: {
             /**
@@ -1792,6 +2386,135 @@ export interface components {
              * @default true
              */
             save: boolean;
+        };
+        /**
+         * KeyCredit
+         * @description The money at the provider. An administrator enters it, because providers do not tell.
+         */
+        KeyCredit: {
+            /** Amount */
+            amount: number | string;
+            currency: components["schemas"]["Currency"];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Spent */
+            spent: number | string | null;
+            /** Left */
+            left: number | string | null;
+            /** Runs Out At */
+            runs_out_at: string | null;
+        };
+        /** KeyDay */
+        KeyDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Calls */
+            calls: number;
+            /** Failed */
+            failed: number;
+            /** Tokens */
+            tokens: number;
+            /** Cost */
+            cost: number | string;
+        };
+        /** KeyModel */
+        KeyModel: {
+            /** Identifier */
+            identifier: string;
+            /** Name */
+            name: string;
+            /** Calls Today */
+            calls_today: number;
+            /** Calls */
+            calls: number;
+            /** Failed */
+            failed: number;
+            /** Rate Limited */
+            rate_limited: number;
+            quota: components["schemas"]["QuotaOut"] | null;
+        };
+        /** KeyOverview */
+        KeyOverview: {
+            /** Timezone */
+            timezone: string;
+            /** Keys */
+            keys: components["schemas"]["KeyTracking"][];
+        };
+        /** KeyTracking */
+        KeyTracking: {
+            /**
+             * Provider Id
+             * Format: uuid
+             */
+            provider_id: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Type Name */
+            type_name: string;
+            /** Masked Hint */
+            masked_hint: string;
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            connection_status: components["schemas"]["ConnectionStatus"];
+            /** Last Failure At */
+            last_failure_at: string | null;
+            last_failure_category: components["schemas"]["ErrorCategory"] | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Calls Today */
+            calls_today: number;
+            /** Calls Last Hour */
+            calls_last_hour: number;
+            /** Calls */
+            calls: number;
+            /** Failed */
+            failed: number;
+            /** Rate Limited */
+            rate_limited: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Cost */
+            cost: number | string;
+            /** Requests Without Cost */
+            requests_without_cost: number;
+            /** Cost Per Day */
+            cost_per_day: number | string;
+            credit: components["schemas"]["KeyCredit"] | null;
+            /** Models */
+            models: components["schemas"]["KeyModel"][];
+            /** Users */
+            users: components["schemas"]["KeyUser"][];
+            /** Days */
+            days: components["schemas"]["KeyDay"][];
+        };
+        /** KeyUser */
+        KeyUser: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Email */
+            email: string;
+            /** Requests */
+            requests: number;
+            /** Tokens */
+            tokens: number;
+            /** Cost */
+            cost: number | string;
         };
         /** Liveness */
         Liveness: {
@@ -2069,6 +2792,44 @@ export interface components {
             requests_without_cost: number;
             currency: components["schemas"]["Currency"];
         };
+        /** OrderInput */
+        OrderInput: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+        };
+        /** OrderOut */
+        OrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            status: components["schemas"]["OrderStatus"];
+            product: components["schemas"]["Product"];
+            /** Plan Name */
+            plan_name: string;
+            /** Price */
+            price: number | string;
+            /** Period Days */
+            period_days: number;
+            /** Reference */
+            reference: string;
+            /** Settled At */
+            settled_at: string | null;
+        };
+        /**
+         * OrderStatus
+         * @enum {string}
+         */
+        OrderStatus: "PENDING" | "PAID" | "DECLINED" | "CANCELLED";
         /** Overview */
         Overview: {
             /** Ai Enabled */
@@ -2104,6 +2865,8 @@ export interface components {
              * Format: date-time
              */
             resets_at: string;
+            /** Runs Out At */
+            runs_out_at: string | null;
             scope: components["schemas"]["BudgetScope"];
         };
         /**
@@ -2125,6 +2888,17 @@ export interface components {
             /** Budgets */
             budgets: components["schemas"]["OwnBudget"][];
         };
+        /** Page[AdminOrder] */
+        Page_AdminOrder_: {
+            /** Items */
+            items: components["schemas"]["AdminOrder"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** Page[AuditEntry] */
         Page_AuditEntry_: {
             /** Items */
@@ -2140,6 +2914,17 @@ export interface components {
         Page_ConversationOut_: {
             /** Items */
             items: components["schemas"]["ConversationOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** Page[CustomerOut] */
+        Page_CustomerOut_: {
+            /** Items */
+            items: components["schemas"]["CustomerOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -2175,6 +2960,155 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** PasswordSetInput */
+        PasswordSetInput: {
+            /** Password */
+            password: string;
+        };
+        /**
+         * PlanCreate
+         * @description A paid plan. The free plan of each product exists from the start.
+         */
+        PlanCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Is Public
+             * @default false
+             */
+            is_public: boolean;
+            /**
+             * Is Recommended
+             * @default false
+             */
+            is_recommended: boolean;
+            /**
+             * Price
+             * @default 0
+             */
+            price: number | string;
+            /** Period Days */
+            period_days?: number | null;
+            /** Text Limit */
+            text_limit?: number | null;
+            /** Image Limit */
+            image_limit?: number | null;
+            /** Audio Minutes */
+            audio_minutes?: number | null;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            product: components["schemas"]["Product"];
+        };
+        /** PlanDetail */
+        PlanDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            product: components["schemas"]["Product"];
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Is Free */
+            is_free: boolean;
+            /** Is Public */
+            is_public: boolean;
+            /** Is Recommended */
+            is_recommended: boolean;
+            /** Price */
+            price: number | string;
+            /** Period Days */
+            period_days: number | null;
+            /** Text Limit */
+            text_limit: number | null;
+            /** Image Limit */
+            image_limit: number | null;
+            /** Audio Minutes */
+            audio_minutes: number | null;
+            /** Position */
+            position: number;
+            /** Active Subscriptions */
+            active_subscriptions: number;
+        };
+        /** PlanFields */
+        PlanFields: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Is Public
+             * @default false
+             */
+            is_public: boolean;
+            /**
+             * Is Recommended
+             * @default false
+             */
+            is_recommended: boolean;
+            /**
+             * Price
+             * @default 0
+             */
+            price: number | string;
+            /** Period Days */
+            period_days?: number | null;
+            /** Text Limit */
+            text_limit?: number | null;
+            /** Image Limit */
+            image_limit?: number | null;
+            /** Audio Minutes */
+            audio_minutes?: number | null;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            product: components["schemas"]["Product"];
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Is Free */
+            is_free: boolean;
+            /** Is Public */
+            is_public: boolean;
+            /** Is Recommended */
+            is_recommended: boolean;
+            /** Price */
+            price: number | string;
+            /** Period Days */
+            period_days: number | null;
+            /** Text Limit */
+            text_limit: number | null;
+            /** Image Limit */
+            image_limit: number | null;
+            /** Audio Minutes */
+            audio_minutes: number | null;
+            /** Position */
+            position: number;
         };
         /** Preferences */
         Preferences: {
@@ -2245,6 +3179,25 @@ export interface components {
             field?: string | null;
             /** Background */
             background?: string | null;
+        };
+        /**
+         * Product
+         * @description What people use and pay for. Each has plans and allowances of its own.
+         * @enum {string}
+         */
+        Product: "EXTENSION" | "DESKTOP";
+        /** ProductAccess */
+        ProductAccess: {
+            product: components["schemas"]["Product"];
+            source: components["schemas"]["AccessSource"];
+            /** Plan Name */
+            plan_name: string | null;
+            /** Allowances */
+            allowances: components["schemas"]["Allowance"][];
+            /** Renews At */
+            renews_at: string | null;
+            /** Ends At */
+            ends_at: string | null;
         };
         /** ProfileUpdate */
         ProfileUpdate: {
@@ -2404,6 +3357,30 @@ export interface components {
             /** Base Url */
             base_url?: string | null;
         };
+        /** PublicProduct */
+        PublicProduct: {
+            product: components["schemas"]["Product"];
+            /** Free For All */
+            free_for_all: boolean;
+            /** Plans */
+            plans: components["schemas"]["PlanOut"][];
+            /** Downloads */
+            downloads: components["schemas"]["DownloadOut"][];
+            /** Store Url */
+            store_url: string;
+        };
+        /**
+         * PublicSite
+         * @description Everything the website shows to people who have not signed in.
+         */
+        PublicSite: {
+            /** Signup Enabled */
+            signup_enabled: boolean;
+            /** Support Email */
+            support_email: string;
+            /** Products */
+            products: components["schemas"]["PublicProduct"][];
+        };
         /**
          * QuestionCategory
          * @enum {string}
@@ -2415,6 +3392,31 @@ export interface components {
          * @enum {string}
          */
         QuestionKind: "FACT" | "ONE_MARK" | "TWO_MARK" | "FIVE_MARK" | "TEN_MARK" | "PROGRAMMING" | "DEBUGGING" | "SQL" | "MATH" | "LOGIC" | "GENERAL" | "SUMMARY" | "TRANSLATION" | "CODE_EXPLANATION";
+        /**
+         * QuotaOut
+         * @description What the provider last said about its own limits. Null means it did not say.
+         */
+        QuotaOut: {
+            /** Requests Limit */
+            requests_limit: number | null;
+            /** Requests Left */
+            requests_left: number | null;
+            /** Requests Reset At */
+            requests_reset_at: string | null;
+            /** Tokens Limit */
+            tokens_limit: number | null;
+            /** Tokens Left */
+            tokens_left: number | null;
+            /** Tokens Reset At */
+            tokens_reset_at: string | null;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+            /** Runs Out At */
+            runs_out_at: string | null;
+        };
         /** RegenerateInput */
         RegenerateInput: {
             /**
@@ -2426,6 +3428,18 @@ export interface components {
             /** Language */
             language?: string | null;
             response_style?: components["schemas"]["ResponseStyle"] | null;
+        };
+        /** RegisterInput */
+        RegisterInput: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Password */
+            password: string;
         };
         /**
          * ResponseStyle
@@ -2620,6 +3634,36 @@ export interface components {
              */
             speech_max_minutes: number;
             /**
+             * Signup Enabled
+             * @default true
+             */
+            signup_enabled: boolean;
+            /**
+             * Extension Free For All
+             * @default false
+             */
+            extension_free_for_all: boolean;
+            /**
+             * Desktop Free For All
+             * @default false
+             */
+            desktop_free_for_all: boolean;
+            /**
+             * Support Email
+             * @default
+             */
+            support_email: string;
+            /**
+             * Payment Note
+             * @default
+             */
+            payment_note: string;
+            /**
+             * Extension Store Url
+             * @default
+             */
+            extension_store_url: string;
+            /**
              * Request Timeout Seconds
              * @default 60
              */
@@ -2631,7 +3675,7 @@ export interface components {
             max_retries: number;
             /**
              * System Instruction
-             * @default You are QuickAssist AI. Answer clearly and accurately. Say so when you are not sure.
+             * @default You are Party, an AI assistant. Answer clearly and accurately. Say so when you are not sure.
              */
             system_instruction: string;
             /**
@@ -2676,6 +3720,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            client: components["schemas"]["Client"] | null;
             /** Ip Address */
             ip_address: string | null;
             /** User Agent */
@@ -2695,6 +3740,14 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /** SettleInput */
+        SettleInput: {
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
         };
         /**
          * SoundSource
@@ -2921,6 +3974,39 @@ export interface components {
             kind?: components["schemas"]["QuestionKind"] | null;
             /** Language */
             language?: string | null;
+        };
+        /** SubscriptionInput */
+        SubscriptionInput: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Days */
+            days?: number | null;
+        };
+        /** SubscriptionOut */
+        SubscriptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            product: components["schemas"]["Product"];
+            /** Plan Name */
+            plan_name: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Ended Early At */
+            ended_early_at: string | null;
         };
         /** SystemStatus */
         SystemStatus: {
@@ -3193,6 +4279,15 @@ export interface components {
             /** Average Latency Ms */
             average_latency_ms: number | null;
         };
+        /** UserAccess */
+        UserAccess: {
+            /** Access */
+            access: components["schemas"]["ProductAccess"][];
+            /** Grants */
+            grants: components["schemas"]["GrantOut"][];
+            /** Subscriptions */
+            subscriptions: components["schemas"]["SubscriptionOut"][];
+        };
         /** UserCounts */
         UserCounts: {
             /** Total */
@@ -3271,7 +4366,7 @@ export interface components {
         Version: {
             /**
              * Name
-             * @default QuickAssist AI
+             * @default Party
              */
             name: string;
             /**
@@ -3336,8 +4431,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description `extension` or `desktop` for those applications */
-                "X-QA-Client"?: "web" | "extension" | "desktop";
+                /** @description The program that signs in. `web` is the admin panel. */
+                "X-QA-Client"?: components["schemas"]["Client"];
             };
             path?: never;
             cookie?: never;
@@ -3377,14 +4472,59 @@ export interface operations {
             };
         };
     };
+    register_api_v1_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The program that signs in. `web` is the admin panel. */
+                "X-QA-Client"?: components["schemas"]["Client"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     refresh_api_v1_auth_refresh_post: {
         parameters: {
             query?: never;
             header?: {
-                /** @description The value of the qa_csrf cookie */
+                /** @description The value of the qa_csrf or qa_site_csrf cookie */
                 "X-CSRF-Token"?: string | null;
-                /** @description `extension` or `desktop` for those applications */
-                "X-QA-Client"?: "web" | "extension" | "desktop";
+                /** @description The program that signs in. `web` is the admin panel. */
+                "X-QA-Client"?: components["schemas"]["Client"];
             };
             path?: never;
             cookie?: never;
@@ -3424,10 +4564,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The value of the qa_csrf cookie */
+                /** @description The value of the qa_csrf or qa_site_csrf cookie */
                 "X-CSRF-Token"?: string | null;
-                /** @description `extension` or `desktop` for those applications */
-                "X-QA-Client"?: "web" | "extension" | "desktop";
+                /** @description The program that signs in. `web` is the admin panel. */
+                "X-QA-Client"?: components["schemas"]["Client"];
             };
             path?: never;
             cookie?: never;
@@ -3832,6 +4972,48 @@ export interface operations {
             };
         };
     };
+    set_password_api_v1_users__user_id__password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordSetInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     revoke_sessions_api_v1_users__user_id__revoke_sessions_post: {
         parameters: {
             query?: never;
@@ -3850,6 +5032,862 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevokedSessions"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    public_site_api_v1_public_site_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSite"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_account_api_v1_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_allowance_api_v1_account_allowance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductAccess"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    order_plan_api_v1_account_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_my_order_api_v1_account_orders__order_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_api_v1_downloads__platform__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: components["schemas"]["DownloadPlatform"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDetail"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_plan_api_v1_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_plans__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_plan_api_v1_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_orders_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OrderStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AdminOrder_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_order_api_v1_orders__order_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decline_order_api_v1_orders__order_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_customers_api_v1_customers_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CustomerOut_"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_access_api_v1_users__user_id__access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccess"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    give_extra_api_v1_users__user_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccess"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    take_extra_back_api_v1_users__user_id__grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccess"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    give_plan_api_v1_users__user_id__subscriptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccess"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    end_plan_api_v1_users__user_id__subscriptions__subscription_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAccess"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    track_keys_api_v1_tracking_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyOverview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_credit_api_v1_tracking_keys__provider_id__credit_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyOverview"];
                 };
             };
             /** @description Client Error */

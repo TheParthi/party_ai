@@ -30,6 +30,13 @@ export type SettingField =
       placeholder?: string
     })
   | (Common & { kind: 'text'; max: number })
+  /** An address in one line. It may be empty. */
+  | (Common & {
+      kind: 'line'
+      type: 'email' | 'url'
+      max: number
+      placeholder?: string
+    })
   /** Names with commas between them. */
   | (Common & { kind: 'list'; max: number })
   | (Common & { kind: 'choice'; options: SelectOption[] })
@@ -41,6 +48,17 @@ const ON_OFF: SelectOption[] = [
   { value: 'true', label: 'On' },
   { value: 'false', label: 'Off' },
 ]
+
+const ADDRESS = {
+  email: {
+    pattern: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
+    message: 'Enter an email address, such as help@example.com.',
+  },
+  url: {
+    pattern: /^https:\/\/[^\s/@]+(\/\S*)?$/,
+    message: 'Enter a full address that begins with https://',
+  },
+}
 
 const NAME = /^[A-Za-z][\w+#./ -]{0,39}$/
 const toNames = (text: string) =>
@@ -55,10 +73,28 @@ function rule(field: SettingField) {
       .string()
       .refine((text) => toNames(text).length > 0, 'Enter at least one name.')
       .refine((text) => toNames(text).length <= field.max, `Use at most ${field.max} names.`)
-      .refine((text) => toNames(text).every((name) => NAME.test(name)), 'Separate the names with commas. Each starts with a letter.')
-      .refine((text) => new Set(toNames(text).map((name) => name.toLowerCase())).size === toNames(text).length, 'List each name once.')
+      .refine(
+        (text) => toNames(text).every((name) => NAME.test(name)),
+        'Separate the names with commas. Each starts with a letter.',
+      )
+      .refine(
+        (text) => new Set(toNames(text).map((name) => name.toLowerCase())).size === toNames(text).length,
+        'List each name once.',
+      )
   }
-  if (field.kind === 'text') return z.string().trim().max(field.max, `Use at most ${formatNumber(field.max)} characters.`)
+  if (field.kind === 'text')
+    return z
+      .string()
+      .trim()
+      .max(field.max, `Use at most ${formatNumber(field.max)} characters.`)
+  if (field.kind === 'line') {
+    const { pattern, message } = ADDRESS[field.type]
+    return z
+      .string()
+      .trim()
+      .max(field.max, `Use at most ${formatNumber(field.max)} characters.`)
+      .refine((value) => value === '' || pattern.test(value), message)
+  }
   if (field.kind === 'choice' || field.kind === 'flag') return z.string().min(1)
   const { min, max, decimals = 0, optional } = field
   const pattern = decimals ? new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`) : /^\d+$/
@@ -67,7 +103,8 @@ function rule(field: SettingField) {
     .string()
     .trim()
     .refine(
-      (value) => (value === '' ? optional === true : pattern.test(value) && Number(value) >= min && Number(value) <= max),
+      (value) =>
+        value === '' ? optional === true : pattern.test(value) && Number(value) >= min && Number(value) <= max,
       range,
     )
 }
@@ -87,12 +124,24 @@ function toValue(field: SettingField, text: string) {
   return field.decimals ? text : Number(text)
 }
 
-type Props = { settings: RuntimeSettings; fields: SettingField[]; saveLabel: string }
+type Props = {
+  settings: RuntimeSettings
+  fields: SettingField[]
+  saveLabel: string
+  /** What the change does, once it is saved. */
+  saved?: string
+}
 
 /** Edits a group of system settings and sends only those that changed. */
-export function SettingsForm({ settings, fields, saveLabel }: Props) {
+export function SettingsForm({
+  settings,
+  fields,
+  saveLabel,
+  saved: done = 'Saved. It applies to the next request.',
+}: Props) {
   const save = useSaveSettings()
-  const read = (from: RuntimeSettings): Values => Object.fromEntries(fields.map((field) => [field.name, toText(from, field)]))
+  const read = (from: RuntimeSettings): Values =>
+    Object.fromEntries(fields.map((field) => [field.name, toText(from, field)]))
   const form = useForm<Values>({
     resolver: zodResolver(z.object(Object.fromEntries(fields.map((field) => [field.name, rule(field)])))),
     defaultValues: read(settings),
@@ -106,7 +155,7 @@ export function SettingsForm({ settings, fields, saveLabel }: Props) {
     try {
       const saved = await save.mutateAsync(Object.fromEntries(changes) as Partial<RuntimeSettings>)
       form.reset(read(saved))
-      toast.success('Saved. It applies to the next request.')
+      toast.success(done)
     } catch (error) {
       showServerErrors(form, error)
     }
@@ -132,6 +181,14 @@ export function SettingsForm({ settings, fields, saveLabel }: Props) {
                     options={field.kind === 'flag' ? ON_OFF : field.options}
                   />
                 )}
+              />
+            ) : field.kind === 'line' ? (
+              <Input
+                {...control}
+                {...form.register(field.name)}
+                type={field.type}
+                placeholder={field.placeholder}
+                autoComplete="off"
               />
             ) : (
               <Input

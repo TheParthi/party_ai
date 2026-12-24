@@ -24,6 +24,7 @@ class AuditAction(StrEnum):
     USER_DEACTIVATED = "user.deactivated"
     USER_ROLE_CHANGED = "user.role_changed"
     USER_SESSIONS_REVOKED = "user.sessions_revoked"
+    USER_PASSWORD_SET = "user.password_set"
     SETTINGS_UPDATED = "settings.updated"
     PROVIDER_CREATED = "provider.created"
     PROVIDER_UPDATED = "provider.updated"
@@ -41,6 +42,14 @@ class AuditAction(StrEnum):
     BUDGET_UPDATED = "budget.updated"
     AI_ENABLED = "ai.enabled"
     AI_DISABLED = "ai.disabled"
+    USER_REGISTERED = "user.registered"
+    PLAN_CREATED = "plan.created"
+    PLAN_UPDATED = "plan.updated"
+    PLAN_DELETED = "plan.deleted"
+    ORDER_PLACED = "order.placed"
+    ORDER_SETTLED = "order.settled"
+    ACCESS_GIVEN = "access.given"
+    ACCESS_ENDED = "access.ended"
 
 
 @dataclass(frozen=True)

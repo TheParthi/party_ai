@@ -73,6 +73,21 @@ async def messages(
     return list(reversed(newest_first)), total
 
 
+async def is_about_images(session: AsyncSession, owner_id: uuid.UUID, conversation_id: uuid.UUID) -> bool:
+    """Whether the last question came with images."""
+    await get(session, owner_id, conversation_id)
+    query = (
+        select(ConversationMessage.task_type)
+        .where(
+            ConversationMessage.conversation_id == conversation_id,
+            ConversationMessage.author == MessageAuthor.USER,
+        )
+        .order_by(ConversationMessage.sequence.desc())
+        .limit(1)
+    )
+    return await session.scalar(query) is TaskType.IMAGE
+
+
 async def rename(
     session: AsyncSession, owner_id: uuid.UUID, conversation_id: uuid.UUID, title: str
 ) -> Conversation:

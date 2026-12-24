@@ -1,5 +1,6 @@
 import {
   Boxes,
+  Contact,
   KeyRound,
   LayoutDashboard,
   Plug,
@@ -7,14 +8,16 @@ import {
   ScrollText,
   ServerCog,
   Settings,
+  ShoppingBag,
   Split,
+  Tags,
   Users,
   type LucideIcon,
 } from 'lucide-react'
 
 export type NavItem = { to: string; label: string; icon: LucideIcon }
 
-/** The order is fixed by the specification. The gaps between groups are spacing only. */
+/** The gaps between groups are spacing only. */
 export const NAVIGATION: NavItem[][] = [
   [{ to: '/', label: 'Overview', icon: LayoutDashboard }],
   [
@@ -23,6 +26,11 @@ export const NAVIGATION: NavItem[][] = [
     { to: '/models', label: 'AI Models', icon: Boxes },
     { to: '/routing', label: 'Model Routing', icon: Split },
     { to: '/usage', label: 'Usage & Billing', icon: ReceiptIndianRupee },
+  ],
+  [
+    { to: '/plans', label: 'Plans & Prices', icon: Tags },
+    { to: '/orders', label: 'Orders', icon: ShoppingBag },
+    { to: '/customers', label: 'Customers', icon: Contact },
   ],
   [
     { to: '/users', label: 'Users', icon: Users },

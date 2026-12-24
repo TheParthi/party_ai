@@ -6,12 +6,19 @@ from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import rate_limit
+from app.core.config import Settings
 from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from app.core.security import hash_password, verify_password
+from app.db.session import SessionFactory
 from app.models import Role, User, UserRole, UserSession
-from app.models.enums import RoleName, UserStatus
+from app.models.enums import Client, RoleName, UserStatus
+from app.schemas.identity import RegisterInput
 from app.services.audit import Actor, AuditAction, record
-from app.services.auth import revoke_sessions
+from app.services.auth import IssuedTokens, open_session, revoke_sessions
+from app.services.settings import RuntimeSettings
+
+REGISTRATIONS = rate_limit.Limit("register-ip", 10, 3_600)
 
 
 async def set_role(
@@ -46,6 +53,28 @@ async def create_user(
     user = await session.get_one(User, user_id)
     await set_role(session, user, role, assigned_by)
     return user
+
+
+async def register(
+    session: AsyncSession,
+    sessions: SessionFactory,
+    settings: Settings,
+    actor: Actor,
+    values: RegisterInput,
+    client: Client,
+) -> IssuedTokens:
+    """Somebody makes their own account on the website, and is signed in at once."""
+    if not (await RuntimeSettings.load(session)).signup_enabled:
+        raise ForbiddenError("New accounts cannot be made at the moment.", code="signup_closed")
+    message = "Too many accounts were made from your network. Try again in an hour."
+    await rate_limit.hit(sessions, REGISTRATIONS, actor.ip_address or "unknown", message)
+    user = await create_user(
+        session, email=values.email, full_name=values.full_name, password=values.password, role=RoleName.USER
+    )
+    issued = await open_session(session, settings, actor, user, client)
+    record(session, Actor(user, actor.ip_address), AuditAction.USER_REGISTERED, resource=("user", user.id))
+    await session.commit()
+    return issued
 
 
 async def list_users(
@@ -196,6 +225,17 @@ async def revoke_user_sessions(session: AsyncSession, actor: Actor, manager: Use
     )
     await session.commit()
     return count
+
+
+async def set_password(
+    session: AsyncSession, actor: Actor, manager: User, user_id: uuid.UUID, password: str
+) -> None:
+    """For somebody who forgot theirs. Signs the account out everywhere, whoever used it."""
+    user = await _lock_for_change(session, manager.id, user_id)
+    user.password_hash = await hash_password(password)
+    await _revoke_all(session, user.id, "password_set_by_admin")
+    record(session, actor, AuditAction.USER_PASSWORD_SET, resource=("user", user.id))
+    await session.commit()
 
 
 async def change_password(

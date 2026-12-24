@@ -21,6 +21,7 @@ const budget = {
   currency: 'INR' as const,
   warning_threshold_percent: 80,
   state: 'OK' as const,
+  runs_out_at: null,
   resets_at: new Date(2027, 0, 1).toISOString(),
 }
 
@@ -58,7 +59,11 @@ test('shows budget, requests, costs that are unknown, health and activity', asyn
       recent_activity: [auditEntry({ action: 'user.role_changed' })],
     }),
   })
-  expect(await screen.findByRole('heading', { name: '₹408.75 left until 1 January' })).toBeInTheDocument()
+  expect(
+    await screen.findByRole('heading', {
+      name: '₹408.75 left until 1 January',
+    }),
+  ).toBeInTheDocument()
   expect(screen.getByRole('meter', { name: 'Monthly budget' })).toHaveAttribute(
     'aria-valuetext',
     '₹91.25 of ₹500.00 used',
@@ -75,15 +80,26 @@ test('a used-up budget says what stops', async () => {
   openApp('/', {
     'GET /overview': overview({
       month,
-      monthly_budget: { ...budget, used: '500', remaining: '0', state: 'EXHAUSTED' },
+      monthly_budget: {
+        ...budget,
+        used: '500',
+        remaining: '0',
+        state: 'EXHAUSTED',
+      },
     }),
   })
-  expect(await screen.findByRole('heading', { name: 'The monthly budget is used up' })).toBeInTheDocument()
+  expect(
+    await screen.findByRole('heading', {
+      name: 'The monthly budget is used up',
+    }),
+  ).toBeInTheDocument()
   expect(screen.getByText(/New AI requests are refused until 1 January/)).toBeInTheDocument()
 })
 
 test('an error shows the request ID and can be retried', async () => {
-  const { server, user: actor } = openApp('/', { 'GET /overview': () => fail(400, 'broken', 'It broke.') })
+  const { server, user: actor } = openApp('/', {
+    'GET /overview': () => fail(400, 'broken', 'It broke.'),
+  })
   expect(await screen.findByText('Request ID for the logs: req-test-1')).toBeInTheDocument()
   server.on('GET /overview', overview())
   await actor.click(screen.getByRole('button', { name: 'Try again' }))

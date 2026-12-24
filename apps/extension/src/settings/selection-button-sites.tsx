@@ -87,7 +87,7 @@ export function SelectionButtonSites() {
             </Button>
           </div>
           {!current && (
-            <p className="text-muted">For one site only: open that site and click the QuickAssist icon in the toolbar, then come back here.</p>
+            <p className="text-muted">For one site only: open that site and click the Party icon in the toolbar, then come back here.</p>
           )}
         </>
       )}

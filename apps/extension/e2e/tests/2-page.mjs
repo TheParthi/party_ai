@@ -54,7 +54,7 @@ export default async function ({ test, stack, browser, site }) {
 
   await test('without a session the answer says so, and the text waits in the panel for the sign-in', async () => {
     await overlay.click('Explain')
-    await until(async () => (await overlay.text()).includes('Sign in to QuickAssist first.'), 'the reason')
+    await until(async () => (await overlay.text()).includes('Sign in to Party first.'), 'the reason')
     await shot('sign-in')
     await overlay.click('Sign in')
     panel = await browser.panel()

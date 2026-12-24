@@ -2,14 +2,14 @@
 
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import InvalidInputError
-from app.core.periods import period_end, period_start
+from app.core.periods import forecast, period_end, period_start
 from app.models import AiModel, BudgetLimit, BudgetReservation, UsageRecord, User
 from app.models.enums import BudgetPeriod, BudgetScope, Currency, ReservationStatus
 from app.schemas.admin import BudgetState, BudgetStatus
@@ -47,7 +47,9 @@ async def spent_and_reserved(
 async def limit_status(
     session: AsyncSession, limit: BudgetLimit, timezone: str, user_id: uuid.UUID | None = None
 ) -> BudgetStatus:
-    used, reserved = await spent_and_reserved(session, period_start(limit.period, timezone), user_id)
+    now = datetime.now(UTC)
+    start, end = period_start(limit.period, timezone, now), period_end(limit.period, timezone, now)
+    used, reserved = await spent_and_reserved(session, start, user_id)
     committed = used + reserved
     if committed >= limit.amount:
         state = BudgetState.EXHAUSTED
@@ -55,16 +57,21 @@ async def limit_status(
         state = BudgetState.WARNING
     else:
         state = BudgetState.OK
+    remaining = max(limit.amount - committed, Decimal(0))
+    # The first hours of a period say little about the rest of it.
+    during = max(now - start, (end - start) / 20)
+    gone = now if not remaining else forecast(float(remaining), float(used), during, now)
     return BudgetStatus(
         period=limit.period,
         amount=limit.amount,
         used=used,
         reserved=reserved,
-        remaining=max(limit.amount - committed, Decimal(0)),
+        remaining=remaining,
         currency=limit.currency,
         warning_threshold_percent=limit.warning_threshold_percent,
         state=state,
-        resets_at=period_end(limit.period, timezone),
+        resets_at=end,
+        runs_out_at=gone if gone and gone < end else None,
     )
 
 

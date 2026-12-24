@@ -57,11 +57,21 @@ export function fail(
   message: string,
   extra: { details?: unknown; headers?: HeadersInit } = {},
 ) {
-  const error = { code, message, details: extra.details ?? null, request_id: 'req-test-1' }
+  const error = {
+    code,
+    message,
+    details: extra.details ?? null,
+    request_id: 'req-test-1',
+  }
   return Response.json({ error }, { status, headers: extra.headers })
 }
 
-export const page = <T>(items: T[], total = items.length) => ({ items, total, limit: 25, offset: 0 })
+export const page = <T>(items: T[], total = items.length) => ({
+  items,
+  total,
+  limit: 25,
+  offset: 0,
+})
 
 export function user(changes: Partial<Schema<'UserOut'>> = {}): Schema<'UserOut'> {
   return {
@@ -79,7 +89,13 @@ export function user(changes: Partial<Schema<'UserOut'>> = {}): Schema<'UserOut'
 }
 
 export const admin = (changes: Partial<Schema<'UserOut'>> = {}) =>
-  user({ id: 'admin-1', email: 'owner@example.com', full_name: 'Owner', role: 'SUPER_ADMIN', ...changes })
+  user({
+    id: 'admin-1',
+    email: 'owner@example.com',
+    full_name: 'Owner',
+    role: 'SUPER_ADMIN',
+    ...changes,
+  })
 
 export const tokens = (who = admin()): Schema<'TokenResponse'> => ({
   access_token: 'access-1',
@@ -246,6 +262,12 @@ export const settings = (changes: Partial<Schema<'RuntimeSettings'>> = {}): Sche
   speech_enabled: true,
   speech_max_minutes: 180,
   max_output_tokens: 1024,
+  signup_enabled: true,
+  extension_free_for_all: false,
+  desktop_free_for_all: false,
+  support_email: '',
+  payment_note: '',
+  extension_store_url: '',
   max_request_cost: '10.00',
   request_timeout_seconds: 60,
   max_retries: 2,
@@ -316,6 +338,7 @@ export function budget(changes: Partial<Schema<'BudgetLimitOut'>> = {}): Schema<
       warning_threshold_percent: 80,
       state: 'OK',
       resets_at: '2026-12-31T18:30:00Z',
+      runs_out_at: null,
     },
     ...changes,
   }
@@ -387,7 +410,14 @@ export function usageRecord(changes: Partial<Schema<'UsageOut'>> = {}): Schema<'
     currency: 'INR',
     is_streamed: false,
     used_fallback: false,
-    attempts: [{ provider: 'Google Gemini', model: 'gemini-flash', error: null, latency_ms: 800 }],
+    attempts: [
+      {
+        provider: 'Google Gemini',
+        model: 'gemini-flash',
+        error: null,
+        latency_ms: 800,
+      },
+    ],
     ...changes,
   }
 }

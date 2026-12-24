@@ -1,10 +1,15 @@
 import type { Schema } from '@quickassist/shared-types'
+import { describeMoment } from '@quickassist/ui/lib/allowance'
 import { Meter, type MeterTone } from '@/components/ui/meter'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { formatDay, formatMoney } from '@/lib/format'
 import type { Budget } from './api'
 
-const TONE: Record<Schema<'BudgetState'>, MeterTone> = { OK: 'normal', WARNING: 'warning', EXHAUSTED: 'danger' }
+const TONE: Record<Schema<'BudgetState'>, MeterTone> = {
+  OK: 'normal',
+  WARNING: 'warning',
+  EXHAUSTED: 'danger',
+}
 const PERIOD = { DAILY: 'today', MONTHLY: 'this month' } as const
 
 function nameOf(budget: Budget) {
@@ -67,7 +72,11 @@ function BudgetRow({ budget }: { budget: Budget }) {
       />
       <p className="text-muted">
         {money(status.used)} of {money(status.amount)} used
-        {reserved > 0 && `, ${money(reserved)} held for running requests`}. Starts again on {formatDay(status.resets_at)}.
+        {reserved > 0 && `, ${money(reserved)} held for running requests`}. Starts again on{' '}
+        {formatDay(status.resets_at)}.
+        {status.runs_out_at &&
+          status.state !== 'EXHAUSTED' &&
+          ` At this pace used up ${describeMoment(status.runs_out_at)}.`}
       </p>
       {status.state === 'WARNING' && (
         <StatusBadge tone="warning" className="items-start whitespace-normal">

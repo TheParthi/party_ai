@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     max_image_request_bytes: int = Field(default=40_000_000, ge=1024)
     """For signed-in users, on the endpoints that take images."""
 
+    website_url: str = "http://localhost:5200"
+    """The public website. The applications link to its prices."""
+    downloads_dir: Path = REPOSITORY_ROOT / "release"
+    """Folders named by version, as `npm run release` makes them."""
+
     speech_model_dir: Path = REPOSITORY_ROOT / ".models" / "speech"
     speech_model: str = ""
     """Which installed model to use. Empty takes the first one found. Without any, speech is not offered."""
@@ -141,6 +146,8 @@ class Settings(BaseSettings):
             problems.append("COOKIE_SECURE must be true")
         if not self.cors_origins:
             problems.append("CORS_ORIGINS is required")
+        if not self.website_url.startswith("https://"):
+            problems.append("WEBSITE_URL must use https")
         if any(not origin.startswith("https://") for origin in self.cors_origins):
             problems.append("CORS_ORIGINS must use https")
         if self.provider_allow_private_urls:

@@ -27,6 +27,13 @@ erDiagram
   conversation_messages ||--o{ message_images : "kept on request"
   users ||--o{ message_images : owns
   conversations |o--o{ usage_records : "asked in"
+  plans ||--o{ plan_orders : "ordered as"
+  users ||--o{ plan_orders : places
+  plan_orders |o--o| subscriptions : "confirmed as"
+  users ||--o{ subscriptions : has
+  users ||--o{ allowance_grants : "is given"
+  users ||--o{ allowance_usage : uses
+  ai_models ||--o| provider_quotas : "last limits of"
 ```
 
 ## Tables
@@ -46,6 +53,12 @@ erDiagram
 | `budget_reservations` | Money held while a request runs |
 | `conversations`, `conversation_messages` | Owned by one user. Messages are numbered within the conversation. Questions keep their `task_type` and `details` (action, options, attached text), answers their `code_checks`. `summary` holds notes about messages up to `summary_through`. Deleting a conversation deletes its messages and keeps the usage records |
 | `message_images` | Pictures of users who chose to keep them, with `expires_at`. Deleted with their message |
+| `plans` | Name, price, days and limits for one product. A partial unique index allows one free plan for each product. Null means no limit |
+| `plan_orders` | What was ordered, with a copy of price and limits, so that later changes of the plan do not touch it. One waiting order for each person and plan |
+| `subscriptions` | A paid or given plan from one moment to another, again with a copy of the limits |
+| `allowance_grants` | Extras, or no limits, given to one person, with an optional end |
+| `allowance_usage` | One counter for each person, product, kind and period |
+| `provider_quotas` | The limits a provider named in its last answer |
 | `feature_flags` | `ai_requests` is the kill switch |
 | `system_settings` | Changed settings only; defaults live in code |
 | `audit_logs` | Append-only, enforced by a trigger |
@@ -70,12 +83,13 @@ erDiagram
 | `0003` | Preferences, message details, notes on long conversations, category and template of usage records |
 | `0004` | Kept pictures |
 | `0005` | `language` and `code_check` of usage records, `code_checks` of messages |
+| `0006` | Plans, orders, subscriptions, extras and counters; limits and credit of provider keys; the product of usage records and the program of sessions. Adds a free plan for each product and drafts for paid ones |
 
 ## Working with migrations
 
 ```sh
 npm run db:migrate
-node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0006 -m "short name"
+node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0007 -m "short name"
 ```
 
 Review generated migrations before committing them: autogenerate does not see triggers or seed data.

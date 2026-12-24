@@ -82,7 +82,7 @@ export function Popup() {
     <main className="w-75 bg-sheet">
       <header className="flex items-center gap-2 px-4 pt-3.5 pb-3">
         <img src="./icons/32.png" alt="" className="size-6" />
-        <h1 className="font-semibold">QuickAssist AI</h1>
+        <h1 className="font-semibold">Party</h1>
       </header>
       <div className="px-3 pb-2">
         <Button variant={selection ? 'secondary' : 'primary'} className="w-full justify-between px-3" disabled={!page} onClick={isOpen ? hide : go({ kind: 'open', mode: 'ask' })}>

@@ -42,18 +42,18 @@ with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as arch
         entry.compress_type, entry.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
         with open(path, "rb") as file:
             archive.writestr(entry, file.read())`
-for (const store of ['chrome', 'edge']) node('infrastructure/scripts/py.mjs', '-c', zip, built, join(out, `quickassist-extension-${store}-${version}.zip`))
+for (const store of ['chrome', 'edge']) node('infrastructure/scripts/py.mjs', '-c', zip, built, join(out, `party-extension-${store}-${version}.zip`))
 rmSync(built, { recursive: true, force: true })
 
 // What a server needs: backend, admin panel, containers and guides, exactly as committed.
-run('git', ['archive', '--format=zip', `--prefix=quickassist-server-${version}/`, `--output=${join(out, `quickassist-server-${version}.zip`)}`, 'HEAD'])
+run('git', ['archive', '--format=zip', `--prefix=party-server-${version}/`, `--output=${join(out, `party-server-${version}.zip`)}`, 'HEAD'])
 
 if (!process.env.npm_execpath) throw new Error('Start it with npm run release')
 let signed = 'not built'
 if (!process.argv.includes('--no-desktop')) {
   // The program takes its suggested address from another variable.
   run(process.execPath, [process.env.npm_execpath, 'run', '-s', 'build:desktop'], { env: { ...process.env, ...(process.env.VITE_BACKEND_URL && { QA_BACKEND_URL: process.env.VITE_BACKEND_URL }) } })
-  const name = `QuickAssist AI_${version}_x64-setup.exe`
+  const name = `Party_${version}_x64-setup.exe`
   cpSync(join(root, 'apps', 'desktop', 'src-tauri', 'target', 'release', 'bundle', 'nsis', name), join(out, name))
   signed = process.env.QA_SIGN_THUMBPRINT ? 'signed' : 'NOT SIGNED: Windows warns people who open it'
 }
@@ -64,7 +64,7 @@ writeFileSync(join(out, 'SHA256SUMS.txt'), packages.map((name) => `${sum(name)} 
 writeFileSync(
   join(out, 'RELEASE.txt'),
   [
-    `QuickAssist AI ${version}`,
+    `Party ${version}`,
     `Commit: ${git('rev-parse', 'HEAD')}`,
     `Made: ${new Date().toISOString()}`,
     `Extension starts with the server ${process.env.VITE_BACKEND_URL || 'http://localhost:8200'}`,

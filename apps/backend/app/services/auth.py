@@ -22,7 +22,7 @@ from app.core.security import (
 )
 from app.db.session import SessionFactory
 from app.models import RefreshToken, User, UserSession
-from app.models.enums import AuditOutcome, UserStatus
+from app.models.enums import AuditOutcome, Client, UserStatus
 from app.services.audit import Actor, AuditAction, record
 
 LOGIN_PER_ADDRESS = Limit("login-ip", 30, 300)
@@ -55,6 +55,7 @@ async def login(
     actor: Actor,
     email: str,
     password: str,
+    client: Client = Client.WEB,
 ) -> IssuedTokens:
     address = actor.ip_address or "unknown"
     pair = f"{address}:{email}"
@@ -77,12 +78,24 @@ async def login(
         await session.commit()
         raise UnauthenticatedError("The email or password is not correct.", code="invalid_credentials")
 
-    now = datetime.now(UTC)
     if password_needs_rehash(user.password_hash):
         user.password_hash = await hash_password(password)
+    issued = await open_session(session, settings, actor, user, client)
+    record(session, Actor(user, actor.ip_address), AuditAction.LOGIN, resource=("session", issued.session.id))
+    await session.commit()
+    await rate_limit.clear(sessions, FAILED_LOGIN_PAIR, pair)
+    await rate_limit.clear(sessions, FAILED_LOGIN_ACCOUNT, email)
+    return issued
+
+
+async def open_session(
+    session: AsyncSession, settings: Settings, actor: Actor, user: User, client: Client
+) -> IssuedTokens:
+    now = datetime.now(UTC)
     user.last_login_at = now
     user_session = UserSession(
         user_id=user.id,
+        client=client,
         ip_address=actor.ip_address,
         user_agent=actor.user_agent,
         last_seen_at=now,
@@ -90,12 +103,7 @@ async def login(
     )
     session.add(user_session)
     await session.flush()
-    issued = await _issue(session, settings, user, user_session)
-    record(session, Actor(user, actor.ip_address), AuditAction.LOGIN, resource=("session", user_session.id))
-    await session.commit()
-    await rate_limit.clear(sessions, FAILED_LOGIN_PAIR, pair)
-    await rate_limit.clear(sessions, FAILED_LOGIN_ACCOUNT, email)
-    return issued
+    return await _issue(session, settings, user, user_session)
 
 
 async def _issue(
@@ -115,7 +123,7 @@ async def _issue(
 
 
 async def refresh(
-    session: AsyncSession, settings: Settings, actor: Actor, refresh_token: str
+    session: AsyncSession, settings: Settings, actor: Actor, refresh_token: str, client: Client = Client.WEB
 ) -> IssuedTokens:
     """Exchange a refresh token for a new one. Each token works once.
 
@@ -151,6 +159,8 @@ async def refresh(
 
     token.used_at = now
     user_session.last_seen_at = now
+    if user_session.client is None:  # signed in before version 0.16
+        user_session.client = client
     issued = await _issue(session, settings, user, user_session)
     token.replaced_by_id = await session.scalar(
         select(RefreshToken.id).where(RefreshToken.token_hash == hash_refresh_token(issued.refresh_token))

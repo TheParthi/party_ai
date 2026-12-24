@@ -59,7 +59,7 @@ function Places() {
   const { view } = useWorkspace()
   const chat = useChat()
   return (
-    <aside aria-label="QuickAssist" className="flex w-60 shrink-0 flex-col pl-2">
+    <aside aria-label="Party" className="flex w-60 shrink-0 flex-col pl-2">
       <div className="flex min-h-12 items-center pr-2">
         <Button variant="ghost" className="w-full justify-start gap-2.5 px-3" disabled={isBlank(chat) && view === 'chat'} onClick={startNew}>
           <SquarePen aria-hidden />
@@ -159,7 +159,7 @@ export function Offline() {
       <CircleAlert aria-hidden className="size-4 shrink-0 text-danger" />
       <p className="min-w-0 flex-1">
         <span className="font-medium">Your server does not answer.</span>{' '}
-        <span className="text-muted">What you see and type stays here. QuickAssist keeps trying.</span>
+        <span className="text-muted">What you see and type stays here. Party keeps trying.</span>
       </p>
       <Button size="sm" onClick={() => void checkConnection()}>
         Try now

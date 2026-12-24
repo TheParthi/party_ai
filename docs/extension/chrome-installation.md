@@ -1,6 +1,6 @@
 # Installing the extension in Chrome
 
-You need Chrome 120 or later and the address of a running QuickAssist backend.
+You need Chrome 120 or later and the address of a running Party backend.
 
 ## Install
 
@@ -13,7 +13,7 @@ You need Chrome 120 or later and the address of a running QuickAssist backend.
    In PowerShell: `$env:VITE_BACKEND_URL = 'https://assistant.example.com'; npm run build:extension`
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. Press **Load unpacked** and choose the folder `apps/extension/dist`.
-4. Pin QuickAssist: puzzle icon in the toolbar, then the pin.
+4. Pin Party: puzzle icon in the toolbar, then the pin.
 5. Click the icon, then **Open the assistant**, and sign in. An administrator creates accounts in the admin panel
    under Users.
 
@@ -21,7 +21,7 @@ Chrome loads the extension from that folder every time it starts, so do not move
 
 ## Update
 
-Build again, then press the round arrow on the QuickAssist card in `chrome://extensions`. Reload pages that were open.
+Build again, then press the round arrow on the Party card in `chrome://extensions`. Reload pages that were open.
 
 ## Shortcuts
 
@@ -47,7 +47,7 @@ Load the same folder at `edge://extensions`. All browser tests pass in Edge 159 
 | What you see | What to do |
 |---|---|
 | "The server does not answer" | Start the backend, or correct the address under Settings, Server |
-| "Chrome has not given QuickAssist access to this page yet" | Click the toolbar icon while the page is open |
+| "Chrome has not given Party access to this page yet" | Click the toolbar icon while the page is open |
 | "Chrome does not let extensions read this page" | Browser pages, the Chrome Web Store and some documents are protected from every extension |
 | No button beside selected text | It is off at first. Turn it on under Settings, then reload the page |
 | "… are not set up on this server yet" | An administrator chooses a model under Model Routing |

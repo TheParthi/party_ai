@@ -40,7 +40,7 @@ const LEVELS_UP: usize = 8;
 
 const NOTHING: &str = "No selected text was found. Select some and press the keys again. If the program does not give out its text, copy it \
                        there and press Paste under Text.";
-const PASSWORD: &str = "This is a password field. QuickAssist never reads those.";
+const PASSWORD: &str = "This is a password field. Party never reads those.";
 const ELEVATED: &str = "This program runs as administrator, and Windows keeps its text from others. Copy the text there, then press Paste \
                         under Text.";
 const KEYS_HELD: &str = "The keys were held down too long. Press them once and let go.";

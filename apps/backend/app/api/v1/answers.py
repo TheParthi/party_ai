@@ -13,7 +13,7 @@ from app.ai.streaming import EventStreamResponse
 from app.ai.types import AiRequest
 from app.api.asking import limit, respond
 from app.api.deps import CurrentPrincipal, DbDep, OrchestratorDep, SessionsDep
-from app.models.enums import TaskType
+from app.models.enums import AllowanceKind, TaskType
 from app.schemas.answers import (
     Answer,
     AutoQuestion,
@@ -28,7 +28,7 @@ from app.schemas.answers import (
 )
 from app.schemas.asks import AskDetails, CodeAction, ImageAction, Source, SourceKind, TextAction
 from app.schemas.identity import Preferences
-from app.services import images
+from app.services import conversations, images
 
 router = APIRouter(tags=["answers"])
 
@@ -42,6 +42,19 @@ _STREAM_RESPONSE: dict[str, Any] = {
     "description": "Events `start`, `delta` (repeated), then `done` or `error`.",
     "content": {"text/event-stream": {"example": _STREAM_EXAMPLE}},
 }
+
+
+async def _streamed(
+    principal: CurrentPrincipal,
+    db: DbDep,
+    sessions: SessionsDep,
+    orchestrator: OrchestratorDep,
+    request: AiRequest,
+    kind: AllowanceKind = AllowanceKind.TEXT,
+) -> Response:
+    found = await respond(principal, db, sessions, orchestrator, request, kind)
+    assert isinstance(found, Response)  # noqa: S101  (a streamed request always gives one)
+    return found
 
 
 def _text(principal: CurrentPrincipal, body: TextQuestion, streamed: bool) -> AiRequest:
@@ -72,7 +85,7 @@ async def answer_text(
 ) -> Answer | Response:
     """Answer a message. With `"stream": true` the answer arrives as events, as in `/answer/text/stream`."""
     await limit(principal, db, sessions)
-    return await respond(orchestrator, _text(principal, body, body.stream))
+    return await respond(principal, db, sessions, orchestrator, _text(principal, body, body.stream))
 
 
 @router.post(
@@ -94,7 +107,7 @@ async def stream_text(
     provider call.
     """
     await limit(principal, db, sessions)
-    return EventStreamResponse(*await orchestrator.stream(_text(principal, body, True)))
+    return await _streamed(principal, db, sessions, orchestrator, _text(principal, body, True))
 
 
 @router.post("/answer/image", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
@@ -110,7 +123,7 @@ async def answer_image(
     Only models that accept images are used. The images are dropped after the answer unless the user has
     chosen to keep them. With `"stream": true` the answer arrives as events, as in `/answer/text/stream`.
     """
-    settings = await limit(principal, db, sessions)
+    settings = await limit(principal, db, sessions, AllowanceKind.IMAGE)
     preferences = Preferences.model_validate(principal.user.preferences)
     prepared = await images.prepare(db, principal.user.id, body.images, settings)
     await db.commit()
@@ -131,7 +144,7 @@ async def answer_image(
         keep_images=preferences.keep_images,
         preferences=preferences,
     )
-    return await respond(orchestrator, request)
+    return await respond(principal, db, sessions, orchestrator, request, AllowanceKind.IMAGE)
 
 
 async def _code(
@@ -165,7 +178,7 @@ async def _code(
     request = AiRequest(
         principal.user.id, ask, body.conversation_id, streamed=body.stream, preferences=preferences
     )
-    return await respond(orchestrator, request)
+    return await respond(principal, db, sessions, orchestrator, request)
 
 
 @router.post("/answer/auto", response_model=Answer, responses={200: {"content": {"text/event-stream": {}}}})
@@ -198,7 +211,7 @@ async def answer_auto(
         settings=settings,
     )
     request = AiRequest(principal.user.id, ask, body.conversation_id, body.stream, preferences=preferences)
-    return await respond(orchestrator, request)
+    return await respond(principal, db, sessions, orchestrator, request)
 
 
 _CODE: dict[str, Any] = {"response_model": Answer, "responses": {200: {"content": {"text/event-stream": {}}}}}
@@ -274,7 +287,9 @@ async def regenerate(
 
     With `kind`, `language` or `response_style` it is answered in another way than before.
     """
-    settings = await limit(principal, db, sessions)
+    seen = await conversations.is_about_images(db, principal.user.id, conversation_id)
+    kind = AllowanceKind.IMAGE if seen else AllowanceKind.TEXT
+    settings = await limit(principal, db, sessions, kind)
     prepared = await images.prepare(db, principal.user.id, body.images if body else [], settings)
     await db.commit()
     preferences = Preferences.model_validate(principal.user.preferences)
@@ -296,4 +311,4 @@ async def regenerate(
         change=(lambda ask, now: change(ask, settings=now)) if change else None,
         preferences=preferences,
     )
-    return EventStreamResponse(*await orchestrator.stream(request))
+    return await _streamed(principal, db, sessions, orchestrator, request, kind)

@@ -135,7 +135,7 @@ Cautious on purpose:
 - After a timeout or an interruption the provider may still charge, so the full reserve counts.
 - If the server dies during a request, its reservation keeps counting until the period ends.
 
-This limits what QuickAssist requests. It cannot cap the provider's bill: prices can be entered wrongly,
+This limits what Party requests. It cannot cap the provider's bill: prices can be entered wrongly,
 and the key can be used elsewhere. Set a spending limit at the provider as well.
 
 ## Kill switch

@@ -5,7 +5,7 @@ import { ownTab } from './panel'
 import { pageTextInPage, selectionInPage } from './page'
 
 export const NOT_ALLOWED =
-  'Chrome has not given QuickAssist access to this page yet. Click the QuickAssist icon in the toolbar while the page is open, then try again.'
+  'Chrome has not given Party access to this page yet. Click the Party icon in the toolbar while the page is open, then try again.'
 export const PROTECTED_PAGE =
   'Chrome does not let extensions read this page. Browser pages, the Chrome Web Store and some documents are protected.'
 

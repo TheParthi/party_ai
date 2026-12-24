@@ -10,6 +10,6 @@ export function showListening(port: chrome.runtime.Port) {
   }
   void chrome.action.setBadgeBackgroundColor({ color: '#b3261e' })
   void chrome.action.setBadgeTextColor({ color: '#ffffff' })
-  show('ON', 'QuickAssist is listening')
-  port.onDisconnect.addListener(() => show('', 'QuickAssist AI'))
+  show('ON', 'Party is listening')
+  port.onDisconnect.addListener(() => show('', 'Party'))
 }

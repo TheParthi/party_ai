@@ -1,6 +1,7 @@
-/** What an administrator has set up for this account. There is nothing to buy, and the page says so. */
+/** What this account may use, and what is ready to be used. */
 import { CircleCheck, CircleDashed } from 'lucide-react'
 import { ErrorState } from '@ui/states'
+import { PlanSummary } from '@/panel/allowance'
 import { useConfig } from '@/panel/query'
 import { UsageFigures } from '@/panel/views/usage'
 import { readyTasks, type TaskType } from '@/shared/ready'
@@ -17,8 +18,9 @@ export function Plans() {
   const ready = config.data ? readyTasks(config.data) : []
   return (
     <div className="space-y-6">
-      <section aria-label="Your plan" className="space-y-3">
-        <p className="text-sm text-pretty text-muted">There are no paid plans. Your administrator chooses the AI models and how much you can use, and this is what you have.</p>
+      <PlanSummary />
+      <section aria-label="What is ready" className="space-y-3">
+        <h2 className="text-lg font-semibold">What is ready</h2>
         {config.isError && !config.data ? (
           <ErrorState title="Your server did not answer" error={config.error} onRetry={() => void config.refetch()} retrying={config.isFetching} className="py-0" />
         ) : (

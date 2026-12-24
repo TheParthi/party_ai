@@ -26,6 +26,8 @@ class AssistantConfig(ApiModel):
     """Days after its last use. Null when conversations stay until their owner deletes them."""
     speech: SpeechSupport | None
     """Null when the server cannot turn speech into text."""
+    website_url: str
+    """Where plans are shown and packages can be downloaded."""
 
 
 class TaskModel(ApiModel):

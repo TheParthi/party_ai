@@ -68,7 +68,7 @@ export default async function ({ test, stack, gate, app: first, restart, current
     const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
     const entry = () => {
       try {
-        return execFileSync('reg', ['query', key, '/v', `QuickAssist AI (${PROFILE})`], { encoding: 'utf8', stdio: 'pipe' })
+        return execFileSync('reg', ['query', key, '/v', `Party (${PROFILE})`], { encoding: 'utf8', stdio: 'pipe' })
       } catch {
         return ''
       }
@@ -167,7 +167,7 @@ export default async function ({ test, stack, gate, app: first, restart, current
   await test('signing out removes the session from this computer', async () => {
     await go(page, 'Settings')
     await page.getByRole('button', { name: 'Sign out' }).click()
-    await page.getByRole('heading', { name: 'Sign in to QuickAssist' }).waitFor()
+    await page.getByRole('heading', { name: 'Sign in to Party' }).waitFor()
     assert.ok(!stored())
   })
 

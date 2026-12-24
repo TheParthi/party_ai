@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Request
 
 from app.ai.router import ready_targets, ready_tasks
-from app.api.deps import CurrentPrincipal, DbDep, ProvidersDep
+from app.api.deps import CurrentPrincipal, DbDep, ProvidersDep, SettingsDep
 from app.core.config import APP_VERSION
 from app.core.periods import period_start
 from app.models.enums import BudgetPeriod
@@ -23,7 +23,11 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
 
 @router.get("/config")
 async def assistant_config(
-    _: CurrentPrincipal, db: DbDep, providers: ProvidersDep, request: Request
+    _: CurrentPrincipal,
+    db: DbDep,
+    providers: ProvidersDep,
+    application: SettingsDep,
+    request: Request,
 ) -> AssistantConfig:
     settings = await RuntimeSettings.load(db)
     speech: SpeechModel | None = request.app.state.speech.engine.model if settings.speech_enabled else None
@@ -42,6 +46,7 @@ async def assistant_config(
         and SpeechSupport(
             model=speech.name, languages=list(speech.languages), max_minutes=settings.speech_max_minutes
         ),
+        website_url=application.website_url,
     )
 
 

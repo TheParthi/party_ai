@@ -14,14 +14,18 @@ What protects the platform today, and what does not yet.
 | Token theft | A used refresh token presented again revokes its session. A 10-second window tolerates two tabs |
 | CSRF | Refresh needs an `X-CSRF-Token` header derived from the refresh token. Other routes use the Bearer header |
 | Extension | Uses a cookie of its own, see [authentication](../extension/authentication.md) and [extension security](extension-security.md) |
+| Website | A cookie of its own too. Signing in there gives no session in the admin panel |
+| New accounts | Anybody can make one while it is allowed, always as an ordinary user. 10 in an hour for each internet address |
+| Forgotten password | An administrator sets a new one, which ends every session of the account. Written to the audit log, without the password |
 | Ending a session | Checked in the database on every request, so logout, deactivation and role changes act at once |
 
 ## Authorization
 
-Every route except health, version, login, refresh and logout requires a signed-in user. Administration
+Every route except health, version, the public data of the website, registering, login, refresh and logout requires a signed-in user. Administration
 requires `ADMIN` or `SUPER_ADMIN`; only a super administrator manages administrators and roles. The last
 active super administrator cannot be removed. The panel hides what a role cannot use, but only the backend
-decides. Conversations are visible to their owner alone.
+decides. Conversations, orders and plans are visible to their owner; administrators see orders and use, never conversations.
+Downloads need a signed-in user, and only names that match the three packages are ever sent.
 
 ## Input and output
 
@@ -53,7 +57,10 @@ Budgets, per-request limits and the kill switch are described in
 
 ## Known limitations
 
-- **No second factor, email verification or password recovery.** An administrator creates accounts.
+- **No second factor and no email.** An address is not verified, so somebody can register with that of another person, and a forgotten password needs an
+  administrator.
+- **One person can make several accounts** and get the free limits again. Only the limit for each internet address slows that down.
+- **Payments are confirmed by hand.** Nothing checks them.
 - **The KEK is an environment variable.** Whoever controls the server process can decrypt provider keys.
 - **Conversations are not encrypted by the application.** Use disk encryption and restrict database access.
 - **The audit log resists the application, not the database owner**, who can disable the trigger.

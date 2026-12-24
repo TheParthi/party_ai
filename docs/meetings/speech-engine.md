@@ -1,6 +1,6 @@
 # Speech engine
 
-Speech becomes text on the QuickAssist server, with NVIDIA Parakeet through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). It is a part of the
+Speech becomes text on the Party server, with NVIDIA Parakeet through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). It is a part of the
 existing backend (`app/speech`). It writes text only; answers come from the usual AI orchestration.
 
 ```mermaid

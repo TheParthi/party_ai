@@ -6,6 +6,8 @@ import { LoadingNote, Skeleton } from '@ui/skeleton'
 import { ErrorState } from '@ui/states'
 import { StatusBadge } from '@ui/status-badge'
 import { api } from '@/api/client'
+import { useCurrentUser } from '@/api/session'
+import { PlanSummary } from '../allowance'
 import { ViewPage } from '../header'
 import { USAGE } from '../query'
 
@@ -16,6 +18,7 @@ type Budget = Schema<'OwnBudget'>
 export default function UsageView() {
   return (
     <ViewPage title="Usage">
+      <PlanSummary className="mb-8" />
       <UsageFigures />
     </ViewPage>
   )
@@ -38,28 +41,35 @@ export function UsageFigures() {
 
 function Figures({ usage: { since, currency, totals, by_model, budgets } }: { usage: Usage }) {
   const money = (value: string | number) => formatMoney(value, currency)
+  // Whoever has a plan pays for the plan. What the answers cost is for those who pay the providers.
+  const seesCost = useCurrentUser().role === 'ADMIN'
+  const amount = seesCost ? `About ${money(totals.estimated_cost)}` : countOf(totals.requests, 'request')
   return (
     <div className="space-y-8">
       <section aria-label="This month" className="space-y-1">
-        <h2 className="text-poster">{totals.requests === 0 ? 'Nothing used yet this month' : `About ${money(totals.estimated_cost)} this month`}</h2>
+        <h2 className="text-poster">{totals.requests === 0 ? 'Nothing used yet this month' : `${amount} this month`}</h2>
         <p className="max-w-prose text-sm text-muted">
           {totals.requests === 0
             ? `Your questions since ${formatDay(since)} will be counted here, from this computer and from the browser together.`
-            : `${countOf(totals.requests, 'request')} and ${formatNumber(totals.total_tokens)} tokens since ${formatDay(since)}, from this computer and from the browser together. The cost is an estimate.`}
+            : seesCost
+              ? `${countOf(totals.requests, 'request')} and ${formatNumber(totals.total_tokens)} tokens since ${formatDay(since)}, from this computer and from the browser together. The cost is an estimate.`
+              : `Since ${formatDay(since)}, from this computer and from the browser together.`}
         </p>
-        {totals.requests_without_cost > 0 && (
+        {seesCost && totals.requests_without_cost > 0 && (
           <p className="text-sm text-muted">The cost of {countOf(totals.requests_without_cost, 'request')} is not known and not included.</p>
         )}
       </section>
 
-      <section aria-label="Budgets" className={budgets.length ? 'space-y-5' : 'space-y-1.5'}>
-        <h2 className="text-lg font-semibold">Budgets</h2>
-        {budgets.length === 0 ? (
-          <p className="max-w-prose text-sm text-muted">No budget is set for your account. An administrator can set one in the console, under Usage & Billing.</p>
-        ) : (
-          budgets.map((budget) => <BudgetLine key={`${budget.scope} ${budget.period}`} budget={budget} />)
-        )}
-      </section>
+      {(seesCost || budgets.length > 0) && (
+        <section aria-label="Budgets" className={budgets.length ? 'space-y-5' : 'space-y-1.5'}>
+          <h2 className="text-lg font-semibold">Budgets</h2>
+          {budgets.length === 0 ? (
+            <p className="max-w-prose text-sm text-muted">No budget is set for your account. You can set one in the admin panel, under Usage & Billing.</p>
+          ) : (
+            budgets.map((budget) => <BudgetLine key={`${budget.scope} ${budget.period}`} budget={budget} />)
+          )}
+        </section>
+      )}
 
       {by_model.length > 0 && (
         <section aria-label="By model">
@@ -68,8 +78,8 @@ function Figures({ usage: { since, currency, totals, by_model, budgets } }: { us
             <thead>
               <tr className="border-b text-left text-muted">
                 <th className="py-2 pr-3 font-normal">Model</th>
-                <th className="py-2 pr-3 text-right font-normal">Requests</th>
-                <th className="py-2 text-right font-normal">Cost</th>
+                <th className="py-2 pr-3 text-right font-normal last:pr-0">Requests</th>
+                {seesCost && <th className="py-2 text-right font-normal">Cost</th>}
               </tr>
             </thead>
             <tbody>
@@ -78,8 +88,8 @@ function Figures({ usage: { since, currency, totals, by_model, budgets } }: { us
                   <th scope="row" className="py-2 pr-3 text-left font-normal wrap-anywhere">
                     {name}
                   </th>
-                  <td className="py-2 pr-3 text-right tabular-nums">{formatNumber(own.requests)}</td>
-                  <td className="py-2 text-right tabular-nums">{money(own.estimated_cost)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums last:pr-0">{formatNumber(own.requests)}</td>
+                  {seesCost && <td className="py-2 text-right tabular-nums">{money(own.estimated_cost)}</td>}
                 </tr>
               ))}
             </tbody>

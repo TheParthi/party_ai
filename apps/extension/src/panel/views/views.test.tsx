@@ -183,6 +183,6 @@ describe('settings', () => {
     server.on('POST /auth/logout', new Response(null, { status: 204 }))
     const user = await openSettings()
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('heading', { name: 'Sign in to QuickAssist' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in to Party' })).toBeInTheDocument()
   })
 })

@@ -33,7 +33,7 @@ export function SettingsTab() {
         <Way icon={SlidersHorizontal} title="More settings" about="Length, level, start and place of the bar" onClick={() => openTab('settings', 'more')} />
       </div>
       <p className="flex justify-between text-xs text-muted">
-        <span>QuickAssist</span>
+        <span>Party</span>
         <span>v{version}</span>
       </p>
     </div>

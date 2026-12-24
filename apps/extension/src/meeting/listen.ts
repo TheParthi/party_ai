@@ -11,9 +11,9 @@ import { SpeechSocket } from './socket'
 /** What the server takes. */
 const RATE = 16_000
 
-const NOT_INVOKED = 'Chrome has not given QuickAssist access to this tab yet. Press the QuickAssist icon in the toolbar while the meeting is open, and choose “Listen to this meeting”.'
-const NO_MICROPHONE = 'QuickAssist may not use the microphone yet. Allow it in the tab that has just opened, then start again.'
-const MICROPHONE_REFUSED = 'The microphone is blocked for QuickAssist. Allow it in Chrome under Settings, Privacy and security, Site settings, Microphone.'
+const NOT_INVOKED = 'Chrome has not given Party access to this tab yet. Press the Party icon in the toolbar while the meeting is open, and choose “Listen to this meeting”.'
+const NO_MICROPHONE = 'Party may not use the microphone yet. Allow it in the tab that has just opened, then start again.'
+const MICROPHONE_REFUSED = 'The microphone is blocked for Party. Allow it in Chrome under Settings, Privacy and security, Site settings, Microphone.'
 
 async function tabSound(tabId: number): Promise<MediaStream> {
   try {
@@ -47,7 +47,7 @@ export async function listen(sources: SoundSource[], handlers: ListeningHandlers
   const wantsTab = sources.includes('MEETING')
   // First of all, while this still counts as the user's click.
   if (wantsTab && !(await chrome.permissions.request({ permissions: ['tabCapture'] }))) {
-    throw new Error('Without this permission QuickAssist cannot hear the tab. You can still listen with the microphone alone.')
+    throw new Error('Without this permission Party cannot hear the tab. You can still listen with the microphone alone.')
   }
   const tab = await activeTab()
   const streams: MediaStream[] = []

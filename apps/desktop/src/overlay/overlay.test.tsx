@@ -8,7 +8,7 @@ import { followSession, getWorkspace, update } from '@/panel/workspace'
 import { App } from '../app'
 import type { Shortcut, Shortcuts } from '../native'
 import { loadSettings } from '../settings'
-import { Rust } from '../test/rust'
+import { ALLOWANCE, Rust } from '../test/rust'
 import { getBar, resetBar, resizeCard, SMALLEST } from './store'
 
 const row = (action: Shortcut['action'], keys: string | null, change: Partial<Shortcut> = {}): Shortcut => ({ action, keys, enabled: true, default: keys, warning: null, problem: null, ...change })
@@ -50,7 +50,7 @@ async function start() {
   render(<App />)
   return userEvent.setup()
 }
-const pill = () => screen.findByRole('group', { name: 'QuickAssist' })
+const pill = () => screen.findByRole('group', { name: 'Party' })
 async function openMenu(tab?: string) {
   const user = await start()
   await user.click(within(await pill()).getByTitle('Open the menu'))
@@ -107,7 +107,7 @@ test('a movement drags the bar, a press does not', async () => {
 
 test('the menu takes the place of the pill, and Escape gives it back', async () => {
   const user = await openMenu()
-  expect(screen.queryByRole('group', { name: 'QuickAssist' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Party' })).not.toBeInTheDocument()
   expect(screen.getByRole('tab', { name: 'Home' })).toHaveFocus()
   for (const name of ['Take screenshot', 'Send to AI', 'Conversation mode', 'Hide / show']) expect(screen.getByRole('button', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
   await user.keyboard('{ArrowRight}')
@@ -129,7 +129,7 @@ test('working in another program closes the menu, but not while something is typ
 
 test('the buttons of the menu hide and quit', async () => {
   const user = await openMenu()
-  await user.click(screen.getByRole('button', { name: 'Quit QuickAssist' }))
+  await user.click(screen.getByRole('button', { name: 'Quit Party' }))
   expect(rust.called('quit_app')).toHaveLength(1)
   await user.click(screen.getByRole('button', { name: /^Hide \/ show/ }))
   expect(rust.called('panel_hide')).toHaveLength(1)
@@ -147,9 +147,53 @@ test.each([
   const user = await openMenu()
   expect(await screen.findByText(words)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'See plan' }))
-  expect(await screen.findByText(/There are no paid plans/)).toBeInTheDocument()
-  expect(await screen.findByRole('heading', { name: 'About ₹1.50 this month' })).toBeInTheDocument()
+  // A customer pays for a plan, so what the answers cost is not shown.
+  expect(await screen.findByRole('heading', { name: '3 requests this month' })).toBeInTheDocument()
+  expect(screen.queryByText(/₹1\.50/)).not.toBeInTheDocument()
   expect(screen.getAllByText('Ready')).toHaveLength(4)
+})
+
+const usage = (budgets: object[] = []) => () => ({ body: { since: '2026-12-01T00:00:00Z', currency: 'INR', totals, by_provider: [], by_model: [], budgets } })
+const planOf = (change: object) => () => ({ body: { ...ALLOWANCE, ...change } })
+
+test('the menu says what the plan still allows, and Plans shows it with the way to more', async () => {
+  rust.http['GET /assistant/usage'] = usage()
+  rust.http['GET /account/allowance'] = planOf({})
+  const user = await openMenu()
+  expect(await screen.findByText('17 text answers, 1 image answer, 12 minutes of listening left')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'See plan' }))
+  const plan = within(await screen.findByRole('region', { name: 'Your plan' }))
+  expect(plan.getByRole('heading', { name: 'Free' })).toBeInTheDocument()
+  expect(plan.getByText('Starts again on 11 January')).toBeInTheDocument()
+  expect(plan.getByRole('meter', { name: 'Windows app, listening' })).toHaveAttribute('aria-valuetext', '3 of 15 minutes used')
+  expect(plan.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', 'http://localhost:5200/pricing')
+})
+
+test.each([
+  [{ allowances: [{ ...ALLOWANCE.allowances[0], used: 20 }, ALLOWANCE.allowances[1]] }, 'Text answers used up', true],
+  [{ source: 'NONE', plan_name: null, renews_at: null, allowances: [{ ...ALLOWANCE.allowances[0], used: 0, limit: 0 }] }, 'You have no plan for this app yet', true],
+  [{ source: 'ADMINISTRATOR', allowances: ALLOWANCE.allowances.map((one) => ({ ...one, limit: null })) }, 'No spending limit is set for you', false],
+])('the menu tells every kind of plan (%#)', async (change, words, sells) => {
+  rust.http['GET /assistant/usage'] = usage()
+  rust.http['GET /account/allowance'] = planOf(change)
+  const user = await openMenu()
+  expect(await screen.findByText(words)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'See plan' }))
+  const plan = within(await screen.findByRole('region', { name: 'Your plan' }))
+  if (sells) expect(plan.getByRole('link', { name: 'See plans' })).toBeInTheDocument()
+  else expect(plan.queryByRole('link')).not.toBeInTheDocument()
+})
+
+test('a question that the plan no longer covers offers the plans', async () => {
+  const message = 'You have used all 20 answers to text of your plan. They start anew on 11 January.'
+  rust.http['POST /answer/text/stream'] = () => ({ status: 402, body: { error: { code: 'allowance_used', message } } })
+  const user = await start()
+  await pill()
+  await tell('send')
+  await user.type(await screen.findByLabelText('Your question'), 'One more?{Enter}')
+  expect(await screen.findByText(message)).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'See plans' })).toHaveAttribute('target', '_blank')
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
 })
 
 test('the banner says when an administrator has not set up a model', async () => {
@@ -537,7 +581,7 @@ test('signing in happens in the bar', async () => {
   }
   const user = await start()
   expect(await screen.findByText('Sign in to continue')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Hide QuickAssist' }))
+  await user.click(screen.getByRole('button', { name: 'Hide Party' }))
   expect(rust.called('panel_hide')).toHaveLength(1)
   await user.click(screen.getByRole('button', { name: 'Log in' }))
   await user.type(screen.getByLabelText('Email'), 'asha@example.com')

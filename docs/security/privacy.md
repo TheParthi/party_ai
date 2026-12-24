@@ -28,6 +28,7 @@ The provider sees the address of your server, not yours. Its own rules decide ho
 | Pictures | Gone after the answer. With "Keep pictures", 7 days at first |
 | Sound and text of meetings | Never stored |
 | Usage records: time, model, tokens, cost, kind | Always. No content |
+| Plans, orders and what was used of them | Always. No card or bank data: people pay outside Party |
 | Audit log: sign-ins and changes by administrators | Always. No content |
 | Logs | Identifiers and times. No content |
 

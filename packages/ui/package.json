@@ -16,7 +16,28 @@
     "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
+    "@tanstack/react-query": "^5.108.9",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "react-router": "^8.5.5",
+    "zod": "^4.6.7"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "react-hook-form": {
+      "optional": true
+    },
+    "react-router": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@quickassist/shared-types": "^0.15.1"
   }
 }

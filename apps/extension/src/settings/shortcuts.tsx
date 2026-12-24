@@ -40,7 +40,7 @@ export function Shortcuts() {
       </Button>
       <div className="space-y-2 border-t pt-3 text-muted">
         <p>
-          Chrome has keys of its own for QuickAssist, which also work on other sites
+          Chrome has keys of its own for Party, which also work on other sites
           {inChrome.length ? ': ' : '. None are set.'}
           {inChrome.map((command, index) => (
             <span key={command}>

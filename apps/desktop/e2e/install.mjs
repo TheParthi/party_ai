@@ -1,18 +1,18 @@
 // Installs, starts, upgrades and removes the packaged program, for the current user only and without any window.
 //   npm run bundle && npm run test:install
-// It refuses to run when QuickAssist is installed already: that one belongs to the user.
+// It refuses to run when Party is installed already: that one belongs to the user.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const name = 'QuickAssist AI'
+const name = 'Party'
 const { version } = JSON.parse(execFileSync(process.execPath, ['-p', 'JSON.stringify(require("./package.json"))'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' }))
 const bundles = fileURLToPath(new URL('../src-tauri/target/release/bundle/nsis/', import.meta.url))
 const setup = join(bundles, readdirSync(bundles).find((file) => file.includes(`_${version}_`) && file.endsWith('-setup.exe')))
 const folder = join(process.env.LOCALAPPDATA, name)
-const program = join(folder, 'QuickAssist.exe')
+const program = join(folder, 'Party.exe')
 const menu = join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs', name)
 const powershell = (command) => execFileSync('powershell', ['-NoProfile', '-Command', command], { encoding: 'utf8' }).trim()
 const entry = () => powershell(`(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${name}' -ErrorAction Ignore).DisplayVersion; exit 0`)

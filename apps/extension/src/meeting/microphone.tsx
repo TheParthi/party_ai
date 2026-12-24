@@ -19,9 +19,9 @@ function Microphone() {
   }
   return (
     <main className="mx-auto grid min-h-dvh max-w-md content-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{state === 'allowed' ? 'The microphone is ready' : 'Let QuickAssist hear you'}</h1>
+      <h1 className="text-2xl font-semibold">{state === 'allowed' ? 'The microphone is ready' : 'Let Party hear you'}</h1>
       <div role="status" className="text-pretty text-muted">
-        {state === 'ask' && 'Chrome will ask whether QuickAssist may use your microphone. It listens only after you press “Start listening”, and never on its own.'}
+        {state === 'ask' && 'Chrome will ask whether Party may use your microphone. It listens only after you press “Start listening”, and never on its own.'}
         {state === 'allowed' && 'Close this tab, go back to the meeting, and press “Start listening” again.'}
         {state === 'refused' && 'Chrome did not allow it. Press the icon to the left of the address above, allow the microphone, then ask again.'}
         {state === 'missing' && 'No microphone is connected. Connect one, then ask again.'}

@@ -41,6 +41,7 @@ and the rules that a schema cannot express.
 
 With `X-QA-Client: extension` or `desktop`, login, refresh and logout use the cookie `qa_ext_refresh` or `qa_desktop_refresh`, and the CSRF token comes in the
 body as `csrf_token`. See [the extension's sign-in](../extension/authentication.md).
+With `X-QA-Client: website` the cookies are `qa_site_refresh` and `qa_site_csrf`, so that the website and the admin panel do not share a session.
 
 ## Answers and conversations
 
@@ -149,6 +150,31 @@ No response ever contains a key. `masked_hint` has its last four characters.
 | `GET /users/{id}` | Admin | |
 | `POST /users/{id}/activate`, `/deactivate`, `/revoke-sessions` | Admin | Deactivating ends all sessions |
 | `PUT /users/{id}/role` | Super | |
+| `PUT /users/{id}/password` | Admin | For a forgotten password. Signs the person out everywhere |
+| `GET /users/{id}/access` | Admin | Plans, extras and use of one person |
+| `POST /users/{id}/grants`, `DELETE /users/{id}/grants/{grant_id}` | Admin | Extra answers and minutes, or no limits; with an end, or for good |
+| `POST /users/{id}/subscriptions`, `POST /users/{id}/subscriptions/{subscription_id}/end` | Admin | Start a plan without an order, and end one |
+
+## Plans, orders and downloads
+
+[Plans, limits and orders](../plans/plans-and-limits.md) explains the rules.
+
+| Endpoint | Access | Notes |
+|---|---|---|
+| `GET /public/site` | Public | Published plans, prices, what can be downloaded, support address |
+| `POST /auth/register` | Public | Makes an ordinary account and signs in. 403 `signup_closed` when an administrator turned it off |
+| `GET /account` | User | Own plans, use and orders |
+| `GET /account/allowance` | User | The limits of the program that asks, see `X-QA-Client` |
+| `POST /account/orders`, `DELETE /account/orders/{id}` | User | Order a plan, and withdraw the order while it waits |
+| `GET /downloads/{platform}` | User | `WINDOWS`, `CHROME` or `EDGE` |
+| `GET`, `POST /plans`; `PUT`, `DELETE /plans/{id}` | Admin | A plan that somebody bought cannot be deleted |
+| `GET /orders` | Admin | *Paged*. Filter: `status` |
+| `POST /orders/{id}/confirm`, `/decline` | Admin | `reference` is the number of the payment |
+| `GET /customers` | Admin | *Paged*. People with their use of both products. Filter: `search` |
+| `GET /tracking/keys` | Admin | Calls, tokens, cost, limits and forecast of every active key: [key tracking](../plans/key-tracking.md) |
+| `PUT /tracking/keys/{provider_id}/credit` | Admin | What was topped up, for the forecast |
+
+An answer that the plan no longer covers is refused with 402 `allowance_used`.
 
 ## Public status
 

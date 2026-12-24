@@ -93,7 +93,7 @@ const keepsImages = () => {
 /** An answer about pictures needs them once more. */
 export const canRegenerate = (messages: ChatMessage[]) => !messages.at(-2)?.images.some(isGone)
 const asApiError = (error: unknown) =>
-  error instanceof ApiError ? error : new ApiError(0, 'unknown', 'Something went wrong in QuickAssist.')
+  error instanceof ApiError ? error : new ApiError(0, 'unknown', 'Something went wrong in Party.')
 
 export class Chat {
   private state = EMPTY

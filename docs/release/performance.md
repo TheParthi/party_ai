@@ -1,7 +1,7 @@
 # Performance
 
 Measured on 23 December 2026 on the development laptop: Ryzen 7 5800HS, 16 GB of memory of which about 2 GB were free, Windows 11, other programs
-running. A scripted provider answers at once, so these are the times that QuickAssist itself adds. Repeat it with `npm run measure`.
+running. A scripted provider answers at once, so these are the times that Party itself adds. Repeat it with `npm run measure`.
 
 | What | Result |
 |---|---|

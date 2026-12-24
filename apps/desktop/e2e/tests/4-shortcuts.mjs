@@ -132,7 +132,7 @@ export default async function ({ test, stack, app: first, restart }) {
       const window = await panel()
       await select('password', 'hunter2')
       await press('explain')
-      await window.getByText('This is a password field. QuickAssist never reads those.').waitFor()
+      await window.getByText('This is a password field. Party never reads those.').waitFor()
       await select('button', 'Press me', '')
       await press('explain')
       await window.getByText('No selected text was found.').waitFor()

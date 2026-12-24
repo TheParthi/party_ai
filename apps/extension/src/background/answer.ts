@@ -3,12 +3,13 @@
  * over a port, and gets the words of the answer back. Closing the port stops the answer.
  */
 import type { Schema } from '@quickassist/shared-types'
-import { ApiError, apiUrl, configureHttp, send, toApiError } from '@ui/lib/http'
+import { ApiError, apiUrl, configureHttp, readJson, send, toApiError } from '@ui/lib/http'
 import { createEventParser, dispatch } from '@/api/events'
 import { CODE_ACTIONS } from '@/shared/code-actions'
 import type { Auth } from '@/platform'
 import type { CapturedImage, SelectedText, SelectionAction } from '@/shared/intents'
 import { logError } from '@/shared/log'
+import type { AssistantConfig } from '@/shared/ready'
 import { renewSession } from '~/api/tokens'
 import { readMessage, type AnswerEvent } from '~/shared/messages'
 import { getAuth, getLocal } from '~/shared/storage'
@@ -52,15 +53,27 @@ async function currentAuth(renew = false): Promise<Auth> {
   throw new SignInNeeded()
 }
 
-async function write(request: Request, signal: AbortSignal, tell: (event: AnswerEvent) => void) {
+/** Asks again with a new token when the backend refuses the one in use. */
+async function asUser(ask: (auth: Auth) => Promise<Response>) {
   configureHttp({ origin: (await getLocal()).backendUrl, credentials: 'include' })
-  const ask = ({ accessToken, user }: Auth) => {
+  const response = await ask(await currentAuth())
+  return response.status === 401 ? ask(await currentAuth(true)) : response
+}
+
+/** The address comes from the backend each time: it is the only one who knows where its website is. */
+export async function openPlans() {
+  const response = await asUser(({ accessToken }) => send(apiUrl('/assistant/config'), { headers: { Authorization: `Bearer ${accessToken}` } }))
+  const { website_url } = await readJson<AssistantConfig>(response)
+  if (!/^https?:\/\//.test(website_url)) throw new Error('The server has no website.')
+  await chrome.tabs.create({ url: `${website_url}/pricing` })
+}
+
+async function write(request: Request, signal: AbortSignal, tell: (event: AnswerEvent) => void) {
+  const response = await asUser(({ accessToken, user }) => {
     const { path, body } = request(user.preferences)
     const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }
     return send(apiUrl(path), { method: 'POST', signal, headers, body: JSON.stringify(body) })
-  }
-  let response = await ask(await currentAuth())
-  if (response.status === 401) response = await ask(await currentAuth(true))
+  })
   if (!response.ok) throw await toApiError(response)
   const parse = createEventParser()
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
@@ -99,9 +112,10 @@ export function answerOverPort(port: chrome.runtime.Port) {
       : writeAboutPicture(port.sender!.tab!.id!, signal, tell)
     writing.catch((error: unknown) => {
       if (running.signal.aborted) return
-      if (error instanceof SignInNeeded) return tell({ type: 'error', signIn: true, message: 'Sign in to QuickAssist first.' })
-      if (!(error instanceof ApiError)) logError('answer', error)
-      tell({ type: 'error', signIn: false, message: error instanceof ApiError ? error.message : 'Something went wrong in QuickAssist. Try again.' })
+      if (error instanceof SignInNeeded) return tell({ type: 'error', help: 'sign-in', message: 'Sign in to Party first.' })
+      if (error instanceof ApiError) return tell({ type: 'error', help: error.code === 'allowance_used' ? 'plans' : 'retry', message: error.message })
+      logError('answer', error)
+      tell({ type: 'error', help: 'retry', message: 'Something went wrong in Party. Try again.' })
     })
   })
 }

@@ -8,9 +8,10 @@ import { formatAgo, formatDate, formatDateTime } from '@/lib/format'
 import { ApiError } from '@/lib/http'
 import { useCurrentUser } from '@/lib/session'
 import { useUser, type UserDetail } from './api'
-import { describeDevice } from './device'
+import { describeSession } from './device'
 import { ROLE_LABELS, UserStatusBadge } from './labels'
 import { permissionsFor } from './permissions'
+import { UserAccessSection } from './user-access'
 import { UserActions } from './user-actions'
 
 const BACK = { to: '/users', label: 'Users' }
@@ -23,9 +24,16 @@ export function Component() {
     <>
       <PageHeader title="User" back={BACK} />
       {error instanceof ApiError && [404, 422].includes(error.status) ? (
-        <EmptyState title="This user does not exist">The link may be wrong. Find the person in the list of users.</EmptyState>
+        <EmptyState title="This user does not exist">
+          The link may be wrong. Find the person in the list of users.
+        </EmptyState>
       ) : error ? (
-        <ErrorState title="This user could not be loaded" error={error} onRetry={() => void refetch()} retrying={isFetching} />
+        <ErrorState
+          title="This user could not be loaded"
+          error={error}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+        />
       ) : (
         <div className="space-y-3 border-t pt-5">
           <LoadingNote>Loading the user</LoadingNote>
@@ -67,18 +75,21 @@ function UserView({ user }: { user: UserDetail }) {
         <FactList
           className="-mt-2.5 max-w-2xl"
           facts={[
-            { label: 'Status', value: <UserStatusBadge status={user.status} /> },
+            {
+              label: 'Status',
+              value: <UserStatusBadge status={user.status} />,
+            },
             { label: 'Role', value: ROLE_LABELS[user.role] },
-            { label: 'Last signed in', value: user.last_login_at ? formatDateTime(user.last_login_at) : 'Never' },
+            {
+              label: 'Last signed in',
+              value: user.last_login_at ? formatDateTime(user.last_login_at) : 'Never',
+            },
             { label: 'Added', value: formatDate(user.created_at) },
           ]}
         />
       </Section>
-      <Section
-        split
-        title="Active sessions"
-        description="Browsers and devices where this person is signed in now."
-      >
+      <UserAccessSection person={{ id: user.id, name: user.full_name }} />
+      <Section split title="Active sessions" description="Browsers and devices where this person is signed in now.">
         <DataTable
           caption="Active sessions"
           columns={SESSION_COLUMNS}
@@ -97,12 +108,17 @@ const SESSION_COLUMNS: Column<Schema<'SessionOut'>>[] = [
     header: 'Device',
     cell: (session) => (
       <>
-        <span title={session.user_agent ?? undefined}>{describeDevice(session.user_agent)}</span>
+        <span title={session.user_agent ?? undefined}>{describeSession(session)}</span>
         <span className="block text-xs text-muted sm:hidden">{session.ip_address}</span>
       </>
     ),
   },
-  { id: 'ip', header: 'IP address', hideBelow: 'sm', cell: (session) => session.ip_address ?? 'Unknown' },
+  {
+    id: 'ip',
+    header: 'IP address',
+    hideBelow: 'sm',
+    cell: (session) => session.ip_address ?? 'Unknown',
+  },
   {
     id: 'started',
     header: 'Signed in',
@@ -110,5 +126,10 @@ const SESSION_COLUMNS: Column<Schema<'SessionOut'>>[] = [
     hideBelow: 'md',
     cell: (session) => formatDateTime(session.created_at),
   },
-  { id: 'seen', header: 'Last seen', align: 'right', cell: (session) => formatAgo(session.last_seen_at) },
+  {
+    id: 'seen',
+    header: 'Last seen',
+    align: 'right',
+    cell: (session) => formatAgo(session.last_seen_at),
+  },
 ]

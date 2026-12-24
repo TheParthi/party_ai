@@ -1,4 +1,4 @@
-# QuickAssist AI: completion report
+# Party: completion report
 
 Version 0.15.1, 24 December 2026. Phases 0 to 14 are implemented, tested and tagged. Evidence for each phase is in the
 [phase report](PHASE_COMPLETION_REPORT.md).
@@ -20,8 +20,8 @@ npm run dev:backend      # http://localhost:8200      (first terminal)
 npm run dev:admin        # http://localhost:5180      (second terminal)
 ```
 
-Then the clients: open `release/0.15.1/QuickAssist AI_0.15.1_x64-setup.exe`, and load the unpacked
-`quickassist-extension-chrome-0.15.1.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
+Then the clients: open `release/0.15.1/Party_0.15.1_x64-setup.exe`, and load the unpacked
+`party-extension-chrome-0.15.1.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
 The first administrator: `npm run admin:create -- --email you@example.com --name "Your Name"`.
 
 ## 1. Features by phase

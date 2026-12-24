@@ -1,13 +1,13 @@
 [package]
 name = "quickassist-desktop"
 version = "0.15.1"
-description = "QuickAssist AI for Windows"
+description = "Party for Windows"
 edition = "2024"
 rust-version = "1.90"
 publish = false
 
 [[bin]]
-name = "QuickAssist"
+name = "Party"
 path = "src/main.rs"
 
 [build-dependencies]

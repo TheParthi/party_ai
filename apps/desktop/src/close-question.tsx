@@ -12,7 +12,7 @@ export function CloseQuestion() {
     void native.closeMain(keepRunning)
   }
   return (
-    <Dialog open={open} onOpenChange={setOpen} title="Keep QuickAssist running?">
+    <Dialog open={open} onOpenChange={setOpen} title="Keep Party running?">
       <p className="text-sm text-muted">
         It can wait as an icon beside the clock, and opens again when you click it. It does nothing until you ask. You can change this in Settings.
       </p>

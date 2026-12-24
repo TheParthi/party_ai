@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Captions, CircleAlert, Pause, Play, Square, X } from 'lucide-react'
 import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
+import { PlansWhenUsedUp } from './allowance'
 import { meeting, useMeeting, type MeetingState } from './meeting/store'
 import { update, useWorkspace } from './workspace'
 
@@ -23,7 +24,7 @@ const WORDS: Record<Exclude<MeetingState['status'], 'off'>, string> = {
 const narrow = 'max-[359px]:[&_svg]:hidden'
 const onInk = 'text-sheet hover:bg-sheet/15 active:bg-sheet/25 focus-visible:outline-sheet disabled:text-sheet/60'
 
-/** Above every view for as long as QuickAssist listens, so that it can never be forgotten. */
+/** Above every view for as long as Party listens, so that it can never be forgotten. */
 export function ListeningBar() {
   const { status, startedAt, problem, lines } = useMeeting()
   const { view } = useWorkspace()
@@ -57,7 +58,10 @@ function Ended({ problem }: { problem: string }) {
   return (
     <div role="alert" className="flex shrink-0 items-start gap-2 border-b bg-sunken py-1 pr-1.5 pl-3.5 text-sm">
       <CircleAlert aria-hidden className="mt-2.5 size-4 shrink-0 text-danger" />
-      <p className="min-w-0 flex-1 py-1.5">{problem}</p>
+      <div className="min-w-0 flex-1 py-1.5">
+        <p>{problem}</p>
+        <PlansWhenUsedUp kind="AUDIO" className="mt-2" />
+      </div>
       <Button size="icon" variant="ghost" aria-label="Close this message" title="Close this message" onClick={meeting.dismiss}>
         <X aria-hidden />
       </Button>

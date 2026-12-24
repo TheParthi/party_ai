@@ -41,5 +41,8 @@ export const useSetUserActive = (id: string) =>
 export const useChangeRole = (id: string) =>
   useUserMutation((role: Schema<'RoleName'>) => api.put<User>(`/users/${id}/role`, { role }))
 
+export const useSetPassword = (id: string) =>
+  useUserMutation((password: string) => api.put<void>(`/users/${id}/password`, { password }))
+
 export const useRevokeSessions = (id: string) =>
   useUserMutation(() => api.post<Schema<'RevokedSessions'>>(`/users/${id}/revoke-sessions`))

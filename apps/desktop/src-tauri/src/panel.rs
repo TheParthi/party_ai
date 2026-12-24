@@ -15,7 +15,7 @@ use crate::settings::Store;
 use crate::windows::{self as own, MAIN, bring_forward, builder, remember_places, show_main};
 
 pub const PANEL: &str = "panel";
-pub const TITLE: &str = "QuickAssist AI – Quick panel";
+pub const TITLE: &str = "Party – Quick panel";
 /// Between the bar and the upper edge of the screen.
 const GAP: f64 = 6.0;
 /// How far a shortcut moves the bar.

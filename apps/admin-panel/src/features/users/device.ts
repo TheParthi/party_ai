@@ -1,3 +1,11 @@
+import type { Schema } from '@quickassist/shared-types'
+
+const PROGRAMS: Record<Schema<'Client'>, string> = {
+  web: 'Admin panel',
+  website: 'Website',
+  extension: 'Browser extension',
+  desktop: 'Windows app',
+}
 const BROWSERS: [RegExp, string][] = [
   [/Edg\//, 'Edge'],
   [/OPR\//, 'Opera'],
@@ -13,6 +21,13 @@ const SYSTEMS: [RegExp, string][] = [
   [/Mac OS X/, 'macOS'],
   [/Linux/, 'Linux'],
 ]
+
+/** "Website, Chrome on Windows" */
+export function describeSession({ client, user_agent }: Pick<Schema<'SessionOut'>, 'client' | 'user_agent'>) {
+  // Sessions from before the programs were told apart have no name. The application's device adds nothing.
+  if (!client) return describeDevice(user_agent)
+  return client === 'desktop' ? PROGRAMS.desktop : `${PROGRAMS[client]}, ${describeDevice(user_agent)}`
+}
 
 /** "Chrome on Windows". Anything unknown is shown as it was sent. */
 export function describeDevice(userAgent: string | null) {

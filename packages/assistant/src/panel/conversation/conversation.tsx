@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@ui/button'
 import { ErrorState } from '@ui/states'
 import { LoadingNote, Skeleton } from '@ui/skeleton'
+import { isAllowanceUsed, PlansLink } from '../allowance'
 import { canRegenerate, chat, useChat, type ChatState } from '../chat'
 import { CONFIG, queryClient } from '../query'
 import { openConversation, regenerate, retry } from '../workspace'
@@ -96,7 +97,8 @@ function Problem({ state: { error, messages, conversationId } }: { state: ChatSt
       : last.status === 'INCOMPLETE'
         ? ['The answer broke off', () => void regenerate()]
         : ['There is no new answer', () => void regenerate()]
-  return <ErrorState className="pt-4 pb-0" title={title as string} error={error} onRetry={again as () => void} />
+  const plans = isAllowanceUsed(error) ? <PlansLink variant="primary" /> : undefined
+  return <ErrorState className="pt-4 pb-0" title={title as string} error={error} action={plans} onRetry={again as () => void} />
 }
 
 /** Says that an answer has started and ended. The words themselves are not read out while they arrive. */

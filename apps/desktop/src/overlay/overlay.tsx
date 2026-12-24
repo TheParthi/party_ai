@@ -41,7 +41,7 @@ export function Overlay() {
         {session.status === 'restoring' && (
           <p role="status" className="glass pill pr-5! pl-4! text-[15px] font-semibold">
             <span aria-hidden className="light" data-is="busy" />
-            Opening QuickAssist
+            Opening Party
           </p>
         )}
         {session.status === 'unreachable' && <UnreachableCard error={session.error} />}

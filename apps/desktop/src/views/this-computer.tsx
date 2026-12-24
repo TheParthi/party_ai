@@ -22,7 +22,7 @@ export function StartWithWindows() {
   const { startWithWindows } = useSettings()
   return (
     <SwitchRow title="Start with Windows" checked={startWithWindows} onChange={(on) => void changeSettings({ startWithWindows: on })}>
-      Opens QuickAssist when you sign in to Windows.
+      Opens Party when you sign in to Windows.
     </SwitchRow>
   )
 }
@@ -68,5 +68,5 @@ export function ThisComputer() {
 }
 
 export function About() {
-  return <p className="text-sm text-muted">QuickAssist AI for Windows, version {useSettings().version}</p>
+  return <p className="text-sm text-muted">Party for Windows, version {useSettings().version}</p>
 }

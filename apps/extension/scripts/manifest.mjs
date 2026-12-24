@@ -8,13 +8,13 @@ const backend = new URL(process.env.VITE_BACKEND_URL || 'http://localhost:8200')
 
 export const manifest = {
   manifest_version: 3,
-  name: 'QuickAssist AI',
-  short_name: 'QuickAssist',
-  description: 'Ask about text, images and code without leaving the page. Works with your own QuickAssist server.',
+  name: 'Party',
+  short_name: 'Party',
+  description: 'Ask about text, images and code without leaving the page. Works with your own Party server.',
   version,
   minimum_chrome_version: '120',
   icons,
-  action: { default_title: 'QuickAssist AI', default_popup: 'popup.html', default_icon: icons },
+  action: { default_title: 'Party', default_popup: 'popup.html', default_icon: icons },
   background: { service_worker: 'background.js', type: 'module' },
   // No `side_panel`: a panel named here would be there in every tab. It is opened for one tab at a time, see src/shared/panel.ts.
   permissions: ['activeTab', 'contextMenus', 'scripting', 'sidePanel', 'storage'],

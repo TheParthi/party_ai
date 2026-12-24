@@ -29,7 +29,7 @@ export default async function ({ test, stack, restart }) {
   let { bar } = app
   const button = (name) => bar.getByRole('button', { name })
   const press = async (action) => assert.equal(await win32('shortcut', { process: app.child.pid, number: NUMBER[action] }), true)
-  const state = (words) => bar.getByRole('group', { name: 'QuickAssist' }).getByText(words, { exact: true }).waitFor({ timeout: 10_000 })
+  const state = (words) => bar.getByRole('group', { name: 'Party' }).getByText(words, { exact: true }).waitFor({ timeout: 10_000 })
   /** win32.ps1 does not know about scaling, so its numbers are those of the page. The window must be exactly as large as what is drawn, or it would cover the screen around it. */
   const fits = () =>
     until(async () => {
@@ -248,7 +248,7 @@ export default async function ({ test, stack, restart }) {
     })
 
     await test('the button for ending ends the program', async () => {
-      await button('Quit QuickAssist').click().catch(() => undefined)
+      await button('Quit Party').click().catch(() => undefined)
       assert.equal(await Promise.race([app.gone, pause(5_000).then(() => 'still running')]), 0)
       app = await restart({ alone: true })
     })

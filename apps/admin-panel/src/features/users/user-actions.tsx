@@ -9,8 +9,9 @@ import { RadioCards } from '@/components/ui/radio-cards'
 import { countOf } from '@/lib/format'
 import { useChangeRole, useRevokeSessions, useSetUserActive, type UserDetail } from './api'
 import { ROLE_LABELS, ROLE_OPTIONS } from './labels'
+import { SetPasswordForm } from './set-password-form'
 
-type OpenDialog = 'role' | 'sessions' | 'status' | null
+type OpenDialog = 'role' | 'password' | 'sessions' | 'status' | null
 
 export function UserActions({ user, canChangeRole }: { user: UserDetail; canChangeRole: boolean }) {
   const [open, setOpen] = useState<OpenDialog>(null)
@@ -22,6 +23,7 @@ export function UserActions({ user, canChangeRole }: { user: UserDetail; canChan
   return (
     <>
       {canChangeRole && <Button onClick={() => setOpen('role')}>Change role</Button>}
+      <Button onClick={() => setOpen('password')}>New password</Button>
       {user.active_sessions.length > 0 && <Button onClick={() => setOpen('sessions')}>Sign out everywhere</Button>}
       {isActive ? (
         <Button variant="danger-outline" onClick={() => setOpen('status')}>
@@ -35,6 +37,9 @@ export function UserActions({ user, canChangeRole }: { user: UserDetail; canChan
 
       <Dialog open={open === 'role'} onOpenChange={close} title={`Change the role of ${user.full_name}`}>
         <ChangeRoleForm user={user} onDone={() => setOpen(null)} />
+      </Dialog>
+      <Dialog open={open === 'password'} onOpenChange={close} title={`Set a new password for ${user.full_name}`}>
+        <SetPasswordForm user={user} onDone={() => setOpen(null)} />
       </Dialog>
       <ConfirmDialog
         open={open === 'sessions'}

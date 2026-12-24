@@ -388,7 +388,7 @@ pub async fn listen_start(
     {
         let mut current = listening.0.lock().unwrap();
         if current.as_ref().is_some_and(|(before, _)| !before.is_closed()) {
-            return Err("QuickAssist is listening already.".into());
+            return Err("Party is listening already.".into());
         }
         *current = Some((order.clone(), window.label().into()));
     }

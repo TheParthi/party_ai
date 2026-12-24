@@ -314,7 +314,7 @@ async fn cover(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
     for (number, monitor) in monitors.iter().enumerate() {
         let (position, size) = (*monitor.position(), *monitor.size());
         let layer = builder(app, &format!("{LAYER}{number}"))
-            .title("Choose an area – QuickAssist AI")
+            .title("Choose an area – Party")
             .decorations(false)
             .resizable(false)
             .transparent(true)

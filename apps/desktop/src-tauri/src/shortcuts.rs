@@ -157,7 +157,7 @@ impl Shortcuts {
                 let made = CreateWindowExW(
                     WINDOW_EX_STYLE(0),
                     w!("STATIC"),
-                    w!("QuickAssist shortcuts"),
+                    w!("Party shortcuts"),
                     WINDOW_STYLE(0),
                     0,
                     0,

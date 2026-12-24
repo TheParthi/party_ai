@@ -1,6 +1,6 @@
 # Code is not executed
 
-QuickAssist never compiles or runs code: not the user's, and not a model's. There is no endpoint, setting or hidden path that does.
+Party never compiles or runs code: not the user's, and not a model's. There is no endpoint, setting or hidden path that does.
 
 ## Why
 

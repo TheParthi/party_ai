@@ -1,6 +1,6 @@
-# QuickAssist Chrome extension
+# Party Chrome extension
 
-Side panel, popup and page scripts of QuickAssist. See the [architecture](../../docs/extension/extension-architecture.md),
+Side panel, popup and page scripts of Party. See the [architecture](../../docs/extension/extension-architecture.md),
 [installation](../../docs/extension/chrome-installation.md), [permissions](../../docs/extension/permissions.md) and
 [sign-in](../../docs/extension/authentication.md).
 
