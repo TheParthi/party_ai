@@ -8,7 +8,16 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse
 
-from app.api.deps import AdminPrincipal, CurrentPrincipal, DbDep, PaymentsDep, SessionsDep, SettingsDep
+from app.api.deps import (
+    AdminPrincipal,
+    CurrentPrincipal,
+    DbDep,
+    MailDep,
+    PaymentsDep,
+    ProvidersDep,
+    SessionsDep,
+    SettingsDep,
+)
 from app.core import rate_limit
 from app.core.errors import NotFoundError
 from app.models.enums import OrderStatus, Product
@@ -47,8 +56,10 @@ DOWNLOADS = rate_limit.Limit("downloads", 30, 3_600)
 
 
 @router.get("/public/site")
-async def public_site(db: DbDep, settings: SettingsDep, payments: PaymentsDep) -> PublicSite:
-    """Prices, free limits and what can be downloaded. Anybody may read this."""
+async def public_site(
+    db: DbDep, settings: SettingsDep, payments: PaymentsDep, mail: MailDep, providers: ProvidersDep
+) -> PublicSite:
+    """Prices, free limits, what can be downloaded, and who runs Party. Anybody may read this."""
     runtime = await RuntimeSettings.load(db)
     offered = [PlanOut.model_validate(plan) for plan in await plans.public_plans(db)]
     files = await asyncio.to_thread(downloads.packages, settings.downloads_dir)
@@ -58,9 +69,18 @@ async def public_site(db: DbDep, settings: SettingsDep, payments: PaymentsDep) -
     }
     return PublicSite(
         signup_enabled=runtime.signup_enabled,
+        password_links=mail.is_set_up,
         online_payment=payments.offered(runtime),
-        support_email=runtime.support_email,
         website_url=settings.website_url,
+        business_name=runtime.business_name,
+        business_address=runtime.business_address,
+        support_email=runtime.support_email,
+        support_phone=runtime.support_phone,
+        complaints_person=runtime.complaints_person,
+        refund_days=runtime.refund_days,
+        conversation_days=runtime.conversation_retention_days,
+        image_days=runtime.image_retention_days,
+        ai_providers=await providers.companies_asked(db),
         products=[
             PublicProduct(
                 product=product,

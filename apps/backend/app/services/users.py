@@ -1,5 +1,6 @@
 """User accounts and roles."""
 
+import secrets
 import uuid
 
 from sqlalchemy import ColumnElement, delete, func, or_, select
@@ -9,12 +10,30 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import rate_limit
 from app.core.config import Settings
 from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
-from app.core.security import hash_password, verify_password
+from app.core.security import (
+    RESET_MINUTES,
+    create_reset_token,
+    hash_password,
+    reset_token_is_good,
+    reset_token_owner,
+    verify_password,
+)
 from app.db.session import SessionFactory
-from app.models import Role, User, UserRole, UserSession
+from app.models import (
+    AllowanceGrant,
+    AllowanceUsage,
+    BudgetLimit,
+    Conversation,
+    Role,
+    Subscription,
+    User,
+    UserRole,
+    UserSession,
+)
 from app.models.enums import Client, RoleName, UserStatus
 from app.schemas.identity import RegisterInput
-from app.services.audit import Actor, AuditAction, record
+from app.services import plans
+from app.services.audit import Actor, AuditAction, forget, record
 from app.services.auth import IssuedTokens, open_session, revoke_sessions
 from app.services.settings import RuntimeSettings
 
@@ -86,7 +105,7 @@ async def list_users(
     limit: int,
     offset: int,
 ) -> tuple[list[User], int]:
-    conditions: list[ColumnElement[bool]] = []
+    conditions: list[ColumnElement[bool]] = [User.status != UserStatus.DELETED]
     if search:
         conditions.append(
             or_(
@@ -105,7 +124,7 @@ async def list_users(
 
 async def get_user(session: AsyncSession, user_id: uuid.UUID) -> User:
     user = await session.get(User, user_id)
-    if user is None:
+    if user is None or user.status is UserStatus.DELETED:
         raise NotFoundError("This user does not exist.")
     return user
 
@@ -141,7 +160,7 @@ async def _lock_for_change(session: AsyncSession, manager_id: uuid.UUID, user_id
         .execution_options(populate_existing=True)
     )
     found = {user.id: user for user in (await session.scalars(query)).all()}
-    if user_id not in found:
+    if user_id not in found or found[user_id].status is UserStatus.DELETED:
         raise NotFoundError("This user does not exist.")
     manager = found[manager_id]
     if manager.status is not UserStatus.ACTIVE:
@@ -247,4 +266,93 @@ async def change_password(
     user.password_hash = await hash_password(new)
     await _revoke_all(session, user.id, "password_changed", keep=current_session)
     record(session, actor, AuditAction.PASSWORD_CHANGED, resource=("user", user.id))
+    await session.commit()
+
+
+LETTER = """Hello,
+
+somebody asked for a new password for the Party account of this email address.
+Open this link within {minutes} minutes to choose one:
+
+{link}
+
+It works once. If it was not you, do nothing: your password stays as it is.
+
+Party
+{website}
+"""
+
+
+async def password_letter(session: AsyncSession, settings: Settings, actor: Actor, email: str) -> str | None:
+    """What the email says to somebody who forgot their password. None if nobody here has this address.
+
+    It holds nothing that people enter themselves, such as their name: anybody can make an account with the
+    address of somebody else, and would write to them through our server.
+    """
+    user = await session.scalar(select(User).where(User.email == email, User.status == UserStatus.ACTIVE))
+    if user is None:
+        return None
+    resource = ("user", user.id)
+    record(session, Actor(ip_address=actor.ip_address), AuditAction.PASSWORD_LINK, resource=resource)
+    await session.commit()
+    # Behind the #, so that it is in no log of a server.
+    link = f"{settings.website_url}/new-password#{create_reset_token(settings, user.id, user.password_hash)}"
+    return LETTER.format(link=link, minutes=RESET_MINUTES, website=settings.website_url)
+
+
+async def reset_password(
+    session: AsyncSession, settings: Settings, actor: Actor, token: str, password: str
+) -> User:
+    """With the link of the email. Signs the account out everywhere, whoever used it."""
+    owner = reset_token_owner(token)
+    user = await session.get(User, owner, with_for_update=True) if owner else None
+    if (
+        user is None
+        or user.status is not UserStatus.ACTIVE
+        or not reset_token_is_good(settings, token, user.password_hash)
+    ):
+        raise AppError("This link no longer works. Ask for a new one.", code="link_not_valid")
+    user.password_hash = await hash_password(password)
+    await _revoke_all(session, user.id, "password_reset")
+    record(session, Actor(user, actor.ip_address), AuditAction.PASSWORD_RESET, resource=("user", user.id))
+    await session.commit()
+    return user
+
+
+_GOES_WITH_THE_ACCOUNT = (
+    Conversation,  # with its messages and pictures
+    UserSession,
+    Subscription,
+    AllowanceGrant,
+    AllowanceUsage,
+    BudgetLimit,
+)
+
+
+async def delete_account(session: AsyncSession, actor: Actor, user: User, password: str) -> None:
+    """Somebody leaves for good. What they wrote and who they were cannot be brought back.
+
+    Orders and usage figures stay, because the books and the budgets need them, without telling whose they
+    were.
+    """
+    if not await verify_password(user.password_hash, password):
+        raise AppError("The password is not correct.", code="wrong_password")
+    await session.refresh(user, with_for_update=True)
+    if user.status is UserStatus.DELETED:
+        return  # a second click
+    await session.refresh(user, ["roles"])
+    if user.is_admin:
+        raise ForbiddenError("An administrator account cannot be deleted here.", code="administrator_account")
+    await plans.cancel_waiting_orders(session, actor, user)
+    for owned in _GOES_WITH_THE_ACCOUNT:
+        await session.execute(delete(owned).where(owned.user_id == user.id))
+    record(session, actor, AuditAction.USER_DELETED, resource=("user", user.id))
+    await session.flush()
+    await forget(session, user)
+    user.email = f"deleted-{user.id.hex}@deleted.invalid"
+    user.full_name = "Deleted account"
+    user.password_hash = await hash_password(secrets.token_urlsafe(32))
+    user.status = UserStatus.DELETED
+    user.preferences = {}
+    user.last_login_at = None
     await session.commit()

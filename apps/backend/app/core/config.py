@@ -86,6 +86,15 @@ class Settings(BaseSettings):
     razorpay_api_url: str = "https://api.razorpay.com"
     """Only the tests change it."""
 
+    mail_host: str = ""
+    """An SMTP server. With it, people who forgot their password get a link by email. Empty: they write to
+    you, and an administrator sets a new password."""
+    mail_port: int = Field(default=587, ge=1, le=65535)
+    mail_user: str = ""
+    mail_password: SecretStr = SecretStr("")
+    mail_from: str = ""
+    """The address that the emails come from."""
+
     speech_model_dir: Path = REPOSITORY_ROOT / ".models" / "speech"
     speech_model: str = ""
     """Which installed model to use. Empty takes the first one found. Without any, speech is not offered."""
@@ -142,6 +151,13 @@ class Settings(BaseSettings):
             raise ValueError("RAZORPAY_KEY_ID must begin with rzp_test_ or rzp_live_")
         return value
 
+    @field_validator("mail_from")
+    @classmethod
+    def check_sender(cls, value: str) -> str:
+        if value and not re.fullmatch(r"[^@\s<>]+@[^@\s<>]+", value):
+            raise ValueError("MAIL_FROM must be an email address alone, such as help@example.com")
+        return value
+
     @field_validator("log_level")
     @classmethod
     def check_log_level(cls, value: str) -> str:
@@ -154,6 +170,14 @@ class Settings(BaseSettings):
     def check_razorpay_keys(self) -> Self:
         if bool(self.razorpay_key_id) != bool(self.razorpay_key_secret.get_secret_value()):
             raise ValueError("RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET belong together: set both or none")
+        return self
+
+    @model_validator(mode="after")
+    def check_mail(self) -> Self:
+        if bool(self.mail_host) != bool(self.mail_from):
+            raise ValueError("MAIL_HOST and MAIL_FROM belong together: set both or none")
+        if bool(self.mail_user) != bool(self.mail_password.get_secret_value()):
+            raise ValueError("MAIL_USER and MAIL_PASSWORD belong together: set both or none")
         return self
 
     @model_validator(mode="after")

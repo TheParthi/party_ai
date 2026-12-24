@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.models import AllowanceGrant, Plan, PlanOrder, Subscription, UsageRecord, User
-from app.models.enums import OrderStatus, Product
+from app.models.enums import OrderStatus, Product, UserStatus
 from app.schemas.plans import (
     AdminOrder,
     CustomerOut,
@@ -188,6 +188,13 @@ async def cancel_order(session: AsyncSession, actor: Actor, user: User, order_id
     await session.commit()
 
 
+async def cancel_waiting_orders(session: AsyncSession, actor: Actor, user: User) -> None:
+    """Part of leaving. The caller commits."""
+    waiting = select(PlanOrder).where(PlanOrder.user_id == user.id, PlanOrder.status == OrderStatus.PENDING)
+    for order in (await session.scalars(waiting.with_for_update())).all():
+        await _settle(session, actor, order, OrderStatus.CANCELLED)
+
+
 async def list_orders(
     session: AsyncSession, status: OrderStatus | None, limit: int, offset: int
 ) -> tuple[list[AdminOrder], int]:
@@ -292,7 +299,7 @@ async def _subscribe(
 
 async def _user(session: AsyncSession, user_id: uuid.UUID) -> User:
     user = await session.get(User, user_id)
-    if user is None:
+    if user is None or user.status is UserStatus.DELETED:
         raise NotFoundError("This user does not exist.")
     return user
 
@@ -400,14 +407,14 @@ async def customers(
         .subquery()
     )
     last = select(func.max(UsageRecord.created_at)).where(UsageRecord.user_id == User.id).scalar_subquery()
-    where = []
+    where = [User.status != UserStatus.DELETED]
     if search:
-        where = [
+        where.append(
             or_(
                 User.email.icontains(search, autoescape=True),
                 User.full_name.icontains(search, autoescape=True),
             )
-        ]
+        )
     total = await session.scalar(select(func.count()).select_from(User).where(*where)) or 0
     requests, cost = func.coalesce(recent.c.requests, 0), func.coalesce(recent.c.cost, 0)
     query = (

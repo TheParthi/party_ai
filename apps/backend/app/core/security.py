@@ -1,6 +1,7 @@
 """Password hashing, access tokens, refresh tokens and CSRF tokens."""
 
 import asyncio
+import base64
 import hashlib
 import hmac
 import secrets
@@ -17,6 +18,7 @@ from app.core.errors import UnauthenticatedError
 
 _ISSUER = "quickassist"
 _AUDIENCE = "quickassist-api"
+RESET_MINUTES = 30
 _hasher = PasswordHasher()  # Argon2id with the library's recommended cost
 _DUMMY_HASH = _hasher.hash(secrets.token_hex(16))
 
@@ -78,6 +80,42 @@ def read_access_token(settings: Settings, token: str) -> AccessClaims:
         raise UnauthenticatedError("Your session has expired.", code="token_expired") from None
     except (jwt.PyJWTError, ValueError, AttributeError):
         raise UnauthenticatedError("The access token is not valid.", code="invalid_token") from None
+
+
+def _reset_proof(settings: Settings, claim: bytes, password_hash: str) -> bytes:
+    key = settings.jwt_secret.get_secret_value().encode()
+    return hmac.new(key, b"reset:" + claim + password_hash.encode(), hashlib.sha256).digest()
+
+
+def create_reset_token(settings: Settings, user_id: uuid.UUID, password_hash: str) -> str:
+    """For a link in an email. It belongs to the password it replaces, so it works once."""
+    expires = int(datetime.now(UTC).timestamp()) + RESET_MINUTES * 60
+    claim = user_id.bytes + expires.to_bytes(8)
+    return base64.urlsafe_b64encode(claim + _reset_proof(settings, claim, password_hash)).decode().rstrip("=")
+
+
+def _open_reset_token(token: str) -> tuple[bytes, bytes] | None:
+    try:
+        raw = base64.b64decode(token + "=" * (-len(token) % 4), altchars=b"-_", validate=True)
+    except ValueError:
+        return None
+    return (raw[:24], raw[24:]) if len(raw) == 24 + hashlib.sha256().digest_size else None
+
+
+def reset_token_owner(token: str) -> uuid.UUID | None:
+    """Whose password the link is about. Anybody can write that. ``reset_token_is_good`` tells if it is so."""
+    opened = _open_reset_token(token)
+    return uuid.UUID(bytes=opened[0][:16]) if opened else None
+
+
+def reset_token_is_good(settings: Settings, token: str, password_hash: str) -> bool:
+    """Made here, for this account and this password, and not too long ago."""
+    opened = _open_reset_token(token)
+    if opened is None:
+        return False
+    claim, proof = opened
+    in_time = int.from_bytes(claim[16:]) > datetime.now(UTC).timestamp()
+    return hmac.compare_digest(_reset_proof(settings, claim, password_hash), proof) and in_time
 
 
 def new_refresh_token() -> str:

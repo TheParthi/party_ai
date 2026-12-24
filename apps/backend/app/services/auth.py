@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import rate_limit
@@ -32,6 +32,7 @@ FAILED_LOGIN_ACCOUNT = Limit("login-account", 50, 900)
 """Many addresses guessing one account. Kept high, so a stranger cannot easily lock out the owner."""
 
 REFRESH_RACE_WINDOW = timedelta(seconds=10)
+KEEP_ENDED_SESSIONS = timedelta(days=30)
 _TOO_MANY = "Too many sign-in attempts. Wait a few minutes and try again."
 
 
@@ -57,10 +58,8 @@ async def login(
     password: str,
     client: Client = Client.WEB,
 ) -> IssuedTokens:
-    address = actor.ip_address or "unknown"
-    pair = f"{address}:{email}"
-    await rate_limit.hit(sessions, LOGIN_PER_ADDRESS, address, _TOO_MANY)
-    await rate_limit.hit(sessions, FAILED_LOGIN_PAIR, pair, _TOO_MANY)
+    await rate_limit.hit(sessions, LOGIN_PER_ADDRESS, actor.ip_address or "unknown", _TOO_MANY)
+    await rate_limit.hit(sessions, FAILED_LOGIN_PAIR, _pair(actor, email), _TOO_MANY)
     await rate_limit.hit(sessions, FAILED_LOGIN_ACCOUNT, email, _TOO_MANY)
 
     user = await session.scalar(select(User).where(User.email == email))
@@ -83,9 +82,18 @@ async def login(
     issued = await open_session(session, settings, actor, user, client)
     record(session, Actor(user, actor.ip_address), AuditAction.LOGIN, resource=("session", issued.session.id))
     await session.commit()
-    await rate_limit.clear(sessions, FAILED_LOGIN_PAIR, pair)
-    await rate_limit.clear(sessions, FAILED_LOGIN_ACCOUNT, email)
+    await forgive(sessions, actor, email)
     return issued
+
+
+async def forgive(sessions: SessionFactory, actor: Actor, email: str) -> None:
+    """Earlier wrong passwords no longer count."""
+    await rate_limit.clear(sessions, FAILED_LOGIN_PAIR, _pair(actor, email))
+    await rate_limit.clear(sessions, FAILED_LOGIN_ACCOUNT, email)
+
+
+def _pair(actor: Actor, email: str) -> str:
+    return f"{actor.ip_address or 'unknown'}:{email}"
 
 
 async def open_session(
@@ -212,3 +220,11 @@ async def revoke_sessions(session: AsyncSession, session_ids: list[uuid.UUID], r
         .returning(UserSession.id)
     )
     return len(result.all())
+
+
+async def remove_ended_sessions(session: AsyncSession) -> None:
+    """The browser and the network address of a session are of no use long after it has ended."""
+    oldest = datetime.now(UTC) - KEEP_ENDED_SESSIONS
+    ended = or_(UserSession.expires_at < oldest, UserSession.revoked_at < oldest)
+    await session.execute(delete(UserSession).where(ended))
+    await session.commit()

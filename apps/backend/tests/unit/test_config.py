@@ -29,6 +29,10 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "RAZORPAY_KEY_ID",
         "RAZORPAY_KEY_SECRET",
         "RAZORPAY_API_URL",
+        "MAIL_HOST",
+        "MAIL_FROM",
+        "MAIL_USER",
+        "MAIL_PASSWORD",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -62,6 +66,10 @@ def test_valid_production_configuration() -> None:
         ({"razorpay_key_id": "s3cret", "razorpay_key_secret": "rzp_live_1"}, "must begin with rzp_test_"),
         ({"razorpay_key_id": "rzp_test_1", "razorpay_key_secret": "s"}, "must be a live key"),
         ({"razorpay_api_url": "http://127.0.0.1"}, "RAZORPAY_API_URL must use https"),
+        ({"mail_host": "smtp.example.com"}, "MAIL_HOST and MAIL_FROM belong together"),
+        ({"mail_from": "help@example.com"}, "MAIL_HOST and MAIL_FROM belong together"),
+        ({"mail_user": "help@example.com"}, "MAIL_USER and MAIL_PASSWORD belong together"),
+        ({"mail_from": "Party <help@example.com>"}, "MAIL_FROM must be an email address"),
     ],
 )
 def test_unsafe_production_configuration_is_rejected(overrides: dict[str, object], expected: str) -> None:
@@ -86,6 +94,8 @@ def test_errors_and_repr_do_not_reveal_secrets() -> None:
     assert "s" * 40 not in repr(build())
     paying = build(razorpay_key_id="rzp_live_1", razorpay_key_secret="hidden-value")
     assert "hidden-value" not in repr(paying)
+    writing = {"mail_host": "smtp.example.com", "mail_from": "help@example.com", "mail_user": "help"}
+    assert "hidden-value" not in repr(build(**writing, mail_password="hidden-value"))
     with pytest.raises(ValidationError) as caught:  # the two lines were mixed up
         build(razorpay_key_id="hidden-value", razorpay_key_secret="rzp_live_1")
     assert "hidden-value" not in str(caught.value)

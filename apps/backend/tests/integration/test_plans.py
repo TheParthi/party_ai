@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from sqlalchemy import select, update
 
 from app.db.session import SessionFactory
-from app.models import AllowanceUsage, AuditLog, Plan, Subscription, User, UserSession
+from app.models import AiModel, AllowanceUsage, AuditLog, Plan, Provider, Subscription, User, UserSession
 from app.models.enums import AllowanceKind, Client, Product, RoleName, TaskType
 from app.services import access
 from app.speech.sessions import SpeechService
@@ -90,6 +90,55 @@ async def test_an_administrator_can_close_registration(
     await admin.patch("/api/v1/settings", json={"signup_enabled": False})
     assert (await client.post(REGISTER, json=NEW)).json()["error"]["code"] == "signup_closed"
     assert (await client.get(SITE)).json()["signup_enabled"] is False
+
+
+async def test_the_website_names_who_runs_it(client: httpx.AsyncClient, admin: httpx.AsyncClient) -> None:
+    names = {
+        "business_name": "Asha Rao Software",
+        "business_address": "12 Lake Road\nChennai 600001",
+        "support_email": "help@example.com",
+        "support_phone": "+91 98765 43210",
+        "complaints_person": "Asha Rao",
+        "refund_days": 14,
+    }
+    empty = (await client.get(SITE)).json()
+    assert {empty[name] for name in names.keys() - {"refund_days"}} == {""} and empty["refund_days"] == 7
+    assert (empty["conversation_days"], empty["image_days"]) == (None, 7)
+    changes = names | {"conversation_retention_days": 90, "business_name": "  Asha Rao Software "}
+    changed = await admin.patch("/api/v1/settings", json=changes)
+    assert changed.status_code == 200, changed.text
+    site = (await client.get(SITE)).json()
+    assert site.items() >= names.items() and site["conversation_days"] == 90
+    for wrong in (
+        {"support_phone": "call me"},
+        {"support_phone": "+91<script>"},
+        {"refund_days": 0},
+        {"business_name": "x" * 121},
+        {"business_address": "x" * 401},
+    ):
+        assert (await admin.patch("/api/v1/settings", json=wrong)).status_code == 422, wrong
+    assert (await admin.patch("/api/v1/settings", json={"support_phone": ""})).status_code == 200
+
+
+async def test_the_website_names_the_companies_that_receive_questions(
+    client: httpx.AsyncClient, platform: Platform, sessions: SessionFactory
+) -> None:
+    async def named() -> list[str]:
+        return list((await client.get(SITE)).json()["ai_providers"])
+
+    assert await named() == ["Backup", "Primary"], "servers with an address of their own"
+    async with sessions.begin() as session:
+        for name in ("Key of Asha", "Second key of Asha"):
+            provider = Provider(name=name, provider_type="gemini", is_enabled=True)
+            session.add(provider)
+            await session.flush()
+            model = {"model_identifier": "gemini-x", "display_name": name, "is_enabled": True}
+            session.add(AiModel(provider_id=provider.id, **model))
+        await session.execute(update(Provider).where(Provider.name == "Primary").values(is_enabled=False))
+    assert await named() == ["Backup", "Google Gemini"], "what an administrator calls a key is not told"
+    async with sessions.begin() as session:
+        await session.execute(update(AiModel).values(is_enabled=False))
+    assert await named() == []
 
 
 async def test_one_network_cannot_make_accounts_without_end(client: httpx.AsyncClient) -> None:

@@ -26,7 +26,8 @@ from app.core.logging import configure_logging
 from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from app.core.security import read_access_token
 from app.db.session import SessionFactory, create_engine, create_session_factory, database_is_available
-from app.services import conversations, images
+from app.services import audit, auth, conversations, images
+from app.services.mail import Mail
 from app.services.payments import Payments
 from app.services.providers import ProviderService
 from app.services.settings import RuntimeSettings
@@ -72,6 +73,8 @@ async def remove_expired(sessions: SessionFactory) -> None:
             async with sessions() as session:
                 await images.remove_expired(session)
                 await conversations.remove_expired(session, await RuntimeSettings.load(session))
+                await auth.remove_ended_sessions(session)
+                await audit.forget_strangers(session)
         except Exception:
             logger.exception("expired_data_not_removed")
         await asyncio.sleep(3600)
@@ -131,6 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.orchestrator = Orchestrator(app.state.sessions, app.state.providers)
 
     app.state.payments = Payments(settings, app.state.sessions)
+    app.state.mail = Mail(settings)
 
     app.state.speech = SpeechService(SpeechEngine(settings), settings.speech_max_sessions)
 

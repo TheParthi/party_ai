@@ -2,9 +2,11 @@
 
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import redact, request_id_var
@@ -13,12 +15,16 @@ from app.models.enums import AuditOutcome
 
 logger = logging.getLogger("app.audit")
 
+KEEP_STRANGERS = timedelta(days=30)
+
 
 class AuditAction(StrEnum):
     LOGIN = "auth.login"
     LOGOUT = "auth.logout"
     REFRESH_REUSE = "auth.refresh_token_reuse"
     PASSWORD_CHANGED = "auth.password_changed"
+    PASSWORD_LINK = "auth.password_link"
+    PASSWORD_RESET = "auth.password_reset"
     USER_CREATED = "user.created"
     USER_ACTIVATED = "user.activated"
     USER_DEACTIVATED = "user.deactivated"
@@ -43,6 +49,7 @@ class AuditAction(StrEnum):
     AI_ENABLED = "ai.enabled"
     AI_DISABLED = "ai.disabled"
     USER_REGISTERED = "user.registered"
+    USER_DELETED = "user.deleted"
     PLAN_CREATED = "plan.created"
     PLAN_UPDATED = "plan.updated"
     PLAN_DELETED = "plan.deleted"
@@ -86,3 +93,34 @@ def record(
         )
     )
     logger.info("audit", extra={"action": action.value, "outcome": outcome.value})
+
+
+async def forget(session: AsyncSession, user: User) -> None:
+    """Take the email and the network addresses of somebody who leaves out of the log.
+
+    What happened and when stays. The database allows no other change of an entry.
+    """
+    theirs = or_(AuditLog.actor_id == user.id, AuditLog.actor_email == user.email)
+    about = (
+        AuditLog.resource_type == "user",
+        AuditLog.resource_id == str(user.id),
+        AuditLog.details.has_key("user"),
+    )
+    for statement in (
+        update(AuditLog).where(theirs).values(actor_email=None, ip_address=None),
+        update(AuditLog).where(*about).values(details=AuditLog.details.op("-")("user")),
+    ):
+        await session.execute(statement.execution_options(synchronize_session=False))
+
+
+async def forget_strangers(session: AsyncSession) -> None:
+    """Failed sign-ins with an address that belongs to nobody here. No account can be deleted for them."""
+    strangers = (
+        AuditLog.actor_id.is_(None),
+        AuditLog.created_at < datetime.now(UTC) - KEEP_STRANGERS,
+        AuditLog.actor_email.is_not(None),
+        AuditLog.actor_email.not_in(select(User.email)),
+    )
+    statement = update(AuditLog).where(*strangers).values(actor_email=None, ip_address=None)
+    await session.execute(statement.execution_options(synchronize_session=False))
+    await session.commit()

@@ -78,12 +78,22 @@ class RuntimeSettings(BaseModel):
     desktop_free_for_all: bool = False
     online_payment_enabled: bool = True
     """Whether people pay on the website, once the keys of Razorpay are there. Off: they pay you directly."""
-    support_email: str = Field(default="", max_length=254, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    """Shown on the website to people who want to pay or need help."""
     payment_note: str = Field(default="", max_length=600)
     """Shown after an order while nobody can pay on the website: how to pay."""
     extension_store_url: str = Field(default="", max_length=300)
     """Where the extension is in the Chrome Web Store. Empty offers the package instead."""
+
+    # Who runs Party. The website names them on its pages about contact, terms and privacy.
+    business_name: str = Field(default="", max_length=120)
+    """The person or company that customers have an agreement with."""
+    business_address: str = Field(default="", max_length=400)
+    support_email: str = Field(default="", max_length=254, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    """For people who want to pay or need help."""
+    support_phone: str = Field(default="", max_length=30, pattern=r"^$|^\+?\d[\d ()-]{5,}$")
+    complaints_person: str = Field(default="", max_length=120)
+    """Who answers complaints. Some countries want a name here."""
+    refund_days: int = Field(default=7, ge=1, le=90)
+    """How long people can ask for their money back when a plan does not work for them."""
 
     # Calling providers
     request_timeout_seconds: int = Field(default=60, ge=1, le=300)
@@ -114,6 +124,11 @@ class RuntimeSettings(BaseModel):
     """INR counted against the budget for a request whose cost is unknown. A caution, not a price."""
     usd_to_inr_rate: Decimal | None = Field(default=None, gt=0, le=1_000, decimal_places=4)
     """Needed to turn USD prices into INR. Until it is set, USD prices count as unknown."""
+
+    @field_validator("business_name", "business_address", "support_phone", "complaints_person", mode="before")
+    @classmethod
+    def trim(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
 
     @field_validator("extension_store_url")
     @classmethod

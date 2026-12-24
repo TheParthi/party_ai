@@ -138,6 +138,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot Password
+         * @description Send a link to a new password. The answer never tells whether there is such an account.
+         */
+        post: operations["forgot_password_api_v1_auth_forgot_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Choose a new password with the link from the email. Signs the account out everywhere.
+         */
+        post: operations["reset_password_api_v1_auth_reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/delete-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Account
+         * @description Delete your own account with everything you wrote, for good. Running plans end with it.
+         *
+         *     Administrators are refused: another one has to make the account an ordinary one first.
+         */
+        post: operations["delete_account_api_v1_auth_delete_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -279,7 +341,7 @@ export interface paths {
         };
         /**
          * Public Site
-         * @description Prices, free limits and what can be downloaded. Anybody may read this.
+         * @description Prices, free limits, what can be downloaded, and who runs Party. Anybody may read this.
          */
         get: operations["public_site_api_v1_public_site_get"];
         put?: never;
@@ -1496,6 +1558,26 @@ export interface paths {
         patch: operations["patch_settings_api_v1_settings_patch"];
         trace?: never;
     };
+    "/api/v1/mail/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mail Status
+         * @description Whether Party can send emails, and whether the mail server takes the user name and the password.
+         */
+        get: operations["mail_status_api_v1_mail_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1610,6 +1692,11 @@ export interface components {
             payment_note: string;
             /** Support Email */
             support_email: string;
+        };
+        /** AccountDeletion */
+        AccountDeletion: {
+            /** Password */
+            password: string;
         };
         /** AdminOrder */
         AdminOrder: {
@@ -1780,7 +1867,7 @@ export interface components {
          * AuditAction
          * @enum {string}
          */
-        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "user.password_set" | "settings.updated" | "provider.created" | "provider.updated" | "provider.enabled" | "provider.disabled" | "credential.added" | "credential.replaced" | "credential.rotated" | "credential.revoked" | "credential.tested" | "model.created" | "model.updated" | "model.validated" | "route.updated" | "budget.updated" | "ai.enabled" | "ai.disabled" | "user.registered" | "plan.created" | "plan.updated" | "plan.deleted" | "order.placed" | "order.settled" | "access.given" | "access.ended";
+        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "auth.password_link" | "auth.password_reset" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "user.password_set" | "settings.updated" | "provider.created" | "provider.updated" | "provider.enabled" | "provider.disabled" | "credential.added" | "credential.replaced" | "credential.rotated" | "credential.revoked" | "credential.tested" | "model.created" | "model.updated" | "model.validated" | "route.updated" | "budget.updated" | "ai.enabled" | "ai.disabled" | "user.registered" | "user.deleted" | "plan.created" | "plan.updated" | "plan.deleted" | "order.placed" | "order.settled" | "access.given" | "access.ended";
         /** AuditEntry */
         AuditEntry: {
             /**
@@ -2329,6 +2416,14 @@ export interface components {
          * @enum {string}
          */
         FinishReason: "stop" | "length" | "content_filter" | "other";
+        /** ForgottenPassword */
+        ForgottenPassword: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
         /** GrantInput */
         GrantInput: {
             product: components["schemas"]["Product"];
@@ -2620,6 +2715,19 @@ export interface components {
             password: string;
         };
         /**
+         * MailProblem
+         * @enum {string}
+         */
+        MailProblem: "REFUSED" | "NOT_REACHED";
+        /** MailStatus */
+        MailStatus: {
+            /** Is Set Up */
+            is_set_up: boolean;
+            /** Sender */
+            sender: string;
+            problem: components["schemas"]["MailProblem"] | null;
+        };
+        /**
          * MeetingQuestion
          * @description A question that was asked in a meeting. Nothing of it is stored.
          */
@@ -2875,6 +2983,13 @@ export interface components {
             /** Requests Without Cost */
             requests_without_cost: number;
             currency: components["schemas"]["Currency"];
+        };
+        /** NewPasswordInput */
+        NewPasswordInput: {
+            /** Token */
+            token: string;
+            /** New Password */
+            new_password: string;
         };
         /**
          * OnlinePayment
@@ -3515,11 +3630,29 @@ export interface components {
         PublicSite: {
             /** Signup Enabled */
             signup_enabled: boolean;
+            /** Password Links */
+            password_links: boolean;
             online_payment: components["schemas"]["OnlinePayment"];
-            /** Support Email */
-            support_email: string;
             /** Website Url */
             website_url: string;
+            /** Business Name */
+            business_name: string;
+            /** Business Address */
+            business_address: string;
+            /** Support Email */
+            support_email: string;
+            /** Support Phone */
+            support_phone: string;
+            /** Complaints Person */
+            complaints_person: string;
+            /** Refund Days */
+            refund_days: number;
+            /** Conversation Days */
+            conversation_days: number | null;
+            /** Image Days */
+            image_days: number;
+            /** Ai Providers */
+            ai_providers: string[];
             /** Products */
             products: components["schemas"]["PublicProduct"][];
         };
@@ -3796,11 +3929,6 @@ export interface components {
              */
             online_payment_enabled: boolean;
             /**
-             * Support Email
-             * @default
-             */
-            support_email: string;
-            /**
              * Payment Note
              * @default
              */
@@ -3810,6 +3938,36 @@ export interface components {
              * @default
              */
             extension_store_url: string;
+            /**
+             * Business Name
+             * @default
+             */
+            business_name: string;
+            /**
+             * Business Address
+             * @default
+             */
+            business_address: string;
+            /**
+             * Support Email
+             * @default
+             */
+            support_email: string;
+            /**
+             * Support Phone
+             * @default
+             */
+            support_phone: string;
+            /**
+             * Complaints Person
+             * @default
+             */
+            complaints_person: string;
+            /**
+             * Refund Days
+             * @default 7
+             */
+            refund_days: number;
             /**
              * Request Timeout Seconds
              * @default 60
@@ -4508,7 +4666,7 @@ export interface components {
          * UserStatus
          * @enum {string}
          */
-        UserStatus: "ACTIVE" | "DISABLED";
+        UserStatus: "ACTIVE" | "DISABLED" | "DELETED";
         /** Version */
         Version: {
             /**
@@ -4838,6 +4996,129 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forgot_password_api_v1_auth_forgot_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgottenPassword"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_auth_reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPasswordInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_account_api_v1_auth_delete_account_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The program that signs in. `web` is the admin panel. */
+                "X-QA-Client"?: components["schemas"]["Client"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletion"];
             };
         };
         responses: {
@@ -8340,6 +8621,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuntimeSettings"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mail_status_api_v1_mail_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailStatus"];
                 };
             };
             /** @description Client Error */

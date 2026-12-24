@@ -18,6 +18,7 @@ from app.models.enums import Product, RoleName
 from app.services import auth
 from app.services.access import product_of
 from app.services.audit import Actor
+from app.services.mail import Mail
 from app.services.payments import Payments
 from app.services.providers import ProviderService
 
@@ -49,6 +50,12 @@ def get_payments(request: Request) -> Payments:
     return payments
 
 
+def get_mail(request: Request) -> Mail:
+    mail: Mail = request.app.state.mail
+    return mail
+
+
+MailDep = Annotated[Mail, Depends(get_mail)]
 PaymentsDep = Annotated[Payments, Depends(get_payments)]
 ProvidersDep = Annotated[ProviderService, Depends(get_provider_service)]
 OrchestratorDep = Annotated[Orchestrator, Depends(get_orchestrator)]

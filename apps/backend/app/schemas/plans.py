@@ -277,8 +277,22 @@ class PublicSite(ApiModel):
     """Everything the website shows to people who have not signed in."""
 
     signup_enabled: bool
+    password_links: bool
+    """Whether somebody who forgot their password gets a link to a new one by email."""
     online_payment: OnlinePayment
-    support_email: str
     website_url: str
     """Where people make an account. The programs lead there."""
+    business_name: str
+    """Who runs Party. This and the next four are empty until an administrator enters them."""
+    business_address: str
+    support_email: str
+    support_phone: str
+    complaints_person: str
+    refund_days: int
+    conversation_days: int | None
+    """How long a conversation stays that nobody uses. Null: until its owner deletes it."""
+    image_days: int
+    """How long a picture stays when its owner has chosen to keep pictures."""
+    ai_providers: list[str]
+    """Who receives questions at the moment."""
     products: list[PublicProduct]

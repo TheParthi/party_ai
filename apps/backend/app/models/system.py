@@ -31,7 +31,7 @@ class SystemSetting(TimestampMixin, Base):
 
 
 class AuditLog(UuidMixin, CreatedMixin, Base):
-    """Append-only: a database trigger refuses updates and deletes."""
+    """Append-only: a database trigger refuses deletes, and every update but taking out who a person was."""
 
     __tablename__ = "audit_logs"
     __table_args__ = (

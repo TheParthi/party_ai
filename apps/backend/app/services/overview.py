@@ -57,7 +57,8 @@ async def month_usage(session: AsyncSession, settings: RuntimeSettings) -> Month
 async def build_overview(session: AsyncSession) -> Overview:
     settings = await RuntimeSettings.load(session)
     count = func.count()
-    users = (await session.execute(select(count, count.filter(User.status == UserStatus.ACTIVE)))).one()
+    accounts = select(count, count.filter(User.status == UserStatus.ACTIVE))
+    users = (await session.execute(accounts.where(User.status != UserStatus.DELETED))).one()
     providers = (
         await session.scalars(select(Provider).order_by(Provider.is_enabled.desc(), Provider.name))
     ).all()

@@ -142,6 +142,20 @@ class ProfileUpdate(ApiInput):
     preferences: PreferencesUpdate | None = None
 
 
+class AccountDeletion(ApiInput):
+    password: Annotated[str, StringConstraints(min_length=1, max_length=128, strip_whitespace=False)]
+
+
+class ForgottenPassword(ApiInput):
+    email: Email
+
+
+class NewPasswordInput(ApiInput):
+    token: Annotated[str, StringConstraints(min_length=1, max_length=2_000)]
+    """What follows the # in the link of the email."""
+    new_password: NewPassword
+
+
 class PasswordChange(ApiInput):
     current_password: Annotated[str, StringConstraints(min_length=1, max_length=128, strip_whitespace=False)]
     new_password: NewPassword

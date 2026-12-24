@@ -11,16 +11,19 @@ body.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request, Response
 
-from app.api.deps import ActorDep, BearerDep, CurrentPrincipal, DbDep, SessionsDep, SettingsDep
+from app.api.deps import ActorDep, BearerDep, CurrentPrincipal, DbDep, MailDep, SessionsDep, SettingsDep
 from app.core import rate_limit
 from app.core.config import Settings
-from app.core.errors import ForbiddenError, UnauthenticatedError
+from app.core.errors import ConflictError, ForbiddenError, UnauthenticatedError
 from app.core.security import csrf_token_for, csrf_token_matches, read_access_token
 from app.models.enums import Client
 from app.schemas.identity import (
+    AccountDeletion,
+    ForgottenPassword,
     LoginInput,
+    NewPasswordInput,
     PasswordChange,
     ProfileUpdate,
     RegisterInput,
@@ -42,6 +45,10 @@ CSRF_COOKIES = {Client.WEB: "qa_csrf", Client.WEBSITE: "qa_site_csrf"}
 """Only for pages, which can read them."""
 REFRESH_PATH = "/api/v1/auth"
 PASSWORD_CHANGES = rate_limit.Limit("password-change", 5, 900)
+"""Also for deleting an account: both ask for the password of somebody who is signed in."""
+TOO_MANY = "Too many attempts. Try again later."
+LINKS_PER_NETWORK = rate_limit.Limit("password-link-ip", 10, 3_600)
+LINKS_PER_ADDRESS = rate_limit.Limit("password-link-email", 3, 3_600)
 
 ClientHeader = Annotated[
     Client, Header(alias="X-QA-Client", description="The program that signs in. `web` is the admin panel.")
@@ -201,9 +208,7 @@ async def change_password(
     body: PasswordChange, principal: CurrentPrincipal, db: DbDep, sessions: SessionsDep
 ) -> None:
     """Signs out every other session of this account."""
-    await rate_limit.hit(
-        sessions, PASSWORD_CHANGES, str(principal.user.id), "Too many attempts. Try again later."
-    )
+    await rate_limit.hit(sessions, PASSWORD_CHANGES, str(principal.user.id), TOO_MANY)
     await users.change_password(
         db,
         principal.actor,
@@ -212,3 +217,53 @@ async def change_password(
         body.current_password,
         body.new_password,
     )
+
+
+@router.post("/forgot-password", status_code=204)
+async def forgot_password(
+    body: ForgottenPassword,
+    background: BackgroundTasks,
+    db: DbDep,
+    sessions: SessionsDep,
+    settings: SettingsDep,
+    actor: ActorDep,
+    mail: MailDep,
+) -> None:
+    """Send a link to a new password. The answer never tells whether there is such an account."""
+    if not mail.is_set_up:
+        raise ConflictError("Party cannot send emails at the moment.", code="no_mail")
+    message = "A link was asked for many times. Wait an hour and try again."
+    await rate_limit.hit(sessions, LINKS_PER_NETWORK, actor.ip_address or "unknown", message)
+    await rate_limit.hit(sessions, LINKS_PER_ADDRESS, body.email, message)
+    letter = await users.password_letter(db, settings, actor, body.email)
+    if letter:
+        # After the answer, or the time it takes would tell.
+        background.add_task(mail.send, body.email, "Choose a new password for Party", letter)
+
+
+@router.post("/reset-password", status_code=204)
+async def reset_password(
+    body: NewPasswordInput, db: DbDep, sessions: SessionsDep, settings: SettingsDep, actor: ActorDep
+) -> None:
+    """Choose a new password with the link from the email. Signs the account out everywhere."""
+    user = await users.reset_password(db, settings, actor, body.token, body.new_password)
+    await auth.forgive(sessions, actor, user.email)
+
+
+@router.post("/delete-account", status_code=204)
+async def delete_account(
+    body: AccountDeletion,
+    principal: CurrentPrincipal,
+    response: Response,
+    db: DbDep,
+    sessions: SessionsDep,
+    settings: SettingsDep,
+    client: ClientHeader = Client.WEB,
+) -> None:
+    """Delete your own account with everything you wrote, for good. Running plans end with it.
+
+    Administrators are refused: another one has to make the account an ordinary one first.
+    """
+    await rate_limit.hit(sessions, PASSWORD_CHANGES, str(principal.user.id), TOO_MANY)
+    await users.delete_account(db, principal.actor, principal.user, body.password)
+    _clear_cookies(response, settings, client)

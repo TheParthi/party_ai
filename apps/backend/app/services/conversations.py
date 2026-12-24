@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.prompts import PreparedImage
 from app.core.errors import NotFoundError
-from app.models import Conversation, ConversationMessage, UsageRecord
-from app.models.enums import MessageAuthor, MessageStatus, TaskType
+from app.models import Conversation, ConversationMessage, UsageRecord, User
+from app.models.enums import MessageAuthor, MessageStatus, TaskType, UserStatus
 from app.services.images import keep
 from app.services.settings import RuntimeSettings
 
@@ -237,6 +237,10 @@ async def save_exchange(
 
 async def remove_expired(session: AsyncSession, settings: RuntimeSettings) -> None:
     """Delete conversations not used for as long as the administrator has set. Usage records stay."""
+    # An answer that was still being written when its owner deleted the account.
+    gone = select(User.id).where(User.status == UserStatus.DELETED)
+    await session.execute(delete(Conversation).where(Conversation.user_id.in_(gone)))
+    await session.commit()
     if settings.conversation_retention_days is None:
         return
     oldest = datetime.now(UTC) - timedelta(days=settings.conversation_retention_days)

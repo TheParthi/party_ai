@@ -16,7 +16,7 @@ from app.core.config import Settings
 from app.core.crypto import CredentialCipher, SealedCredential, WrappedKey, mask_secret
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.core.urls import check_address_is_public, normalize_base_url
-from app.models import Provider, ProviderCredential
+from app.models import AiModel, Provider, ProviderCredential
 from app.models.enums import AuditOutcome, ConnectionStatus, CredentialStatus, ErrorCategory
 from app.services.audit import Actor, AuditAction, record
 
@@ -65,6 +65,19 @@ class ProviderService:
         if provider is None:
             raise NotFoundError("This provider does not exist.")
         return provider
+
+    async def companies_asked(self, session: AsyncSession) -> list[str]:
+        """Who receives questions at the moment, for the page about privacy."""
+        asked = select(AiModel.id).where(AiModel.provider_id == Provider.id, AiModel.is_enabled)
+        names = set()
+        for provider in (
+            await session.scalars(select(Provider).where(Provider.is_enabled, asked.exists()))
+        ).all():
+            adapter = self.registry.get(provider.provider_type)
+            # A server with an address of its own is known only by the name that an administrator gave it.
+            known = adapter is not None and adapter.info.default_base_url is not None
+            names.add(adapter.info.display_name if adapter and known else provider.name)
+        return sorted(names)
 
     def adapter_for(self, provider_type: str) -> ProviderAdapter:
         adapter = self.registry.get(provider_type)

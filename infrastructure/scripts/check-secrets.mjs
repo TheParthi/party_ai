@@ -17,6 +17,7 @@ const patterns = [
   ['Grok or Groq key', /\b(xai-|gsk_)\w{32,}/],
   ['Razorpay live key', /\brzp_live_[0-9A-Za-z]{10,}/],
   ['Razorpay secret', /RAZORPAY_KEY_SECRET\s*[=:]\s*['"]?[0-9A-Za-z]{20,}/],
+  ['Password of a mail server', /MAIL_PASSWORD\s*[=:]\s*['"]?[^\s'"]{8,}/],
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ['AWS access key', /\bAKIA[0-9A-Z]{16}\b/],
   ['GitHub token', /\bgh[pousr]_[0-9A-Za-z]{36,}\b/],

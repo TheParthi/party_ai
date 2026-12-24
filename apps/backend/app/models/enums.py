@@ -12,6 +12,8 @@ class RoleName(StrEnum):
 class UserStatus(StrEnum):
     ACTIVE = "ACTIVE"
     DISABLED = "DISABLED"
+    DELETED = "DELETED"
+    """Its owner left. Orders and usage still point here, but nothing says any more who it was."""
 
 
 class Client(StrEnum):

@@ -97,3 +97,16 @@ class Overview(ApiModel):
     monthly_budget: BudgetStatus | None
     provider_health: list[ProviderHealth]
     recent_activity: list[AuditEntry]
+
+
+class MailProblem(StrEnum):
+    REFUSED = "REFUSED"
+    """The server does not take the user name, the password or the sender."""
+    NOT_REACHED = "NOT_REACHED"
+    """Or it offers no encryption."""
+
+
+class MailStatus(ApiModel):
+    is_set_up: bool
+    sender: str
+    problem: MailProblem | None
