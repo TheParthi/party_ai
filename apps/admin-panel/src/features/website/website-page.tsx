@@ -54,12 +54,12 @@ const PAGES = [
   },
   {
     path: '/privacy',
-    title: 'Your data',
+    title: 'Privacy',
     text: 'What is stored and how long, and who else receives it. It names the AI companies that you have turned on.',
   },
   {
     path: '/refunds',
-    title: 'Money back',
+    title: 'Refunds',
     text: 'When people get their money back, when not, and how they ask for it.',
   },
   { path: '/contact', title: 'Contact', text: 'How people reach you, and who takes complaints.' },

@@ -47,17 +47,17 @@ test('an address and a number that nobody can reach are refused', async () => {
   expect(server.calls('PATCH /settings')).toHaveLength(0)
 })
 
-test('the days for money back have limits', async () => {
+test('the days to ask for a refund have limits', async () => {
   const { server, user: actor } = openApp('/website', { ...routes, 'PATCH /settings': settings({ refund_days: 14 }) })
-  const days = await screen.findByRole('textbox', { name: 'Days to ask for it' })
+  const days = await screen.findByRole('textbox', { name: 'Days to ask for a refund' })
   expect(days).toHaveValue('7')
   await actor.clear(days)
   await actor.type(days, '0')
-  await actor.click(screen.getByRole('button', { name: 'Save money back' }))
+  await actor.click(screen.getByRole('button', { name: 'Save refunds' }))
   expect(await screen.findByText('Enter a whole number from 1 to 90.')).toBeInTheDocument()
   await actor.clear(days)
   await actor.type(days, '14')
-  await actor.click(screen.getByRole('button', { name: 'Save money back' }))
+  await actor.click(screen.getByRole('button', { name: 'Save refunds' }))
   await waitFor(() => expect(server.calls('PATCH /settings')[0]?.body).toEqual({ refund_days: 14 }))
 })
 
