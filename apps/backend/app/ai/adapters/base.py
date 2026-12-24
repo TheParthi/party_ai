@@ -79,6 +79,28 @@ class StreamChunk:
 
 
 @dataclass(frozen=True)
+class SpeechRequest:
+    """The sound is left out of ``repr`` so it cannot reach a log."""
+
+    model: str
+    sound: bytes = field(repr=False)
+    """A WAV file."""
+    language: str | None = None
+    """Two letters, or ``None`` to let the model find out."""
+    hint: str = ""
+    """What the talk is about, so that its names and terms are written correctly."""
+
+
+@dataclass(frozen=True)
+class SpokenPart:
+    text: str
+    silence: float = 0.0
+    """How likely it is that nobody spoke, from 0 to 1."""
+    score: float = 0.0
+    """How sure the model is of its words: 0 is certain, lower is less."""
+
+
+@dataclass(frozen=True)
 class DiscoveredModel:
     """What the provider's API says about a model. ``None`` means the provider does not say."""
 
@@ -144,6 +166,10 @@ class AdapterInfo:
     setup_hint: str
     capabilities: frozenset[Capability]
     """What the adapter's code can do today. A model may support more."""
+    transcribes: bool = False
+    """It can send sound to a model that turns speech into text."""
+    least_billed_seconds: int = 0
+    """Shorter sound costs as much as this many seconds."""
 
 
 class ProviderAdapter(ABC):
@@ -172,3 +198,7 @@ class ProviderAdapter(ABC):
     @abstractmethod
     def stream(self, context: ProviderContext, request: GenerationRequest) -> AsyncIterator[StreamChunk]:
         """Generate an answer piece by piece. Closing the iterator closes the provider connection."""
+
+    async def transcribe(self, context: ProviderContext, request: SpeechRequest) -> list[SpokenPart]:
+        """Turn speech into text. Only adapters whose ``info.transcribes`` is true can."""
+        raise ProviderError(ErrorCategory.UNSUPPORTED_MODEL)

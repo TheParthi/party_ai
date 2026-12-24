@@ -72,10 +72,20 @@ async def request_json(
     parse_error: ErrorParser,
     body: dict[str, Any] | None = None,
     params: dict[str, str] | None = None,
+    form: dict[str, str] | None = None,
+    files: dict[str, tuple[str, bytes, str]] | None = None,
 ) -> dict[str, Any]:
+    """``body`` is sent as JSON, ``form`` and ``files`` as a form with files."""
     try:
         response = await context.http.request(
-            method, url, headers=headers, json=body, params=params, timeout=context.timeout
+            method,
+            url,
+            headers=headers,
+            json=body,
+            params=params,
+            data=form,
+            files=files,
+            timeout=context.timeout,
         )
     except httpx.TransportError as exc:
         raise _transport_error(exc) from None

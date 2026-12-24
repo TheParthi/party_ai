@@ -1,4 +1,4 @@
-"""OpenAI Chat Completions, and servers that offer the same API.
+"""OpenAI Chat Completions and transcriptions, and servers that offer the same API.
 
 Reference: https://developers.openai.com/api/reference/resources/chat
 """
@@ -19,6 +19,8 @@ from app.ai.adapters.base import (
     ProviderAdapter,
     ProviderContext,
     ProviderError,
+    SpeechRequest,
+    SpokenPart,
     StreamChunk,
     TokenUsage,
 )
@@ -87,9 +89,12 @@ class OpenAIAdapter(ProviderAdapter):
         key_page_url="https://platform.openai.com/api-keys",
         setup_hint="Create a secret key on the OpenAI platform. The account needs billing or credits.",
         capabilities=TEXT_AND_IMAGE,
+        transcribes=True,
     )
     output_limit_field = "max_completion_tokens"
     extra_body: dict[str, Any] = {"store": False}
+    transcript_format = "json"
+    """The only format that all of OpenAI's own models for speech know."""
 
     def check_key_format(self, api_key: str) -> str | None:
         return None if api_key.startswith("sk-") else "OpenAI keys start with sk-."
@@ -194,6 +199,32 @@ class OpenAIAdapter(ProviderAdapter):
                     self.usage(event),
                 )
 
+    async def transcribe(self, context: ProviderContext, request: SpeechRequest) -> list[SpokenPart]:
+        form = {"model": request.model, "response_format": self.transcript_format, "temperature": "0"}
+        if request.language:
+            form["language"] = request.language
+        if request.hint:
+            form["prompt"] = request.hint
+        body = await request_json(
+            context,
+            "POST",
+            f"{context.base_url}/audio/transcriptions",
+            headers=self._headers(context),
+            form=form,
+            files={"file": ("speech.wav", request.sound, "audio/wav")},
+            parse_error=self.parse_error,
+        )
+        if isinstance(parts := body.get("segments"), list):
+            return [
+                SpokenPart(
+                    str(part["text"]).strip(),
+                    float(part.get("no_speech_prob") or 0),
+                    float(part.get("avg_logprob") or 0),
+                )
+                for part in parts
+            ]
+        return [SpokenPart(str(body["text"]).strip())]
+
 
 class OpenAICompatibleAdapter(OpenAIAdapter):
     info = AdapterInfo(
@@ -204,10 +235,13 @@ class OpenAICompatibleAdapter(OpenAIAdapter):
         key_page_url=None,
         setup_hint="Enter the address up to and including /v1, and the key that server expects.",
         capabilities=TEXT_AND_IMAGE,
+        transcribes=True,
     )
     # Compatible servers commonly know only the older field, and may refuse fields they do not know.
     output_limit_field = "max_tokens"
     extra_body: dict[str, Any] = {}
+    # Whisper says in this format how sure it is.
+    transcript_format = "verbose_json"
 
     def check_key_format(self, api_key: str) -> str | None:
         return None

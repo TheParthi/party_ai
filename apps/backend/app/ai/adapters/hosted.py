@@ -61,6 +61,8 @@ class GroqAdapter(OpenAICompatibleAdapter):
         key_page_url="https://console.groq.com/keys",
         setup_hint="Create a key in the Groq console. Its limits page shows what your account may use.",
         capabilities=TEXT_AND_IMAGE,
+        transcribes=True,
+        least_billed_seconds=10,
     )
 
     def check_key_format(self, api_key: str) -> str | None:
