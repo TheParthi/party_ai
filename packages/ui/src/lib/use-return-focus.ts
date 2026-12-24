@@ -10,7 +10,7 @@ export function useReturnFocus() {
   const opener = useRef<Element | null>(null)
   return {
     onOpenAutoFocus: (event: Event) => {
-      opener.current = document.activeElement
+      opener.current = document.activeElement === document.body ? null : document.activeElement
       // Start at the first field instead of the Close button.
       const field = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(FIELD)
       if (!field) return

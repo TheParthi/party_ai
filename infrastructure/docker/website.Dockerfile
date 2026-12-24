@@ -12,5 +12,6 @@ RUN npm run build --workspace @quickassist/website
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 COPY infrastructure/docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY infrastructure/docker/headers.website.conf /etc/nginx/headers.conf
 COPY --from=build /src/apps/website/dist /usr/share/nginx/html
 EXPOSE 8080

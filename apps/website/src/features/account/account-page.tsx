@@ -1,33 +1,39 @@
 import { Link } from 'react-router'
 import { Button } from '@quickassist/ui/button'
 import { LoadingNote, Skeleton } from '@quickassist/ui/skeleton'
+import { useOnlinePayment } from '@/components/payment'
 import { Problem } from '@/components/problem'
 import { Selected } from '@/components/selected'
 import { useCurrentUser } from '@/lib/session'
 import { usePage } from '@/lib/use-page'
+import { PaymentDialog } from '../plans/payment-dialog'
+import { usePayment, type Payment } from '../plans/use-payment'
 import { AccountBar } from './account-bar'
 import { useAccount } from './api'
-import { Orders } from './orders'
+import { Orders, PayButton } from './orders'
 import { ProductUse } from './product-use'
-import { summaryOf } from './summary'
+import { summaryOf, type Summary } from './summary'
 import { YourDownloads } from './your-downloads'
 
 export function Component() {
   usePage('Your account', 'Your plans, what is left of them, your orders and the downloads.')
   const { full_name: name } = useCurrentUser()
   const { data, error, refetch, isFetching } = useAccount()
+  const online = useOnlinePayment() !== 'OFF'
+  const payment = usePayment()
 
   return (
     <div className="page pb-24">
       <AccountBar name={name} />
       {data ? (
         <>
-          <Top {...summaryOf(data)} />
+          <Top {...summaryOf(data, online)} payment={payment} />
           {data.access.map((access) => (
             <ProductUse key={access.product} access={access} />
           ))}
-          <Orders orders={data.orders} />
+          <Orders orders={data.orders} payment={payment} />
           <YourDownloads />
+          <PaymentDialog payment={payment} onClose={payment.close} inAccount />
         </>
       ) : error ? (
         <>
@@ -47,7 +53,8 @@ export function Component() {
   )
 }
 
-function Top({ title, text, action }: ReturnType<typeof summaryOf>) {
+function Top({ title, text, action, payment }: Summary & { payment: Payment }) {
+  const button = 'h-13 px-6 text-base'
   return (
     <div className="pt-8 pb-14 md:pt-12 md:pb-20">
       <h1 className="max-w-[24ch] type-statement">
@@ -55,15 +62,18 @@ function Top({ title, text, action }: ReturnType<typeof summaryOf>) {
       </h1>
       <div className="mt-8 max-w-2xl space-y-6 md:ml-[8%]">
         <p className="text-lg md:text-xl md:leading-normal">{text}</p>
-        {action && (
-          <Button asChild variant="primary" className="h-13 px-6 text-base">
-            {action.to.startsWith('#') ? (
-              <a href={action.to}>{action.label}</a>
-            ) : (
-              <Link to={action.to}>{action.label}</Link>
-            )}
-          </Button>
-        )}
+        {action &&
+          ('pay' in action ? (
+            <PayButton order={action.pay} payment={payment} className={button} />
+          ) : (
+            <Button asChild variant="primary" className={button}>
+              {action.to.startsWith('#') ? (
+                <a href={action.to}>{action.label}</a>
+              ) : (
+                <Link to={action.to}>{action.label}</Link>
+              )}
+            </Button>
+          ))}
       </div>
     </div>
   )

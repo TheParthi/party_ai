@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useOnlinePayment } from '@/components/payment'
 import { Selected } from '@/components/selected'
 import { usePage } from '@/lib/use-page'
 import { useSite } from '../site/api'
@@ -7,7 +8,7 @@ import { KeyTables } from './key-table'
 
 export function Component() {
   usePage('Help', 'Installing Party, its keys, limits and paying, what is sent and stored, and listening to calls.')
-  const [start, ...rest] = topics(useSite().data?.support_email)
+  const [start, ...rest] = topics({ email: useSite().data?.support_email, online: useOnlinePayment() !== 'OFF' })
   const all = [start!, keys, ...rest]
   return (
     <div className="page pt-8 pb-28 md:pt-14">

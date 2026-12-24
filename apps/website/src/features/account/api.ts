@@ -28,6 +28,29 @@ export function useOrderPlan() {
   })
 }
 
+const GIVE_UP_AFTER = 40
+
+/**
+ * Asks Razorpay about a payment that the browser lost sight of, for example when somebody paid in an app on the
+ * phone and then closed the page. `every` (milliseconds) asks again until it has arrived.
+ */
+export function usePaymentCheck(orderId: string | undefined, every?: number) {
+  const client = useQueryClient()
+  return useQuery({
+    queryKey: ['payment', orderId],
+    queryFn: async () => {
+      const order = await api.post<Order>(`/account/orders/${orderId}/payment/check`)
+      if (order.status !== 'PENDING') void client.invalidateQueries({ queryKey: ['account'] })
+      return order
+    },
+    enabled: orderId !== undefined,
+    refetchInterval: ({ state }) =>
+      every && state.data?.status !== 'PAID' && state.dataUpdateCount + state.errorUpdateCount < GIVE_UP_AFTER
+        ? every
+        : false,
+  }).data
+}
+
 export function useCancelOrder() {
   const client = useQueryClient()
   return useMutation({

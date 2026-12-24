@@ -55,6 +55,7 @@ type SiteChanges = Partial<Omit<Schema<'PublicSite'>, 'products'>> & {
 
 export const site = ({ extension, desktop, ...changes }: SiteChanges = {}): Schema<'PublicSite'> => ({
   signup_enabled: true,
+  online_payment: 'OFF',
   support_email: 'help@party.example',
   website_url: 'https://party.example',
   products: [
@@ -141,6 +142,8 @@ export const order = (changes: Partial<Schema<'OrderOut'>> = {}): Schema<'OrderO
   period_days: 30,
   reference: '',
   settled_at: null,
+  payment_started_at: null,
+  razorpay_payment_id: null,
   ...changes,
 })
 

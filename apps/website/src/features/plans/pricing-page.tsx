@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useOnlinePayment } from '@/components/payment'
 import { Lead } from '@/components/question'
 import { Selected } from '@/components/selected'
 import { entrance } from '@/lib/return-path'
@@ -57,7 +58,12 @@ function ChosenPlan() {
   )
 }
 
-const STEPS = [
+const HERE = [
+  { title: 'You choose', text: 'Make a free account and choose a plan. You see once more what is in it.' },
+  { title: 'You pay', text: 'By UPI, card or your bank, in a window of Razorpay. Party never sees your card.' },
+  { title: 'It runs', text: 'Your plan starts as soon as the payment has arrived. The days count from then on.' },
+]
+const BY_A_PERSON = [
   { title: 'You order', text: 'Choose a plan. Nothing is charged, and no card is asked for.' },
   { title: 'You pay', text: 'Your account then shows how to pay. The order waits until the payment has arrived.' },
   {
@@ -69,6 +75,7 @@ const STEPS = [
 function HowItWorks() {
   const email = useSite().data?.support_email
   const session = useSession()
+  const steps = useOnlinePayment() === 'OFF' ? BY_A_PERSON : HERE
   return (
     <section aria-label="How do I pay?" className="bg-moss">
       <div className="page pb-24 md:pb-32">
@@ -76,7 +83,7 @@ function HowItWorks() {
           <Selected>How do I pay?</Selected>
         </h2>
         <ol className="mt-8 grid gap-x-12 gap-y-8 md:ml-[8%] md:grid-cols-3">
-          {STEPS.map(({ title, text }, index) => (
+          {steps.map(({ title, text }, index) => (
             <li key={title} className="border-t border-control pt-4">
               <h3 className="text-xl font-semibold">
                 {index + 1}. {title}

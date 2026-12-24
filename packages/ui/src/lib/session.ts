@@ -22,7 +22,7 @@ type Options = {
   /** How the backend knows this page. Each has cookies of its own, so both can be signed in side by side. */
   client: 'web' | 'website'
   csrfCookie: string
-  /** Emptied when somebody else signs in or the session ends. */
+  /** Forgets everything when somebody else signs in or the session ends, except for queries with `meta: { isPublic: true }`. */
   queryClient: QueryClient
   onUser?: (user: CurrentUser) => void
 }
@@ -59,9 +59,15 @@ export function createSession({ client, csrfCookie, queryClient, onUser }: Optio
     return session.user
   }
 
+  /** What everybody may see stays: a part of the page that is still loading it would wait for ever. */
+  function forgetPerson() {
+    queryClient.removeQueries({ predicate: ({ meta }) => !meta?.isPublic })
+    queryClient.getMutationCache().clear()
+  }
+
   function begin(tokens: Schema<'TokenResponse'>) {
     // Another tab may have signed in as someone else: do not show them the previous person's data.
-    if (state.status === 'signed-in' && state.user.id !== tokens.user.id) queryClient.clear()
+    if (state.status === 'signed-in' && state.user.id !== tokens.user.id) forgetPerson()
     accessToken = tokens.access_token
     onUser?.(tokens.user)
     setState({ status: 'signed-in', user: tokens.user })
@@ -69,7 +75,7 @@ export function createSession({ client, csrfCookie, queryClient, onUser }: Optio
 
   function end(reason: 'none' | 'expired' | 'signed-out') {
     accessToken = null
-    queryClient.clear()
+    forgetPerson()
     setState({ status: 'signed-out', reason })
   }
 

@@ -275,3 +275,8 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Razorpay's payment window is a light page with a see-through ground. In a dark colour scheme that ground turns white. */
+.razorpay-checkout-frame {
+  color-scheme: light;
+}

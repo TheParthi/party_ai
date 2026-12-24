@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@quickassist/ui/button'
+import { useOnlinePayment } from '@/components/payment'
 import { useAccount } from '@/features/account/api'
 import { entrance } from '@/lib/return-path'
 import { useSession } from '@/lib/session'
@@ -22,6 +23,8 @@ export function PlanAction({ plan, onChoose }: PlanActionProps) {
   const account = useAccount().data
   const access = account?.access.find((one) => one.product === plan.product)
   const isMine = access?.plan_name === plan.name && access.source === (plan.is_free ? 'FREE' : 'PAID')
+  // Somebody who can pay here simply goes on: choosing the plan again takes up the order that waits.
+  const waits = useOnlinePayment() === 'OFF'
   const isOrdered = account?.orders.some(
     (order) => order.status === 'PENDING' && order.product === plan.product && order.plan_name === plan.name,
   )
@@ -32,7 +35,7 @@ export function PlanAction({ plan, onChoose }: PlanActionProps) {
     if (closed) return <p className="text-sm text-muted">New accounts cannot be made at the moment.</p>
     return <Choice to="/signup" label="Start free" />
   }
-  if (isOrdered) return <Choice to="/account#orders" label="Ordered. See how to pay" />
+  if (isOrdered && waits) return <Choice to="/account#orders" label="Ordered. See how to pay" />
   const label = isMine ? `Order ${plan.name} again` : `Choose ${plan.name}`
   return (
     <span className="flex flex-wrap items-center gap-x-6 gap-y-2">

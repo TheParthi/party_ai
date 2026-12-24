@@ -1,15 +1,16 @@
-/** Orders: the ones that wait for a payment say how to pay, the others are a short history. */
+/** Orders: the ones that wait can be paid, or say how to pay. The others are a short history. */
 import { useState } from 'react'
 import { Button } from '@quickassist/ui/button'
 import { ConfirmDialog } from '@quickassist/ui/confirm-dialog'
 import { StatusBadge, type StatusTone } from '@quickassist/ui/status-badge'
 import { formatDate, formatDay } from '@quickassist/ui/lib/format'
-import { PaymentNote } from '@/components/payment'
+import { PaymentNote, TestMode, useOnlinePayment } from '@/components/payment'
 import { ApiError } from '@/lib/api'
 import { reasonOf } from '@/lib/reason'
 import { formatPrice } from '../plans/format'
+import type { Payment } from '../plans/use-payment'
 import { PRODUCTS } from '../site/api'
-import { useCancelOrder, type Order } from './api'
+import { useCancelOrder, usePaymentCheck, type Order } from './api'
 
 const STATES: Record<Order['status'], { tone: StatusTone; words: string }> = {
   PENDING: { tone: 'pending', words: 'Waiting for the payment' },
@@ -18,7 +19,7 @@ const STATES: Record<Order['status'], { tone: StatusTone; words: string }> = {
   CANCELLED: { tone: 'neutral', words: 'Taken back by you' },
 }
 
-export function Orders({ orders }: { orders: Order[] }) {
+export function Orders({ orders, payment }: { orders: Order[]; payment: Payment }) {
   const pending = orders.filter(({ status }) => status === 'PENDING')
   const settled = orders.filter(({ status }) => status !== 'PENDING')
   if (orders.length === 0) return null
@@ -28,7 +29,7 @@ export function Orders({ orders }: { orders: Order[] }) {
       {pending.length > 0 && (
         <div className="mt-8 space-y-8">
           {pending.map((order) => (
-            <Pending key={order.id} order={order} />
+            <Pending key={order.id} order={order} payment={payment} />
           ))}
         </div>
       )}
@@ -37,9 +38,28 @@ export function Orders({ orders }: { orders: Order[] }) {
   )
 }
 
-function Pending({ order }: { order: Order }) {
+/** It is busy only for the order that is being paid. */
+export function PayButton({ order, payment, className }: { order: Order; payment: Payment; className?: string }) {
+  const busy = payment.stage.name === 'starting' || payment.stage.name === 'open'
+  return (
+    <Button
+      variant="primary"
+      className={className}
+      disabled={busy}
+      pending={busy && payment.order?.id === order.id}
+      onClick={() => void payment.pay(() => Promise.resolve(order))}
+    >
+      Pay {formatPrice(order.price)}
+    </Button>
+  )
+}
+
+function Pending({ order, payment }: { order: Order; payment: Payment }) {
+  const online = useOnlinePayment() !== 'OFF'
   const [asking, setAsking] = useState(false)
   const cancel = useCancelOrder()
+  // Somebody may have paid in an app on the phone and closed this page before it was told.
+  usePaymentCheck(order.payment_started_at ? order.id : undefined)
   const name = `${order.plan_name} for the ${PRODUCTS[order.product].inText}`
   return (
     <article
@@ -54,14 +74,30 @@ function Pending({ order }: { order: Order }) {
         </p>
       </div>
       <div className="space-y-4">
-        <h4 className="font-semibold">How to pay</h4>
-        <PaymentNote />
-        <p>
-          A person checks the payment and then switches the plan on. The {order.period_days} days start at that moment.
-        </p>
-        <Button onClick={() => setAsking(true)} className="h-11">
-          Take back this order
-        </Button>
+        {online ? (
+          <>
+            <p>
+              Pay in a window of Razorpay, by UPI, card or your bank. The {order.period_days} days start as soon as the
+              payment has arrived.
+            </p>
+            <TestMode />
+          </>
+        ) : (
+          <>
+            <h4 className="font-semibold">How to pay</h4>
+            <PaymentNote />
+            <p>
+              A person checks the payment and then switches the plan on. The {order.period_days} days start at that
+              moment.
+            </p>
+          </>
+        )}
+        <div className="flex flex-wrap gap-3">
+          {online && <PayButton order={order} payment={payment} className="h-11 px-6" />}
+          <Button onClick={() => setAsking(true)} className="h-11">
+            Take back this order
+          </Button>
+        </div>
       </div>
       <ConfirmDialog
         open={asking}
@@ -99,7 +135,11 @@ function Settled({ orders }: { orders: Order[] }) {
             <span className="tabular-nums md:text-right">{formatPrice(order.price)}</span>
             <span>
               <StatusBadge tone={tone}>{words}</StatusBadge>
-              {order.reference && <span className="block text-sm wrap-anywhere text-muted">{order.reference}</span>}
+              {[order.reference, order.razorpay_payment_id].filter(Boolean).map((number) => (
+                <span key={number} className="block text-sm wrap-anywhere text-muted">
+                  {number}
+                </span>
+              ))}
             </span>
           </li>
         )

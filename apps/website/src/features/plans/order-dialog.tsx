@@ -1,21 +1,78 @@
-/** Confirms the order of a plan, and then says how to pay for it. Nothing is charged on the site. */
-import { useState } from 'react'
+/** Confirms the choice of a plan. It is paid right away, or, while nobody can pay here, it says how to pay. */
+import { useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Button } from '@quickassist/ui/button'
 import { Dialog, DialogFooter } from '@quickassist/ui/dialog'
 import { FormError } from '@quickassist/ui/field'
 import { formatDay } from '@quickassist/ui/lib/format'
-import { PaymentNote } from '@/components/payment'
+import { PaymentNote, TestMode, useOnlinePayment } from '@/components/payment'
+import { PaymentError } from '@/lib/razorpay'
 import { reasonOf } from '@/lib/reason'
 import { useAccount, useOrderPlan, type Order } from '../account/api'
 import { PRODUCTS, type Plan } from '../site/api'
 import { formatPrice, limitsOf } from './format'
+import { PaymentDialog } from './payment-dialog'
+import { usePayment, type Payment } from './use-payment'
 
-export function OrderDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+type OrderDialogProps = { plan: Plan; onClose: () => void }
+
+export function OrderDialog(props: OrderDialogProps) {
+  const online = useOnlinePayment() !== 'OFF'
+  const payment = usePayment()
+  const { name } = payment.stage
+  if (name === 'idle' || name === 'starting' || name === 'not-started')
+    return online ? <PayNow {...props} payment={payment} /> : <PayLater {...props} />
+  return <PaymentDialog payment={payment} onClose={props.onClose} />
+}
+
+const offerOf = (plan: Plan) => `${formatPrice(plan.price)} for ${plan.period_days} days`
+
+function PayNow({ plan, onClose, payment }: OrderDialogProps & { payment: Payment }) {
+  const client = useQueryClient()
+  const { mutateAsync: order } = useOrderPlan()
+  const { stage } = payment
+  const starting = stage.name === 'starting'
+
+  async function place() {
+    const placed = await order(plan.id)
+    if (placed.price === plan.price && placed.period_days === plan.period_days) return placed
+    await client.invalidateQueries({ queryKey: ['site'] })
+    throw new PaymentError('This plan has just been changed. Look at it once more before you pay.')
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => !open && !starting && onClose()}
+      title={`${plan.name} for the ${PRODUCTS[plan.product].inText}`}
+      description={offerOf(plan)}
+    >
+      <Contents plan={plan}>
+        <p className="text-muted">
+          You pay in a window of Razorpay, by UPI, card or your bank. The plan starts at once and does not renew by
+          itself.
+        </p>
+        <TestMode />
+        <FormError message={stage.name === 'not-started' ? stage.reason : undefined} />
+        <DialogFooter>
+          <Button variant="primary" className="h-12 px-6" pending={starting} onClick={() => void payment.pay(place)}>
+            Pay {formatPrice(plan.price)}
+          </Button>
+          <Button className="h-12 px-6" disabled={starting} onClick={onClose}>
+            Not now
+          </Button>
+        </DialogFooter>
+      </Contents>
+    </Dialog>
+  )
+}
+
+/** The order waits until an administrator has seen the payment. */
+function PayLater({ plan, onClose }: OrderDialogProps) {
   const order = useOrderPlan()
   const [placed, setPlaced] = useState<Order>()
   const product = PRODUCTS[plan.product].inText
-  const price = `${formatPrice(plan.price)} for ${plan.period_days} days`
 
   async function submit() {
     try {
@@ -30,7 +87,7 @@ export function OrderDialog({ plan, onClose }: { plan: Plan; onClose: () => void
       open
       onOpenChange={(open) => !open && !order.isPending && onClose()}
       title={placed ? 'Your order is placed' : `Order ${plan.name} for the ${product}?`}
-      description={placed ? `${plan.name}, ${product}, ${price}` : price}
+      description={placed ? `${plan.name}, ${product}, ${offerOf(plan)}` : offerOf(plan)}
     >
       {placed ? (
         <div className="space-y-4">
@@ -47,15 +104,7 @@ export function OrderDialog({ plan, onClose }: { plan: Plan; onClose: () => void
           </DialogFooter>
         </div>
       ) : (
-        <div className="space-y-5">
-          <ul className="divide-y border-y">
-            {limitsOf(plan).map(({ amount, unit }) => (
-              <li key={unit} className="py-2.5">
-                <strong className="font-semibold">{amount}</strong> {unit}
-              </li>
-            ))}
-          </ul>
-          <Replaces plan={plan} />
+        <Contents plan={plan}>
           <p className="text-muted">Nothing is charged now. After ordering you see how to pay.</p>
           <FormError message={order.error ? reasonOf(order.error) : undefined} />
           <DialogFooter>
@@ -66,9 +115,25 @@ export function OrderDialog({ plan, onClose }: { plan: Plan; onClose: () => void
               Not now
             </Button>
           </DialogFooter>
-        </div>
+        </Contents>
       )}
     </Dialog>
+  )
+}
+
+function Contents({ plan, children }: { plan: Plan; children: ReactNode }) {
+  return (
+    <div className="space-y-5">
+      <ul className="divide-y border-y">
+        {limitsOf(plan).map(({ amount, unit }) => (
+          <li key={unit} className="py-2.5">
+            <strong className="font-semibold">{amount}</strong> {unit}
+          </li>
+        ))}
+      </ul>
+      <Replaces plan={plan} />
+      {children}
+    </div>
   )
 }
 

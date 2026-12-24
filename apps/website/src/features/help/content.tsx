@@ -42,7 +42,7 @@ export const keys: Topic = {
   ],
 }
 
-export const topics = (email?: string): Topic[] => [
+export const topics = ({ email, online }: { email?: string; online: boolean }): Topic[] => [
   {
     id: 'start',
     title: 'Getting started',
@@ -128,13 +128,32 @@ export const topics = (email?: string): Topic[] => [
       },
       {
         question: 'How do I pay?',
-        answer: (
+        answer: online ? (
+          <p>
+            Choose a plan on the page with the <To to="/pricing">prices</To> and pay by UPI, card or your bank, in a
+            window of Razorpay. The plan starts as soon as the payment has arrived. It does not renew by itself.
+          </p>
+        ) : (
           <p>
             You order a plan here, and your account shows how to pay. A person checks the payment and then switches the
             plan on. It does not renew by itself.
           </p>
         ),
       },
+      ...(online
+        ? [
+            {
+              question: 'I have paid, but my plan does not run',
+              answer: (
+                <p>
+                  Do not pay again. Open your <To to="/account">account</To>: it asks Razorpay about your payment. Some
+                  banks report a payment late, and your plan then starts by itself. When money has left your account and
+                  nothing has happened after a day, <To to="#contact">write to us</To> with the payment number.
+                </p>
+              ),
+            },
+          ]
+        : []),
     ],
   },
   {
@@ -155,6 +174,17 @@ export const topics = (email?: string): Topic[] => [
               is sent once without email addresses, phone numbers and links.
             </p>
           </>
+        ),
+      },
+      {
+        question: 'What happens to my payment details?',
+        answer: online ? (
+          <p>
+            You enter them in the window of Razorpay, and Party never sees them. Razorpay gets your name and your email
+            address from us and asks for your mobile number. We keep the number of the payment, the amount and the day.
+          </p>
+        ) : (
+          <p>There is no field for them on this website. We keep what you ordered, the amount and the day.</p>
         ),
       },
       {

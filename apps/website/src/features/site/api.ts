@@ -25,6 +25,7 @@ export function useSite() {
     queryKey: ['site'],
     queryFn: ({ signal }) => api.get<PublicSite>('/public/site', { signal }),
     staleTime: 60_000,
+    meta: { isPublic: true },
   })
 }
 

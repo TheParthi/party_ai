@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "test:browser": "node ../../infrastructure/scripts/hidden.mjs e2e/journey.mjs"
+    "test:browser": "node ../../infrastructure/scripts/hidden.mjs e2e/journey.mjs",
+    "test:payment": "node ../../infrastructure/scripts/hidden.mjs e2e/payment.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.1",

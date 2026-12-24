@@ -2,12 +2,12 @@
 import { formatDay } from '@quickassist/ui/lib/format'
 import { PRODUCTS } from '../site/api'
 import { forecastOf, isLow, isUsedUp, KIND_NAMES, leftOf, readingOf } from './amounts'
-import type { Access, Account, Allowance } from './api'
+import type { Access, Account, Allowance, Order } from './api'
 
 export type Summary = {
   title: string
   text: string
-  action: { to: string; label: string } | null
+  action: { to: string; label: string } | { pay: Order } | null
 }
 
 const PLANS = { to: '/pricing', label: 'See bigger plans' }
@@ -24,13 +24,19 @@ const list = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-export function summaryOf({ access, orders }: Account): Summary {
+/** `online`: orders can be paid on this page. */
+export function summaryOf({ access, orders }: Account, online: boolean): Summary {
   const pending = orders.find(({ status }) => status === 'PENDING')
   if (pending) {
+    const product = `It is for the ${PRODUCTS[pending.product].inText}.`
     return {
       title: `Your ${pending.plan_name} order waits for the payment`,
-      text: `It is for the ${PRODUCTS[pending.product].inText}. When the payment has arrived, a person switches the plan on, and you see it here.`,
-      action: { to: '#orders', label: 'See how to pay' },
+      ...(online
+        ? { text: `${product} It starts as soon as you have paid.`, action: { pay: pending } }
+        : {
+            text: `${product} When the payment has arrived, a person switches the plan on, and you see it here.`,
+            action: { to: '#orders', label: 'See how to pay' },
+          }),
     }
   }
   for (const one of access) {

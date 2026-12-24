@@ -1,4 +1,6 @@
+import { Notice } from '@quickassist/ui/states'
 import { useAccount } from '@/features/account/api'
+import { useSite } from '@/features/site/api'
 
 /** How to pay, in the words an administrator wrote. Line breaks count: it is often an account number and a name. */
 export function PaymentNote() {
@@ -21,5 +23,18 @@ export function PaymentNote() {
         'The way to pay will be shown here as soon as it is set up. Your order is kept until then.'
       )}
     </p>
+  )
+}
+
+/** Nobody can pay on the website before the server says so. */
+export const useOnlinePayment = () => useSite().data?.online_payment ?? 'OFF'
+
+/** Only with the test keys of Razorpay, which a published site cannot have. */
+export function TestMode() {
+  if (useOnlinePayment() !== 'TEST') return null
+  return (
+    <Notice tone="warning">
+      Test mode: no real money is taken. In the next window choose Netbanking and any bank, then press Success.
+    </Notice>
   )
 }

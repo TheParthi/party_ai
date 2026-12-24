@@ -46,6 +46,34 @@ test('prices that cannot be loaded can be asked for again', async () => {
   expect(await screen.findByText('₹199')).toBeVisible()
 })
 
+test('an old sign-in that turns out to have ended does not take the prices away', async () => {
+  const gate = () => {
+    let open!: () => void
+    return { opened: new Promise<void>((resolve) => (open = resolve)), open }
+  }
+  const pricesAsked = gate()
+  const sessionEnded = gate()
+  const { server } = openSite(
+    '/pricing',
+    {
+      'POST /auth/refresh': async () => {
+        await pricesAsked.opened
+        return fail(401, 'session_expired', 'Sign in again.')
+      },
+      'GET /public/site': async () => {
+        pricesAsked.open()
+        await sessionEnded.opened
+        return site()
+      },
+    },
+    user(),
+  )
+  expect(await screen.findByRole('link', { name: 'Sign in' })).toBeVisible()
+  sessionEnded.open()
+  expect(await screen.findByText('₹199')).toBeVisible()
+  expect(server.calls('GET /public/site')).toHaveLength(1)
+})
+
 test('a visitor signs up first and keeps the chosen plan', async () => {
   openSite('/pricing')
   const choose = await screen.findAllByRole('link', { name: 'Choose Pro' })
