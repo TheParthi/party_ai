@@ -1,3 +1,26 @@
+import logo from '../../../ui/brand/logo-small.svg?raw'
+import type { Theme } from '../api/theme'
+
+/** Scripts in a page do not see the settings, so the one that asks for them leaves the look of the account here. */
+export const look = globalThis as { quickassistTheme?: Theme }
+const SCHEMES: Record<Theme, string> = { DARK: 'dark', LIGHT: 'light', SYSTEM: 'light dark' }
+
+/** The tokens of packages/ui/src/theme.css. `!important`, because a page may style everything in it, and so our host. */
+const TOKENS = Object.entries({
+  sheet: 'light-dark(#ffffff, #0d0d0d)',
+  sunken: 'light-dark(#f3f3f2, #1c1c1c)',
+  ink: 'light-dark(#1c1c1b, #f2f2f2)',
+  muted: 'light-dark(#5c5c5a, #b0b0b0)',
+  rule: 'light-dark(#dcdcda, #2e2e2e)',
+  edge: 'light-dark(#dcdcda, #454545)',
+  signal: '#4fcf80',
+  'signal-hover': 'light-dark(#36b869, #74dd9b)',
+  'signal-ink': '#04140b',
+  danger: 'light-dark(#b3261e, #ff9186)',
+  'code-text': 'light-dark(#0b5a78, #8fcbe3)',
+  'code-value': 'light-dark(#7a4a00, #f0c879)',
+}).map(([name, value]) => `--${name}: ${value} !important;`)
+
 /** A place for our interface inside a web page: out of reach of the page's styles and scripts. */
 export function createLayer(css: string) {
   const host = document.createElement('div')
@@ -6,16 +29,16 @@ export function createLayer(css: string) {
   const root = host.attachShadow({ mode: 'closed' })
   const style = document.createElement('style')
   style.textContent = `
-    :host { color-scheme: light dark; }
+    :host { color-scheme: ${SCHEMES[look.quickassistTheme ?? 'DARK']} !important; ${TOKENS.join(' ')} }
     * { box-sizing: border-box; font: 500 14px/20px "Segoe UI", system-ui, sans-serif; }
-    .bar { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; background: light-dark(#fff, #212121);
-      color: light-dark(#1c1c1b, #f0f0f0); border: 1px solid light-dark(#dcdcda, #4a4a4a); box-shadow: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .35); }
+    .bar { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; background: var(--sheet);
+      color: var(--ink); border: 1px solid var(--edge); box-shadow: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .35); }
     button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; min-width: 32px;
       padding: 0 10px; border-radius: 6px; cursor: pointer; font: 600 14px/20px "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
-    button:hover { background: light-dark(#f3f3f2, #333); }
-    button:focus-visible { outline: 2px solid light-dark(#1c1c1b, #f0f0f0); outline-offset: -2px; }
-    button.main { background: #ffbe1a; color: #1c1c1b; }
-    button.main:hover { background: #f2ad00; }
+    button:hover { background: var(--sunken); }
+    button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+    button.main { background: var(--signal); color: var(--signal-ink); }
+    button.main:hover { background: var(--signal-hover); }
     button.icon { padding: 0; }
     button:disabled { cursor: not-allowed; opacity: .5; }
     svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -27,8 +50,8 @@ export function createLayer(css: string) {
 
 export const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`
 export const CLOSE_ICON = icon('<path d="M18 6 6 18M6 6l12 12"/>')
-export const MARK_ICON =
-  '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;stroke-width:3.5"><circle cx="11.5" cy="11.5" r="7"/><path d="m14 14 6 6"/></svg>'
+/** The logo. It keeps its own colours. */
+export const MARK_ICON = logo.replace('<svg ', '<svg aria-hidden="true" style="width:18px;height:18px;stroke:none" ')
 
 export function button(html: string, options: { label?: string; className?: string; onClick: () => void }) {
   const element = document.createElement('button')

@@ -38,8 +38,22 @@ address under Plans & Prices: the website then links there.
 |---|---|
 | Windows 10 and 11 | Windows app, and the extension in Chrome and Edge |
 | Mac, Linux | The extension in Chrome and Edge. Expected to work, not tested |
-| Mac app | Does not exist. It must be built, signed and tested on a Mac, with an Apple Developer account |
+| Mac app | Does not exist: [what it would need](#a-mac-app) |
 | iPhone, iPad | Not possible as an app like this one: iOS lets no app read or cover the screen of others, and Chrome there has no extensions |
+
+## A Mac app
+
+It could be offered on the website alone, without the App Store and without an Apple Developer account.
+
+- **A Mac to build and test on**, bought or rented. The parts that read the screen, the keys, the selected text and the sound are written for Windows
+  and have to be written again.
+- **Without an Apple Developer account** the Mac blocks the first start, and everybody has to allow it under System Settings, Privacy & Security,
+  [Open Anyway](https://support.apple.com/en-au/102445). A signature that costs nothing is enough for that.
+- **With the paid account** Apple checks the program before you offer it, and that block does not appear.
+
+Windows needs no store or account either. Without a certificate it shows a similar warning: [installation](../desktop/installation.md).
+The extension is different: Chrome lets ordinary users install one only [from its own store](https://developer.chrome.com/docs/extensions/how-to/distribute).
+From the website it can only be loaded in developer mode.
 
 ## Before it is public
 

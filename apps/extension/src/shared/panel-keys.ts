@@ -11,11 +11,13 @@ export function followKeys() {
   chrome.storage.local.onChanged.addListener(read)
   window.addEventListener('keydown', (event) => {
     const tabId = ownTab()
-    if (event.defaultPrevented || event.repeat || tabId === null) return
+    if (event.defaultPrevented || tabId === null) return
     const pressed = readPress(event)
     const command = pressed.isComplete && (Object.keys(keys) as Command[]).find((name) => keys[name] === pressed.keys)
     if (!command) return
     event.preventDefault()
+    // Held down, it is still ours, and still pressed only once.
+    if (event.repeat) return
     // Closing itself needs nobody else.
     if (command === 'toggle-panel') window.close()
     else void sendToBackground({ type: 'command', command, tabId })

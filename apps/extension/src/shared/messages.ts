@@ -5,6 +5,7 @@
  * sender may use it, and every field is checked.
  */
 import type { Reply } from '@/platform'
+import type { Theme } from '@/api/theme'
 import type { Rect, Viewport } from '@/shared/geometry'
 import { MAX_SELECTION_CHARS, SELECTION_ACTIONS, type SelectedText, type SelectionAction } from '@/shared/intents'
 import { isCommand, type Command, type KeyMap } from './commands'
@@ -27,10 +28,20 @@ export type ContentMessage =
   | { type: 'selection'; action: SelectionAction; selection: SelectedText }
   | { type: 'region-selected'; rect: Rect; viewport: Viewport }
   | { type: 'region-cancelled' }
+  | FrameSelection
 export type PageMessage = { type: 'renew-session' } | { type: 'command'; command: Command; tabId: number } | { type: 'start-capture'; tabId: number } | { type: 'cancel-capture'; tabId: number }
+/** Text selected inside a frame. The answer comes on the page around it. */
+export type FrameSelection = {
+  type: 'frame-selection'
+  action: SelectionAction
+  selection: SelectedText
+  /** Where the text is in its frame. Null in a frame within a frame, whose place nobody knows. */
+  place: Place | null
+}
+export type Place = { left: number; right: number; top: number; bottom: number }
 export type Message = ContentMessage | PageMessage
 
-export type PageSetup = { ok: true; on: boolean; bar: boolean; keys: KeyMap }
+export type PageSetup = { ok: true; on: boolean; bar: boolean; keys: KeyMap; theme: Theme }
 
 /** An answer beside the selected text goes over a port with this name. The first message is a `selection` or a `picture`. */
 export const ANSWER_PORT = 'answer'
@@ -46,8 +57,9 @@ export const SETUP_CHANGED = 'quickassist:setup-changed'
 /** The panel keeps a port with this name open while it listens. */
 export const LISTENING_PORT = 'listening'
 
-/** Sent to a page when the keys for its answer were pressed in the panel. */
+/** Sent to a page when the keys for its answer were pressed in the panel or in a frame. */
 export const TOGGLE_ANSWER = 'quickassist:toggle-answer'
+export const STOP_ANSWER = 'quickassist:stop-answer'
 
 /** Sent to the area selection inside a tab. */
 export const CANCEL_REGION = 'quickassist:cancel-region'
@@ -91,6 +103,13 @@ function fromContentScript(value: Record<string, unknown>): ContentMessage | nul
   }
 }
 
+/** Frames listen for the keys, and do nothing else. */
+function fromFrame(value: Record<string, unknown>): ContentMessage | null {
+  if (value.type === 'page-setup' || value.type === 'command') return fromContentScript(value)
+  const isPlace = value.place === null || areNumbers(value.place, 'left', 'right', 'top', 'bottom')
+  return value.type === 'frame-selection' && ACTIONS.includes(value.action as string) && isSelection(value.selection) && isPlace ? (value as ContentMessage) : null
+}
+
 function fromExtensionPage(value: Record<string, unknown>): PageMessage | null {
   if (value.type === 'renew-session') return { type: 'renew-session' }
   if (value.type === 'command') return isCommand(value.command) && Number.isInteger(value.tabId) ? (value as PageMessage) : null
@@ -103,8 +122,8 @@ export function readMessage(value: unknown, sender: chrome.runtime.MessageSender
   if (sender.id !== chrome.runtime.id || !isObject(value)) return null
   const isOwnPage = sender.url?.startsWith(chrome.runtime.getURL('')) ?? false
   if (isOwnPage) return fromExtensionPage(value)
-  // Only the top frame of a tab hosts our content scripts.
-  return sender.tab?.id !== undefined && sender.frameId === 0 ? fromContentScript(value) : null
+  if (sender.tab?.id === undefined || sender.frameId === undefined) return null
+  return sender.frameId === 0 ? fromContentScript(value) : fromFrame(value)
 }
 
 export const sendToBackground = (message: Message): Promise<Reply> => chrome.runtime.sendMessage(message)

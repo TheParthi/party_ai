@@ -71,7 +71,7 @@ export function Component() {
           </form>
         </div>
       </main>
-      <aside className="hidden items-end bg-signal p-12 text-signal-ink lg:flex">
+      <aside className="hidden items-end bg-board p-12 text-board-ink lg:flex">
         <p className="text-[clamp(3.5rem,6.2vw,6.5rem)] leading-[1.02] font-semibold tracking-[-0.025em] [font-stretch:88%]">
           Is it working?
           <br />

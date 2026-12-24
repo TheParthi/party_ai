@@ -65,7 +65,7 @@ export function SignInForm({ action = 'Sign in' }: { action?: string }) {
 export function SignIn({ expired }: { expired: boolean }) {
   return (
     <main className="flex min-h-dvh flex-col bg-sheet min-[800px]:flex-row">
-      <div className="bg-signal px-5 pt-14 pb-5 text-signal-ink min-[800px]:flex min-[800px]:flex-1 min-[800px]:items-end min-[800px]:p-12">
+      <div className="bg-board px-5 pt-14 pb-5 text-board-ink min-[800px]:flex min-[800px]:flex-1 min-[800px]:items-end min-[800px]:p-12">
         <p className="text-poster min-[800px]:text-poster-wide">
           What are you reading?
           <br />

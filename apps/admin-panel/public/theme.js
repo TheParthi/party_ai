@@ -4,8 +4,9 @@
   try {
     theme = localStorage.getItem('qa-theme')
   } catch {
-    // Storage can be blocked; the system theme is used.
+    // Storage can be blocked; the first look is used.
   }
-  var dark = theme === 'DARK' || (theme !== 'LIGHT' && matchMedia('(prefers-color-scheme: dark)').matches)
+  // Party is dark until somebody chooses otherwise.
+  var dark = theme === 'SYSTEM' ? matchMedia('(prefers-color-scheme: dark)').matches : theme !== 'LIGHT'
   document.documentElement.classList.toggle('dark', dark)
 })()

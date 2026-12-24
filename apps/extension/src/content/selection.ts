@@ -3,13 +3,13 @@
  * off until the user turns it on, appears only for text that is worth asking about, and sends nothing by itself.
  */
 import type { SelectionAction } from '@/shared/intents'
-import { button, CLOSE_ICON, createLayer, icon, MARK_ICON } from '@/shared/layer'
-import { readPress } from '@/shared/press'
+import { button, CLOSE_ICON, createLayer, icon, look, MARK_ICON } from '@/shared/layer'
 import { ON_SELECTION, type Command } from '~/shared/commands'
-import { SETUP_CHANGED, TOGGLE_ANSWER, type ContentMessage, type PageSetup } from '~/shared/messages'
+import { SETUP_CHANGED, STOP_ANSWER, TOGGLE_ANSWER, type ContentMessage, type FrameSelection, type PageSetup, type Place } from '~/shared/messages'
 import { selectionInPage } from '~/shared/page'
 import { anchorOf, place, type Anchor } from './anchor'
 import type { showAnswer } from './answer'
+import { followKeys } from './keys'
 
 const MIN_CHARS = 3
 const MAX_CHARS = 50_000
@@ -19,7 +19,7 @@ const scope = globalThis as Scope
 
 let layer: ReturnType<typeof createLayer> | null = null
 let anchor: Anchor | null = null
-let setup: PageSetup = { ok: true, on: false, bar: false, keys: {} }
+let setup: PageSetup = { ok: true, on: false, bar: false, keys: {}, theme: 'DARK' }
 let dismissed = false
 /** The text whose answer is on the page. The bar would cover it. */
 let answering = ''
@@ -59,8 +59,11 @@ async function run(action: SelectionAction, fallback = '') {
   hide()
   if (action === 'ASK') return void tell({ type: 'selection', action, selection })
   answering = String(window.getSelection())
+  await answer(action, selection, at)
+}
+async function answer(...request: Parameters<typeof showAnswer>) {
   if (!scope.quickassistAnswer) await tell({ type: 'load-answer' })
-  scope.quickassistAnswer?.(action, selection, at)
+  scope.quickassistAnswer?.(...request)
 }
 
 const ICONS = {
@@ -73,9 +76,9 @@ const ICONS = {
 const CSS = `
   .bar { position: fixed; border-radius: 20px; animation: in .12s ease-out; }
   .bar button { border-radius: 16px; }
-  .line { width: 1px; height: 20px; margin: 0 2px; background: light-dark(#dcdcda, #4a4a4a); }
-  .menu { position: fixed; display: grid; padding: 4px; border-radius: 12px; background: light-dark(#fff, #212121); color: light-dark(#1c1c1b, #f0f0f0);
-    border: 1px solid light-dark(#dcdcda, #4a4a4a); box-shadow: 0 10px 28px -8px rgb(0 0 0 / .35); }
+  .line { width: 1px; height: 20px; margin: 0 2px; background: var(--edge); }
+  .menu { position: fixed; display: grid; padding: 4px; border-radius: 12px; background: var(--sheet); color: var(--ink);
+    border: 1px solid var(--edge); box-shadow: 0 10px 28px -8px rgb(0 0 0 / .35); }
   .menu button { justify-content: flex-start; font-weight: 500; }
   @keyframes in { from { opacity: 0 } }
   @media (prefers-reduced-motion: reduce) { .bar { animation: none } }`
@@ -142,24 +145,41 @@ function update() {
 
 const isOurs = (event: Event) => layer !== null && event.composedPath().includes(layer.host)
 
-function onKeyDown(event: KeyboardEvent) {
-  if (event.key === 'Escape') hide()
-  if (!event.isTrusted || event.repeat || !setup.on || !isAlive() || !(event.ctrlKey || event.altKey || /^F\d+$/.test(event.key))) return
-  const { keys, isComplete } = readPress(event)
-  const found = isComplete && (Object.keys(setup.keys) as Command[]).find((command) => setup.keys[command] === keys)
-  if (!found) return
-  event.preventDefault()
-  event.stopImmediatePropagation()
-  const action = ON_SELECTION[found]
+const keysNow = () => (setup.on && isAlive() ? setup.keys : {})
+
+function onCommand(command: Command) {
+  const action = ON_SELECTION[command]
   if (action) return void run(action)
-  if (found === 'toggle-answer') return scope.quickassistAnswer?.toggle()
-  if (found === 'stop-answer') scope.quickassistAnswer?.stop()
-  void tell({ type: 'command', command: found })
+  if (command === 'toggle-answer') return scope.quickassistAnswer?.toggle()
+  void tell({ type: 'command', command })
+}
+
+/** In a frame there is no room for an answer, so the text goes to the page around it. */
+function onCommandInFrame(command: Command) {
+  const action = command === 'ask-selection' ? 'ASK' : ON_SELECTION[command]
+  const selection = read()
+  if (!action || !selection.text) return void tell({ type: 'command', command })
+  const field = isEditable(document.activeElement) ? document.activeElement : null
+  const { left, right, top, bottom } = anchorOf(window.getSelection(), field)()
+  void tell({ type: 'frame-selection', action, selection, place: window.parent === window.top ? { left, right, top, bottom } : null })
+}
+/** The frame with the keyboard is the one that the text comes from. */
+function answerFrame({ action, selection, place }: FrameSelection) {
+  const frame = document.activeElement
+  if (action === 'ASK' || !frame) return
+  hide()
+  answering = ''
+  void answer(action, selection, place && frame.matches('iframe, frame') ? anchorInFrame(frame, place) : anchorOf(null, frame))
+}
+const anchorInFrame = (frame: Element, inside: Place) => () => {
+  const { left, top } = frame.getBoundingClientRect()
+  return { left: left + inside.left, right: left + inside.right, top: top + inside.top, bottom: top + inside.bottom }
 }
 
 async function readSetup() {
   const reply = (await tell({ type: 'page-setup' })) as PageSetup | undefined
   if (reply?.ok) setup = reply
+  look.quickassistTheme = setup.theme
   if (!setup.on || !setup.bar) hide()
 }
 
@@ -169,7 +189,8 @@ function start() {
   document.addEventListener('mouseup', (event) => !isOurs(event) && setTimeout(update), { passive: true })
   document.addEventListener('keyup', (event) => (event.shiftKey || event.key === 'Shift') && !event.altKey && !event.ctrlKey && update(), { passive: true })
   document.addEventListener('mousedown', (event) => !isOurs(event) && hide(), { passive: true, capture: true })
-  window.addEventListener('keydown', onKeyDown, { capture: true })
+  window.addEventListener('keydown', (event) => event.key === 'Escape' && hide(), { passive: true, capture: true })
+  followKeys(keysNow, onCommand)
   const follow = () => {
     const bar = layer?.root.querySelector<HTMLElement>('.bar')
     layer?.root.querySelector('.menu')?.remove()
@@ -180,10 +201,29 @@ function start() {
   window.addEventListener('blur', () => layer && !document.hasFocus() && hide())
   chrome.runtime.onMessage.addListener((message) => {
     if (message === SETUP_CHANGED) void readSetup()
-    if (message === TOGGLE_ANSWER) scope.quickassistAnswer?.toggle()
+    else if (message === TOGGLE_ANSWER) scope.quickassistAnswer?.toggle()
+    else if (message === STOP_ANSWER) scope.quickassistAnswer?.stop()
+    else if ((message as FrameSelection).type === 'frame-selection') answerFrame(message as FrameSelection)
   })
   void readSetup().then(() => document.hasFocus() && update())
 }
 
+/** Most frames are advertisements that nobody uses, so nothing is asked before the mouse or the keyboard comes in. */
+function startInFrame() {
+  scope.quickassistRun = () => undefined
+  let isRead = false
+  const begin = () => {
+    if (!isRead) void readSetup()
+    isRead = true
+  }
+  followKeys(keysNow, onCommandInFrame)
+  window.addEventListener('focus', begin)
+  window.addEventListener('mouseover', begin, { passive: true, capture: true, once: true })
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message === SETUP_CHANGED && isRead) void readSetup()
+  })
+  if (document.hasFocus()) begin()
+}
+
 // The background brings this script into a page more than once.
-if (!scope.quickassistRun) start()
+if (!scope.quickassistRun) (window === window.top ? start : startInFrame)()

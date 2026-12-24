@@ -38,6 +38,18 @@ test('the demo by keyboard: Alt and a letter, and Escape', async () => {
   expect(within(page).queryByRole('status')).not.toBeInTheDocument()
 })
 
+test('a key that a demo uses does nothing else in the browser, also while it is held down', async () => {
+  openSite('/')
+  const page = await demo()
+  // The answer is false when the browser has been told to leave the key alone.
+  expect(fireEvent.keyDown(window, { code: 'KeyE', altKey: true })).toBe(false)
+  expect(fireEvent.keyDown(window, { code: 'KeyE', altKey: true, repeat: true })).toBe(false)
+  expect(within(page).getByRole('status')).toHaveTextContent(/^Explanation:/)
+  // Keys that no demo uses stay with the browser.
+  expect(fireEvent.keyDown(window, { code: 'KeyD', altKey: true })).toBe(true)
+  expect(fireEvent.keyDown(window, { code: 'KeyD', altKey: true, repeat: true })).toBe(true)
+})
+
 test('a picture of the chart can be taken without a mouse', async () => {
   const { actor } = openSite('/')
   const page = await demo()

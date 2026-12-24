@@ -23,7 +23,7 @@ class User(UuidMixin, TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(120))
     password_hash: Mapped[str] = mapped_column(String(255))
     status: Mapped[UserStatus] = enum_column(UserStatus, default=UserStatus.ACTIVE)
-    theme: Mapped[Theme] = enum_column(Theme, default=Theme.SYSTEM)
+    theme: Mapped[Theme] = enum_column(Theme, default=Theme.DARK)
     preferences: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     """``Preferences``. Only what the user has changed."""
     last_login_at: Mapped[datetime | None]

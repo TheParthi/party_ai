@@ -228,15 +228,27 @@ fn wait_until(limit: Duration, ready: impl Fn() -> bool) -> bool {
     true
 }
 
-fn press_copy() -> bool {
-    let key = |code: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS| INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: code, dwFlags: flags, ..Default::default() } },
-    };
-    let down = KEYBD_EVENT_FLAGS(0);
-    let keys = [key(VK_CONTROL, down), key(VK_C, down), key(VK_C, KEYEVENTF_KEYUP), key(VK_CONTROL, KEYEVENTF_KEYUP)];
+fn send(keys: &[INPUT]) -> bool {
     // SAFETY: plain values.
-    unsafe { SendInput(&keys, size_of::<INPUT>() as i32) == keys.len() as u32 }
+    unsafe { SendInput(keys, size_of::<INPUT>() as i32) == keys.len() as u32 }
+}
+fn key(code: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: code, dwFlags: flags, ..Default::default() } } }
+}
+
+fn press_copy() -> bool {
+    let down = KEYBD_EVENT_FLAGS(0);
+    send(&[key(VK_CONTROL, down), key(VK_C, down), key(VK_C, KEYEVENTF_KEYUP), key(VK_CONTROL, KEYEVENTF_KEYUP)])
+}
+
+/// The program in front saw Alt go down, but not the other key of our shortcut. When Alt comes up, it would take that for a
+/// press of Alt alone and open its menu. A key without a meaning in between tells it otherwise.
+pub fn keep_menu_shut() {
+    /// Windows gives this number to no key.
+    const NO_KEY: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+    if has_the_screen() {
+        send(&[key(NO_KEY, KEYBD_EVENT_FLAGS(0)), key(NO_KEY, KEYEVENTF_KEYUP)]);
+    }
 }
 
 /// Has the program copy its selection, reads it, and puts back what was on the clipboard before.
@@ -269,7 +281,8 @@ fn words_of(read: impl FnOnce(&mut [u16]) -> i32) -> String {
     String::from_utf16_lossy(&buffer[..length.min(buffer.len())])
 }
 
-pub fn read(may_copy: bool) -> Result<Selected, String> {
+/// `copying` is told before Ctrl+C is pressed and afterwards, because that may be a shortcut of ours.
+pub fn read(may_copy: bool, copying: impl Fn(bool)) -> Result<Selected, String> {
     let (window, is_test) = window_in_front();
     // SAFETY: both write no more than the buffer holds.
     let title = words_of(|buffer| unsafe { GetWindowTextW(window, buffer) });
@@ -303,7 +316,10 @@ pub fn read(may_copy: bool) -> Result<Selected, String> {
     if !wait_until(Duration::from_millis(1_500), || !held()) {
         return Err(KEYS_HELD.into());
     }
-    match through_clipboard(press_copy)? {
+    copying(true);
+    let copied = through_clipboard(press_copy);
+    copying(false);
+    match copied? {
         Some(text) => selected(text),
         None => Err(NOTHING.into()),
     }

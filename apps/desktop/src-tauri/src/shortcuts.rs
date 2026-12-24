@@ -12,7 +12,9 @@ use serde::Serialize;
 use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager, State};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-use windows::Win32::UI::Input::KeyboardAndMouse::{HOT_KEY_MODIFIERS, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DispatchMessageW, GetMessageW, HWND_MESSAGE, MSG, PostMessageW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP,
     WM_HOTKEY,
@@ -95,6 +97,10 @@ fn allowed(settings: &Settings, action: &str, text: &str) -> Result<Keys, String
     }
 }
 
+fn is_copy(keys: Keys) -> bool {
+    keys.modifiers == MOD_CONTROL && keys.code == u32::from(b'C')
+}
+
 /// The combinations to register, by the number of their action.
 fn wanted(settings: &Settings, state: &Now) -> Vec<(i32, Keys)> {
     if !settings.shortcuts_on || state.recording {
@@ -114,6 +120,7 @@ fn wanted(settings: &Settings, state: &Now) -> Vec<(i32, Keys)> {
             let Shortcut { keys: Some(keys), enabled: true } = chosen(settings, id) else { return None };
             Some((number as i32, allowed(settings, id, &keys).ok()?))
         })
+        .filter(|(_, keys)| !(state.copying && is_copy(*keys)))
         .collect()
 }
 
@@ -131,6 +138,8 @@ struct Now {
     reading: bool,
     /// It listens, and the last thing said can be answered.
     hearing: bool,
+    /// Party itself presses Ctrl+C, which must reach the other program.
+    copying: bool,
     /// Actions whose keys Windows did not give us.
     taken: HashMap<&'static str, &'static str>,
 }
@@ -190,6 +199,9 @@ impl Shortcuts {
                             }
                         }
                         WM_HOTKEY => {
+                            if leaves_alt_alone(message.lParam) {
+                                selection::keep_menu_shut();
+                            }
                             if let Some((action, _)) = ACTIONS.get(message.wParam.0) {
                                 pressed(&app, action);
                             }
@@ -226,6 +238,12 @@ impl Shortcuts {
         change(&mut self.now.lock().unwrap());
         self.apply(settings);
     }
+}
+
+/// The low half of what Windows says about a pressed shortcut holds Ctrl, Alt and Shift. With Ctrl, Alt opens no menu.
+fn leaves_alt_alone(pressed: LPARAM) -> bool {
+    let modifiers = HOT_KEY_MODIFIERS(pressed.0 as u32 & 0xFFFF);
+    modifiers.contains(MOD_ALT) && !modifiers.contains(MOD_CONTROL)
 }
 
 fn repeating(number: i32) -> HOT_KEY_MODIFIERS {
@@ -302,8 +320,17 @@ async fn run(app: &AppHandle, action: &str) {
         "clear" => panel::tell(app, json!({ "kind": "clear" })),
         _ => {
             // Read first: showing a window could end the selection.
-            let copy = app.state::<Store>().get().copy_selection;
-            let found = tauri::async_runtime::spawn_blocking(move || selection::read(copy)).await;
+            let settings = app.state::<Store>().get();
+            let ours = wanted(&settings, &app.state::<Shortcuts>().now.lock().unwrap()).iter().any(|(_, keys)| is_copy(*keys));
+            let handle = app.clone();
+            let found = tauri::async_runtime::spawn_blocking(move || {
+                selection::read(settings.copy_selection, |copying| {
+                    if ours {
+                        handle.state::<Shortcuts>().change(&settings, |now| now.copying = copying);
+                    }
+                })
+            })
+            .await;
             let intent = match found.map_err(|error| error.to_string()).and_then(|found| found) {
                 Ok(selection) => json!({ "kind": "selection", "action": on_selection, "selection": selection }),
                 Err(message) => json!({ "kind": "problem", "message": message }),
@@ -478,6 +505,22 @@ mod tests {
         let open = names(&on(), &Now { reading: true, ..Default::default() });
         assert!(READING.iter().all(|action| open.contains(action)));
         assert!(names(&on(), &Now { hearing: true, ..Default::default() }).contains(&SEND));
+    }
+
+    #[test]
+    fn ctrl_c_as_a_shortcut_is_given_back_while_party_copies() {
+        let mut settings = on();
+        settings.shortcuts.insert("answer".into(), Shortcut { keys: Some("Ctrl+C".into()), enabled: true });
+        assert!(names(&settings, &Now::default()).contains(&"answer"));
+        let copying = names(&settings, &Now { copying: true, ..Default::default() });
+        assert!(!copying.contains(&"answer") && copying.contains(&"explain"));
+    }
+
+    #[test]
+    fn only_alt_without_ctrl_would_open_a_menu() {
+        let pressed = |keys: &str| leaves_alt_alone(LPARAM(parse(keys).unwrap().modifiers.0 as isize | 0x41 << 16));
+        assert!(pressed("Alt+A") && pressed("Alt+Shift+A"));
+        assert!(!pressed("Ctrl+Alt+A") && !pressed("Ctrl+Shift+A") && !pressed("F8"));
     }
 
     #[test]

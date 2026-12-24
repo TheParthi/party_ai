@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { unreadable } from '../../../../infrastructure/scripts/readable.mjs'
 import { pause, readSettings, until } from '../app.mjs'
 import { answered, openMenu, signInBar } from '../steps.mjs'
 import { barShown, isShown, mainWindow, quickPanel, win32 } from '../win32.mjs'
@@ -21,6 +22,9 @@ export const settings = {
 }
 
 export default async function ({ test, stack, restart }) {
+  // An account of its own: the numbers of the plan are checked from the start, whatever other files have used.
+  const user = { email: 'meera@example.com', full_name: 'Meera Iyer', password: `Meera-${stack.password}` }
+  await stack.admin('POST', '/users', user)
   const folder = mkdtempSync(join(tmpdir(), 'quickassist-bar-'))
   const sound = join(folder, 'meeting.wav')
   const script = fileURLToPath(new URL('../../../../infrastructure/scripts/speak.ps1', import.meta.url))
@@ -51,7 +55,7 @@ export default async function ({ test, stack, restart }) {
       assert.equal((await win32('active', { handle })).handle, 0, 'the keyboard stays with the program the user works in')
       const website = bar.getByRole('link', { name: 'Make a free one on the website' })
       assert.equal(await website.getAttribute('href'), `${stack.website}/signup`)
-      await signInBar(bar, stack.user)
+      await signInBar(bar, user)
       await fits()
       assert.equal((await quickPanel(app)).topmost, true)
     })
@@ -71,7 +75,7 @@ export default async function ({ test, stack, restart }) {
     })
 
     await test('a resume tells answers what the field of the user is', async () => {
-      const account = await stack.client(stack.user.email, stack.user.password)
+      const account = await stack.client(user.email, user.password)
       await bar.getByRole('tab', { name: 'Settings' }).click()
       await button(/^Your resume/).click()
       const text = 'Asha Rao, asha@example.com. Backend developer with three years of Java and Spring Boot. Built a payments service.'
@@ -92,19 +96,24 @@ export default async function ({ test, stack, restart }) {
     })
 
     await test('the menu shows what is set up, and settings are kept', async () => {
-      await bar.getByText('20 text answers, 5 image answers, 15 minutes of listening left').waitFor()
+      // The step before read a resume and asked one question. Only the question counts as an answer of the plan.
+      await bar.getByText('19 text answers, 5 image answers, 15 minutes of listening left').waitFor()
       await button('See plan').click()
       await bar.getByRole('meter', { name: 'Windows app, text answers' }).waitFor()
+      await bar.getByText('2 requests this month').waitFor()
+      assert.deepEqual(await bar.evaluate(unreadable), [])
       await bar.getByRole('tab', { name: 'Settings' }).click()
       await fits()
       await bar.getByText('Light', { exact: true }).click()
       await until(() => readSettings().barTheme === 'LIGHT', 'the theme on disk')
+      assert.deepEqual(await bar.evaluate(unreadable), [])
       await bar.getByText('Dark', { exact: true }).click()
       await until(() => readSettings().barTheme === 'DARK', 'the theme on disk')
       await bar.getByRole('slider', { name: 'Chat opacity' }).fill('80')
       await until(() => readSettings().opacity === 80, 'the opacity on disk')
+      assert.deepEqual(await bar.evaluate(unreadable), [], 'the bar at its most see-through')
       await bar.getByRole('textbox', { name: 'Additional prompt' }).fill('Use short words.')
-      const account = await stack.client(stack.user.email, stack.user.password)
+      const account = await stack.client(user.email, user.password)
       await until(async () => (await account('GET', '/auth/me')).preferences.custom_instructions === 'Use short words.', 'the wish to be saved')
       await bar.keyboard.press('Escape')
       await state('Waiting for input')
@@ -233,8 +242,8 @@ export default async function ({ test, stack, restart }) {
       await bar.getByRole('tab', { name: 'Text' }).click()
       await answer('What is a mutex?')
       await answered(bar)
-      const account = await stack.client(stack.user.email, stack.user.password)
-      const { items } = await stack.admin('GET', `/users?search=${stack.user.email}`)
+      const account = await stack.client(user.email, user.password)
+      const { items } = await stack.admin('GET', `/users?search=${user.email}`)
       const { access } = await stack.admin('GET', `/users/${items[0].id}/access`)
       const { used } = access.find(({ product }) => product === 'DESKTOP').allowances.find(({ kind }) => kind === 'TEXT')
       assert.ok(used >= 1, 'the answer was counted')

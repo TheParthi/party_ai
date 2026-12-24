@@ -74,6 +74,21 @@ it('replaces the last answer, and puts it back when that fails', async () => {
   expect(shown(chat)).toEqual([['Hi', 'COMPLETE'], ['Second.', 'COMPLETE']])
 })
 
+it('waits for a stopped answer to be saved, and says so when a conversation is really gone', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 100 })
+  const chat = new Chat()
+  const gone = problem(404, 'not_found', 'This conversation does not exist.')
+  const saved = json({ id: 'c1', title: 'Stopped', total_messages: 0, messages: [] })
+  server.on('GET /conversations/c1', gone, saved)
+  await chat.open('c1')
+  expect(chat.get()).toMatchObject({ title: 'Stopped', activity: 'idle', error: null })
+  server.on('GET /conversations/c2', gone)
+  await chat.open('c2')
+  expect(chat.get()).toMatchObject({ activity: 'idle', error: { status: 404 } })
+  expect(server.sent('/conversations/c2')).toHaveLength(3)
+  vi.useRealTimers()
+})
+
 it('opens a stored conversation and its older messages', async () => {
   const chat = new Chat()
   const message = (sequence: number) => ({ id: `m${sequence}`, sequence, author: 'USER', content: `${sequence}`, status: 'COMPLETE', model_name: null })

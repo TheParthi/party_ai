@@ -1,4 +1,4 @@
-/* Tokens and base styles shared by the admin panel and the extension. */
+/* Tokens and base styles shared by the admin panel, the extension and the Windows application. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -10,9 +10,11 @@
   --muted: #5c5c5a;
   --rule: #dcdcda;
   --control: #858583;
-  --signal: #ffbe1a;
-  --signal-hover: #f2ad00;
-  --signal-ink: #1c1c1b;
+  --signal: #4fcf80;
+  --signal-hover: #36b869;
+  --signal-ink: #04140b;
+  --board: #000000;
+  --board-ink: #4fcf80;
   --success: #1b6e3c;
   --warning: #8f4a00;
   --warning-fill: #d96f00;
@@ -23,26 +25,29 @@
   --float: 0 1px 2px rgb(0 0 0 / 0.08), 0 12px 32px -8px rgb(0 0 0 / 0.22);
 }
 
+/* Black, with green for what can be pressed. The boxes on web pages have the same colours in packages/assistant/src/shared/layer.ts. */
 .dark {
   color-scheme: dark;
-  --frame: #181818;
-  --sheet: #212121;
-  --sunken: #2b2b2b;
-  --ink: #f0f0f0;
-  --muted: #adadad;
-  --rule: #383838;
-  --control: #7d7d7d;
-  --signal: #ffc53d;
-  --signal-hover: #ffd467;
-  --signal-ink: #1c1c1b;
-  --success: #7cc994;
+  --frame: #121212;
+  --sheet: #000000;
+  --sunken: #1c1c1c;
+  --ink: #f2f2f2;
+  --muted: #b0b0b0;
+  --rule: #2e2e2e;
+  --control: #7f7f7f;
+  --signal: #4fcf80;
+  --signal-hover: #74dd9b;
+  --signal-ink: #04140b;
+  --board: #000000;
+  --board-ink: #4fcf80;
+  --success: #5fd68c;
   --warning: #f2a45c;
   --warning-fill: #f2a45c;
   --danger: #ff9186;
   --danger-hover: #ffaba2;
   --danger-ink: #1c1c1b;
-  --overlay: rgb(0 0 0 / 0.6);
-  --float: 0 0 0 1px #3d3d3d, 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --overlay: rgb(0 0 0 / 0.7);
+  --float: 0 0 0 1px #3d3d3d, 0 16px 40px -8px rgb(0 0 0 / 0.8);
 }
 
 @theme inline {
@@ -59,6 +64,8 @@
   --color-signal: var(--signal);
   --color-signal-hover: var(--signal-hover);
   --color-signal-ink: var(--signal-ink);
+  --color-board: var(--board);
+  --color-board-ink: var(--board-ink);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-warning-fill: var(--warning-fill);

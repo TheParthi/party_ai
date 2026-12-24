@@ -130,14 +130,24 @@ export class Chat {
     const loading = (this.running = new AbortController())
     this.set({ conversationId, activity: 'loading' })
     try {
-      const found = await api.get<Schema<'ConversationDetail'>>(`/conversations/${conversationId}`, {
-        query: { limit: PAGE },
-        signal: loading.signal,
-      })
-      this.show(found)
+      this.show(await this.stored(conversationId, loading.signal))
     } catch (error) {
       if (!loading.signal.aborted) this.set({ activity: 'idle', error: asApiError(error) })
     }
+  }
+
+  /** An answer that was stopped is saved a moment after it says so here. Whoever opens it at once gets it then, not an error. */
+  private async stored(conversationId: string, signal: AbortSignal) {
+    const read = () => api.get<Schema<'ConversationDetail'>>(`/conversations/${conversationId}`, { query: { limit: PAGE }, signal })
+    for (const wait of [300, 1200]) {
+      try {
+        return await read()
+      } catch (error) {
+        if (signal.aborted || !(error instanceof ApiError) || error.status !== 404) throw error
+      }
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+    return read()
   }
 
   private show(found: Schema<'ConversationDetail'>) {

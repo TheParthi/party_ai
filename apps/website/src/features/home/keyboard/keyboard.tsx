@@ -39,7 +39,7 @@ export function Keyboard() {
             Alt
           </span>
           <p className="max-w-64 min-w-0 self-center pl-3 text-sm text-muted">
-            Hold Alt, press a letter. You can change every key.
+            Hold Alt, press a letter. You can change every one, also to keys like Ctrl and J.
           </p>
         </div>
       </div>

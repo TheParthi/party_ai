@@ -14,7 +14,7 @@ const ENTRY = 'link inline-flex min-h-11 min-w-11 items-center'
 export function Footer() {
   const email = useSite().data?.support_email
   return (
-    <footer className="bg-under">
+    <footer className="border-t">
       <div className="page flex flex-col gap-8 py-12 md:flex-row md:items-start md:justify-between">
         <div className="space-y-3">
           <Brand />

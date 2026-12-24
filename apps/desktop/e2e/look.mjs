@@ -1,6 +1,7 @@
 // Pictures of every screen, for looking at them. Usage: node e2e/look.mjs <folder>
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { unreadable } from '../../../infrastructure/scripts/readable.mjs'
 import { startStack } from '../../extension/e2e/stack.mjs'
 import { clearProfile, openApp, writeSettings } from './app.mjs'
 
@@ -19,6 +20,7 @@ const shot = async (name) => {
   // React keeps the empty sheet of a page that is loaded for the first time for 300 ms.
   await page.waitForTimeout(500)
   await page.screenshot({ path: join(folder, `${name}.png`) })
+  for (const text of await page.evaluate(unreadable)) console.log(`${name}: too pale: ${text}`)
 }
 const step = async (name, action) => {
   try {

@@ -36,7 +36,7 @@ export function ListeningBar() {
   return (
     <div role="region" aria-label="Listening" className={cn('flex min-h-11 shrink-0 items-center gap-1 px-1.5 text-sm', paused ? 'border-b bg-sunken' : 'bg-ink text-sheet')}>
       <Button size="sm" variant="ghost" className={`min-w-0 flex-1 justify-start px-2 ${colours}`} onClick={() => update({ view: 'meeting' })} title="Show the meeting">
-        <Captions aria-hidden className={status === 'listening' ? 'text-signal' : undefined} />
+        <Captions aria-hidden className={status === 'listening' ? 'text-signal dark:text-signal-ink' : undefined} />
         <span role="status" className="truncate">
           {WORDS[status]}
         </span>

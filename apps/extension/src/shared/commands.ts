@@ -60,16 +60,3 @@ export async function readKeys(): Promise<KeyMap> {
   const all = COMMANDS.map(({ command, keys }) => [command, command in chosen ? chosen[command] : keys] as const)
   return Object.fromEntries(all.filter(([, keys]) => keys))
 }
-
-const KEPT = ['Ctrl+T', 'Ctrl+N', 'Ctrl+W', 'Ctrl+Shift+T', 'Ctrl+Shift+N', 'Ctrl+Shift+W', 'Ctrl+Tab', 'Ctrl+Shift+Tab', 'Alt+F4', 'Alt+Tab', 'Alt+Space', 'F11']
-const EDITING = ['Ctrl+A', 'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+Z', 'Ctrl+Y']
-
-/** Why these keys cannot be used, or null. */
-export function refuseKeys(command: Command, keys: string, used: KeyMap): string | null {
-  if (keys.includes('Win+')) return 'Windows keeps the combinations with its own key.'
-  if (!/^(Ctrl|Alt)\+/.test(keys) && !/^(Shift\+)?F\d+$/.test(keys)) return 'Use Ctrl or Alt together with another key, or a function key.'
-  if (KEPT.includes(keys)) return 'Chrome or Windows keeps these keys for itself. Choose others.'
-  if (EDITING.includes(keys)) return 'These keys are needed for copying and editing. Choose others.'
-  const other = COMMANDS.find((row) => row.command !== command && used[row.command] === keys)
-  return other ? `“${other.label}” has these keys already.` : null
-}

@@ -1,14 +1,14 @@
 // Tests of the real application: the built program, the real backend, and a scripted model provider.
 //   npm run test:app              all files
-//   npm run test:app -- capture   only files whose name contains "capture"
+//   npm run test:app -- capture   only files whose name contains "capture"; several names are possible
 // Build the program first: npm run build:test
 import { readdirSync } from 'node:fs'
 import { startStack } from '../../extension/e2e/stack.mjs'
 import { clearProfile, database, openApp, ports, takesRecording, writeSettings } from './app.mjs'
 import { startGate } from './gate.mjs'
 
-const only = process.argv[2] ?? ''
-const files = readdirSync(new URL('tests/', import.meta.url)).filter((name) => name.includes(only))
+const only = process.argv.length > 2 ? process.argv.slice(2) : ['']
+const files = readdirSync(new URL('tests/', import.meta.url)).filter((name) => only.some((part) => name.includes(part)))
 const stack = await startStack({ port: ports.backend, providerPort: ports.provider, database })
 if (!takesRecording) stack.canListen = false
 const gate = await startGate(ports.gate, ports.backend)

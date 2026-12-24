@@ -226,7 +226,7 @@ test('settings are saved with the account, and the opacity on this computer', as
   fireEvent.change(screen.getByRole('slider', { name: 'Chat opacity' }), { target: { value: '80' } })
   expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.8')
   await waitFor(() => expect(rust.called('settings_change').at(-1)).toEqual({ change: { opacity: 80 } }))
-  expect(screen.getByText('v0.16.0')).toBeInTheDocument()
+  expect(screen.getByText('v0.17.0')).toBeInTheDocument()
 })
 
 test('a resume is uploaded, and what was found can be corrected and removed', async () => {

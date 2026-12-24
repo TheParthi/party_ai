@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { answered, ask, signIn } from '../browser.mjs'
 import { until } from '../targets.mjs'
+import { unreadable } from '../../../../infrastructure/scripts/readable.mjs'
 
 export default async function ({ test, stack, browser, restart }) {
   let panel
@@ -31,6 +32,7 @@ export default async function ({ test, stack, browser, restart }) {
   await test('the toolbar button opens the popup, and the popup opens the side panel', async () => {
     panel = await browser.openPanel()
     await panel.seen('Sign in to Party')
+    assert.deepEqual(await panel.evaluate(unreadable), [])
   })
 
   await test('a wrong password is refused', async () => {
@@ -49,6 +51,7 @@ export default async function ({ test, stack, browser, restart }) {
   await test('the panel offers answers beside selected text while they are off', async () => {
     await panel.seen('See answers under the text you select')
     assert.ok(await panel.canPress('Turn on for all sites'))
+    assert.deepEqual(await panel.evaluate(unreadable), [])
     if (process.env.QA_SHOTS) writeFileSync(`${process.env.QA_SHOTS}/panel-start.png`, await panel.screenshot())
   })
 
@@ -56,6 +59,8 @@ export default async function ({ test, stack, browser, restart }) {
     const keys = async () => (await browser.storage()).local.keys
     await panel.click('Menu')
     await panel.click('Settings')
+    await panel.seen('Shortcuts')
+    assert.deepEqual(await panel.evaluate(unreadable), [])
     await panel.click('Change the keys for: Answer the selected question*')
     await panel.press('e', 'KeyE', 1)
     await panel.seen('has these keys already')

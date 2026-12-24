@@ -153,6 +153,12 @@ describe('settings', () => {
     expect(await saved()).toBeUndefined()
     await user.keyboard('{Control>}{Shift>}k{/Shift}{/Control}')
     await waitFor(async () => expect(await saved()).toEqual({ 'answer-selection': 'Ctrl+Shift+K' }))
+    // A key of the browser may be taken, and the row says what it no longer does.
+    await user.click(await screen.findByRole('button', { name: /Answer the selected question\. Now Ctrl\+Shift\+K/ }))
+    await user.keyboard('{Control>}t{/Control}')
+    expect(screen.getByRole('alert')).toHaveTextContent('Chrome or Windows keeps these keys')
+    await user.keyboard('{Control>}p{/Control}')
+    expect(await screen.findByText(/^Otherwise these keys print\./)).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: /Explain the selected text\. Now Alt\+E/ }))
     await user.keyboard('{Backspace}')
     expect(await screen.findByRole('button', { name: /Explain the selected text\. Now none/ })).toBeInTheDocument()

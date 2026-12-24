@@ -39,7 +39,14 @@ What happens with keys that cannot be used:
 | Combinations with the Windows key, F12, and what Windows needs, such as Ctrl+Alt+Del or Alt+F4 | Refused |
 | Keys of another action | Refused, and the other action is named |
 | Keys that another program has registered | Windows refuses them. The row says so and the others keep working |
-| Keys that browsers or Office use, such as Ctrl+1 to Ctrl+3 (tabs of the browser) or Ctrl+Shift+T | Accepted. A note says what they do elsewhere |
+| Keys that other programs use, such as Ctrl+1 to Ctrl+3 (tabs of the browser), Ctrl+J or Alt with a letter | Accepted. A note says what stops working elsewhere |
+
+Letters, digits, marks such as the comma, function keys, Space, arrows and editing keys can all be chosen.
+
+**A key that Party has does only that.** Windows gives it to Party and to no other program, also while it is held down. Two cases need care:
+Ctrl+C may be a shortcut although Party sometimes copies a selection with it, so Party gives it back for that moment. And letting go of Alt after a
+shortcut such as Alt+J could open the menu of the program in front; Party sends a key without a meaning in between, which prevents it. That last part has
+only been tested up to the moment of sending, because it needs the visible screen.
 
 Party asks Windows for exactly these combinations (`RegisterHotKey`). It installs no keyboard hook, so it cannot see any other key.
 
@@ -65,6 +72,10 @@ its title. Alt+H hides it, also while it is being written, and brings it back; t
 Change any of them under **Settings, Shortcuts**: press the keys that are shown, then the new ones. Backspace removes them, Esc leaves them.
 **Reset all keys** restores the table. A combination needs Ctrl or Alt, or a function key; keys that Chrome or Windows keeps, and keys of another action, are refused with the reason.
 Changes work at once in pages that are open. These keys work on the sites you turned on, and in the panel. They cannot work on Chrome's own pages or in the Web Store.
+
+**A key that Party has does only that.** Neither the page nor Chrome reacts to it, also while it is held down, while you type in a field, and inside
+frames of the page. Ctrl+P can therefore answer a question instead of printing; the settings say what you give up. Where answers beside text are off,
+the key does what it always did. Ctrl+T, Ctrl+N, Ctrl+W, Alt+F4 and a few more are refused, because Chrome and Windows never hand them over.
 
 Chrome also has a list of its own for every extension, which works on all sites. It gives Party Alt+Space (open the panel), Alt+Shift+S (capture),
 Alt+Shift+Q (ask about selected text) and Alt+Shift+K (Code) when they are free at installation. Only Chrome can change those: Settings, Shortcuts has a button that opens

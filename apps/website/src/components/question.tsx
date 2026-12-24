@@ -6,12 +6,12 @@ type QuestionProps = {
   id?: string
   /** What a visitor asks at this point of the page. */
   title: string
-  ground?: 'frame' | 'moss' | 'under'
+  ground?: 'frame' | 'moss'
   children: ReactNode
   className?: string
 }
 
-const GROUNDS = { frame: 'bg-frame', moss: 'bg-moss', under: 'bg-under' }
+const GROUNDS = { frame: 'bg-frame', moss: 'bg-moss' }
 
 /** A part of the page: a selected question that lies across the seam, and its answer below. */
 export function Question({ id, title, ground = 'frame', children, className }: QuestionProps) {

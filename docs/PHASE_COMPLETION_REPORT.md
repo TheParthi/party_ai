@@ -1,6 +1,6 @@
 # Phase completion report
 
-State on 24 December 2026, version 0.16.0. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
+State on 24 December 2026, version 0.17.0. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -26,20 +26,20 @@ model on a local server, through the OpenAI-compatible provider. The same is tru
 
 ## Checks
 
-`npm run check` for version 0.16.0, 24 December 2026: all 28 checks passed.
+The 28 checks of `npm run check` for version 0.17.0, 24 December 2026, in parts: all passed.
 
 | Check | Result |
 |---|---|
 | Backend unit tests | 297 passed |
 | Backend integration tests, on PostgreSQL | 341 passed |
 | Admin panel tests | 81 passed |
-| Website tests | 92 passed |
+| Website tests | 93 passed |
 | A customer's way through the built website (`npm run test:journey`) | 12 passed |
-| Extension unit and component tests | 202 passed |
-| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.16.0 all eight files in Chromium, without the three display scales |
+| Extension unit and component tests | 208 passed |
+| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed. Chrome and Edge themselves not again |
 | Windows application, component tests | 59 passed |
-| Windows application, native tests in Rust, and lint | 38 passed |
-| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.16.0 all of it again: 62 passed, 2 left out |
+| Windows application, native tests in Rust, and lint | 41 passed |
+| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.17.0 all of it again: 62 passed, 2 left out |
 | Installer: install, start, upgrade, uninstall (`test:install`) | 6 passed for 0.13.0, unsigned; not run since: it would replace the program that is installed on the development computer. Phase 9 also with a test certificate |
 | Backend lint, format, types (Ruff, mypy) | Passed |
 | Admin panel and website: lint, types, production build | Passed. Vite warns that the main bundle is over 500 kB |
@@ -180,6 +180,21 @@ alone; an application for the Mac, which must be built on one.
 Found and fixed on the way: at the start the hidden large window of the Windows application took the keyboard from the program somebody worked in;
 used and remaining minutes were both rounded down and did not add up; the website relied on a font that only another package
 had asked for, so its container could not be built.
+
+### Version 0.17.0: keys and colours
+
+| Criterion | Evidence |
+|---|---|
+| Any key can be chosen, and those that cannot be given say why | Tests of the rules in the extension and in Rust; `4-shortcuts.mjs`: a key of another program is refused by Windows, a change is kept after a restart |
+| A chosen key does nothing else on a page | `9-keys.mjs` in the real extension: the page does not get it, also in a frame, held down, and on a page that stops events |
+| A chosen key does nothing else in Windows | Windows gives a registered key to Party alone. That the Alt menu stays shut and copying sends no other keys is covered by native tests of the logic only |
+| Black and green everywhere, and readable | Every page of the website and admin panel at two widths, the panel of the extension, and every screen of the Windows app in light and dark, measured and looked at. `1-session.mjs` and `6-bar.mjs` now measure the contrast of all visible text |
+
+**Not tested:** chosen keys pressed by hand in other programs on the visible screen.
+
+Found and fixed on the way: large headings were black on black after a new colour had the name of an existing text size; a conversation opened right after its
+answer was stopped said that it does not exist, because the server saves it a moment later; two test runs side by side could use the same port;
+one test only passed when it ran alone.
 
 ## Verified by running it
 

@@ -1,6 +1,6 @@
 /*
- * The bar. Near-black and slightly see-through, so that it reads as a layer above the user's work and not as one more
- * window. Colour is left to the work below it: the bar itself has none, apart from the red of a problem and of listening.
+ * The bar. Black and slightly see-through, so that it reads as a layer above the user's work and not as one more window.
+ * Green is what can be pressed; red means a problem, or listening.
  */
 html.bar {
   --glass-rgb: 246 246 245;
@@ -13,6 +13,10 @@ html.bar {
   --lift-more: rgb(0 0 0 / 0.13);
   --cap: rgb(255 255 255 / 0.75);
   --tile: rgb(255 255 255 / 0.8);
+  --picked: rgb(255 255 255 / 0.9);
+  --press: rgb(23 104 59 / 0.14);
+  --press-more: rgb(23 104 59 / 0.24);
+  --press-edge: #17683b;
   --live: #b3261e;
 
   --sheet: #fafaf9;
@@ -21,31 +25,37 @@ html.bar {
   --muted: #3a3a3d;
   --rule: rgb(0 0 0 / 0.14);
   --control: rgb(0 0 0 / 0.5);
-  --signal: #1d1d20;
-  --signal-hover: #38383d;
+  --signal: #17683b;
+  --signal-hover: #1f8049;
   --signal-ink: #ffffff;
+  --danger: #9c1f16;
   --radius-control: 9px;
 }
 html.bar.dark {
-  --glass-rgb: 22 22 25;
+  --glass-rgb: 10 10 10;
   --edge: rgb(255 255 255 / 0.16);
   --lift: rgb(255 255 255 / 0.09);
-  --group: rgb(255 255 255 / 0.14);
+  --group: rgb(255 255 255 / 0.1);
   --over: rgb(255 255 255 / 0.06);
-  --field: rgb(0 0 0 / 0.25);
+  --field: rgb(0 0 0 / 0.35);
   --lift-more: rgb(255 255 255 / 0.17);
-  --cap: rgb(0 0 0 / 0.5);
-  --tile: rgb(0 0 0 / 0.55);
-  --live: #ff7b70;
+  --cap: rgb(0 0 0 / 0.55);
+  --tile: rgb(255 255 255 / 0.1);
+  --picked: rgb(255 255 255 / 0.16);
+  --press: rgb(79 207 128 / 0.2);
+  --press-more: rgb(79 207 128 / 0.32);
+  --press-edge: #4fcf80;
+  --live: #ff8478;
 
-  --sheet: #1d1d21;
+  --sheet: #111111;
   --ink: #f6f6f7;
   --muted: #ececef;
   --rule: rgb(255 255 255 / 0.13);
   --control: rgb(255 255 255 / 0.42);
-  --signal: #ecebe5;
-  --signal-hover: #ffffff;
-  --signal-ink: #1c1c1e;
+  --signal: #4fcf80;
+  --signal-hover: #74dd9b;
+  --signal-ink: #04140b;
+  --danger: #ffb0a6;
 }
 
 html.bar,
@@ -122,8 +132,8 @@ html.bar #root {
   height: 32px;
   padding: 0 12px 0 5px;
   border-radius: 999px;
-  background: var(--group);
-  box-shadow: inset 0 0 0 1px var(--edge);
+  background: var(--press);
+  box-shadow: inset 0 0 0 1px var(--press-edge);
   color: var(--ink);
   font-size: 14px;
   transition: background-color 120ms;
@@ -136,9 +146,11 @@ html.bar #root {
   height: 15px;
 }
 .bar .chip:hover {
-  background: var(--lift-more);
+  background: var(--press-more);
 }
 .bar .chip:disabled {
+  background: var(--group);
+  box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--muted);
 }
 .bar .thumb {
@@ -238,7 +250,7 @@ html.bar #root {
 }
 
 .bar .bg-signal .caps > span {
-  background: rgb(0 0 0 / 0.12);
+  background: rgb(0 0 0 / 0.14);
 }
 html.bar:not(.dark) .bg-signal .caps > span {
   background: rgb(255 255 255 / 0.2);
@@ -426,11 +438,8 @@ html.bar:not(.dark) .bg-signal .caps > span {
   background: var(--lift);
 }
 .bar .segments label:has(:checked) {
-  background: rgb(255 255 255 / 0.9);
+  background: var(--picked);
   font-weight: 600;
-}
-.bar.dark .segments label:has(:checked) {
-  background: rgb(255 255 255 / 0.24);
 }
 .bar .segments label:has(:focus-visible) {
   outline: 2px solid var(--ink);

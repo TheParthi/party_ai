@@ -12,7 +12,7 @@
 | Chromium of Playwright | **Tested**, the same tests |
 | Chrome 120 to 158 | Expected. 120 is the oldest the extension accepts |
 | Chrome on Mac and Linux | Expected, not tested |
-| Windows app on a Mac | Does not exist. It has to be built, signed and tested on a Mac: [which computers](../plans/website.md#which-computers) |
+| Windows app on a Mac | Does not exist: [what it would need](../plans/website.md#a-mac-app) |
 | iPhone, iPad | Not possible: [why](../plans/website.md#which-computers) |
 | Firefox, Safari | Not supported |
 | Display scaling 100, 150, 200% in the browser | **Tested**, with zoom of 75 to 150% |

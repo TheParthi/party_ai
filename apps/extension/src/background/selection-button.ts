@@ -13,7 +13,17 @@ export async function syncSelectionButton() {
   if (matches.length === 0) {
     if (existing) await chrome.scripting.unregisterContentScripts({ ids: [ID] })
   } else {
-    const script = { id: ID, js: [FILE], matches, excludeMatches: hiddenSites, runAt: 'document_idle' as const }
+    const script = {
+      id: ID,
+      js: [FILE],
+      matches,
+      excludeMatches: hiddenSites,
+      // Before the scripts of the page, or they would hear our keys first.
+      runAt: 'document_start' as const,
+      // Whoever works in a frame presses keys there. Editors often write in one without an address.
+      allFrames: true,
+      matchOriginAsFallback: true,
+    }
     if (existing) await chrome.scripting.updateContentScripts([script])
     else await chrome.scripting.registerContentScripts([script])
   }
@@ -27,7 +37,7 @@ async function updateOpenPages(matches: string[]) {
   await Promise.all(
     tabs.map(async ({ id }) => {
       // Pages that are asleep, or that Chrome protects, are left alone.
-      if (allowed.has(id)) await chrome.scripting.executeScript({ target: { tabId: id! }, files: [FILE] }).catch(() => undefined)
+      if (allowed.has(id)) await chrome.scripting.executeScript({ target: { tabId: id!, allFrames: true }, files: [FILE] }).catch(() => undefined)
       await tellPage(id!)
     }),
   )

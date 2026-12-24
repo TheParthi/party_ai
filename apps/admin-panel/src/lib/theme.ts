@@ -4,7 +4,7 @@ export type Theme = Schema<'Theme'>
 
 const KEY = 'qa-theme'
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
-let current: Theme = 'SYSTEM'
+let current: Theme = 'DARK'
 
 function paint() {
   const dark = current === 'DARK' || (current === 'SYSTEM' && systemDark().matches)
@@ -24,9 +24,9 @@ export function applyTheme(theme: Theme) {
 
 export function watchSystemTheme() {
   try {
-    current = (localStorage.getItem(KEY) as Theme | null) ?? 'SYSTEM'
+    current = (localStorage.getItem(KEY) as Theme | null) ?? 'DARK'
   } catch {
-    current = 'SYSTEM'
+    current = 'DARK'
   }
   systemDark().addEventListener('change', paint)
 }

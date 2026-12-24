@@ -25,7 +25,7 @@ export function Chart({ chosen, onChoose }: { chosen: boolean; onChoose: () => v
         {CHART.map(({ month, rain }) => (
           <div key={month} className="flex h-full flex-1 flex-col items-center justify-end">
             <span className="tabular-nums">{rain}</span>
-            <div className="w-full bg-[#3f564a]" style={{ height: `${(rain / TOP) * 100}%` }} />
+            <div className="w-full bg-[#4a4a4a]" style={{ height: `${(rain / TOP) * 100}%` }} />
           </div>
         ))}
       </div>

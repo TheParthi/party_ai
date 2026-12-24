@@ -3,13 +3,14 @@
  * state of its own because Chrome stops it whenever it is idle.
  */
 import { renewSession } from '~/api/tokens'
+import type { Auth } from '@/platform'
 import { MAX_SELECTION_CHARS, type IntentBody, type SelectionAction } from '@/shared/intents'
 import { logError } from '@/shared/log'
 import { forgetIntent, sendIntent, type PanelIntent } from '~/shared/intents'
 import { isCommand, ON_SELECTION, readKeys, type Command } from '~/shared/commands'
-import { ANSWER_PORT, readMessage, TOGGLE_ANSWER, type Message, type PageSetup, type Reply } from '~/shared/messages'
+import { ANSWER_PORT, readMessage, STOP_ANSWER, TOGGLE_ANSWER, type FrameSelection, type Message, type PageSetup, type Reply } from '~/shared/messages'
 import { openPanel } from '~/shared/panel'
-import { getLocal } from '~/shared/storage'
+import { getAuth, getLocal } from '~/shared/storage'
 import { accessProblem, isProtected, readSelection } from '~/shared/tabs'
 import { answerOverPort, openPlans } from './answer'
 import { cancelCapture, finishCapture, startCapture, startCaptureInPage } from './capture'
@@ -34,6 +35,10 @@ chrome.permissions.onRemoved.addListener(() => void syncSelectionButton())
 chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.hiddenSites || changes.backendUrl) void syncSelectionButton()
   else if (changes.keys || changes.showBar) void tellPages()
+})
+const themeIn = (auth: unknown) => (auth as Auth | null | undefined)?.user.theme
+chrome.storage.session.onChanged.addListener(({ auth }) => {
+  if (auth && themeIn(auth.oldValue) !== themeIn(auth.newValue)) void tellPages()
 })
 
 function showPanel(tab: Tab) {
@@ -101,11 +106,16 @@ const INTENTS: Partial<Record<Command, PanelIntent>> = {
 /** These have nothing to do when the panel is closed. */
 const WITHOUT_OPENING: readonly string[] = ['stop-answer', 'clear-conversation'] satisfies Command[]
 
+/** The page itself, not the frames in it. */
+const tellPage = (tab: Tab, message: string | FrameSelection) => void chrome.tabs.sendMessage(tab.id!, message, { frameId: 0 }).catch(() => undefined)
+
 function run(command: Command, tab: Tab) {
   const action = ON_SELECTION[command]
   if (action) return answerSelection(tab, action)
   if (command === 'capture-region') return captureInPage(tab)
-  if (command === 'toggle-answer') return void chrome.tabs.sendMessage(tab.id!, TOGGLE_ANSWER).catch(() => undefined)
+  if (command === 'toggle-answer') return tellPage(tab, TOGGLE_ANSWER)
+  // Wherever it is written: on the page, or in the panel below.
+  if (command === 'stop-answer') tellPage(tab, STOP_ANSWER)
   if (!WITHOUT_OPENING.includes(command)) showPanel(tab)
   const intent = INTENTS[command]
   if (command === 'ask-selection') void askAboutSelection(tab)
@@ -130,11 +140,24 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
   const tab = sender.tab!
   switch (message.type) {
     case 'page-setup':
-      return { ok: true, on: await isOnFor(sender.url), bar: (await getLocal()).showBar, keys: await readKeys() }
+      return {
+        ok: true,
+        // A frame goes with the page around it.
+        on: await isOnFor(tab.url ?? sender.url),
+        bar: (await getLocal()).showBar,
+        keys: await readKeys(),
+        theme: themeIn(await getAuth()) ?? 'DARK',
+      }
     case 'load-answer':
       return void (await chrome.scripting.executeScript({ target: { tabId: tab.id! }, files: ['content/answer.js'] }))
     case 'selection':
       return sendIntent(tab.id!, { kind: 'selection', action: message.action, selection: message.selection })
+    case 'frame-selection': {
+      // A frame has a title and an address that nobody sees.
+      const selection = { ...message.selection, title: tab.title?.slice(0, 500) ?? '', url: tab.url?.slice(0, 2_000) ?? '' }
+      if (message.action === 'ASK') return sendIntent(tab.id!, { kind: 'selection', action: 'ASK', selection })
+      return tellPage(tab, { ...message, selection })
+    }
     case 'open-picture': {
       const image = await findPicture(tab.id!)
       await forgetPicture(tab.id!)
@@ -169,7 +192,8 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Re
   const message = readMessage(value, sender)
   if (!message) return false
   // Before anything is awaited, or Chrome no longer counts it as the user's action.
-  if (message.type === 'selection' || message.type === 'open-conversation' || message.type === 'open-picture') showPanel(sender.tab!)
+  const inPanel = message.type === 'selection' || message.type === 'open-conversation' || message.type === 'open-picture' || (message.type === 'frame-selection' && message.action === 'ASK')
+  if (inPanel) showPanel(sender.tab!)
   if (message.type === 'command' && !('tabId' in message)) run(message.command, sender.tab!)
   handle(message, sender).then(
     (answer) => reply(answer ?? { ok: true }),

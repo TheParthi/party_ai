@@ -18,6 +18,16 @@ const COLOURS = `<!doctype html><meta charset="utf-8"><title>Colours</title>
 background:linear-gradient(#f00,#f00) 0 0/50% 50%,linear-gradient(#0f0,#0f0) 100% 0/50% 50%,linear-gradient(#00f,#00f) 0 100%/50% 50%,linear-gradient(#000,#000) 100% 100%/50% 50%;background-repeat:no-repeat}</style>
 <div id="box"></div>`
 
+/** A page with keys of its own, and frames: one of the same site, one of another, and an editor without an address. */
+const SPY = `<script>window.seen=[];for(const type of ['keydown','keypress','keyup'])window.addEventListener(type,(event)=>window.seen.push(type+' '+event.code),true)</script>`
+const KEYS = (port) => `<!doctype html><meta charset="utf-8"><title>Keys</title>${SPY}
+<style>body{margin:24px;font:16px/1.5 sans-serif}iframe{display:block;width:600px;height:110px;margin:16px 0;border:1px solid}</style>
+<p id="p">${PARAGRAPH}</p><input id="field">
+<button accesskey="e" onclick="this.dataset.pressed=1">Edit</button><button accesskey="m" onclick="this.dataset.pressed=1">Menu</button>
+<iframe name="same" src="/frame"></iframe><iframe name="other" src="http://localhost:${port}/frame"></iframe><iframe name="editor"></iframe>
+<script>const box=document.querySelector('[name=editor]').contentDocument;box.body.contentEditable=true;box.body.innerHTML='<p id="p">Written in an editor by hand.</p>'</script>`
+const FRAME = `<!doctype html><meta charset="utf-8"><title>A frame</title>${SPY}<p id="p">Only this frame knows the capital city of France.</p>`
+
 /** A meeting in a tab: one person speaks when the button is pressed. `speech` is a WAV file. */
 const MEETING = `<!doctype html><meta charset="utf-8"><title>Weekly planning</title><h1>Weekly planning</h1>
 <button onclick="document.querySelector('audio').play()">Let them speak</button><audio src="/speech.wav" onplay="window.began=Date.now()"></audio>`
@@ -29,9 +39,9 @@ export function startSite(port, speech) {
       return response.end(readFileSync(speech))
     }
     response.setHeader('Content-Type', 'text/html')
-    response.end({ '/colours': COLOURS, '/meeting': MEETING }[request.url] ?? ARTICLE)
+    response.end({ '/colours': COLOURS, '/meeting': MEETING, '/keys': KEYS(port), '/frame': FRAME }[request.url] ?? ARTICLE)
   })
   return new Promise((resolve) =>
-    server.listen(port, '127.0.0.1', () => resolve({ speech, url: `http://127.0.0.1:${port}/article`, colours: `http://127.0.0.1:${port}/colours`, meeting: `http://127.0.0.1:${port}/meeting`, close: () => server.closeAllConnections() || server.close() })),
+    server.listen(port, '127.0.0.1', () => resolve({ speech, url: `http://127.0.0.1:${port}/article`, colours: `http://127.0.0.1:${port}/colours`, meeting: `http://127.0.0.1:${port}/meeting`, keys: `http://127.0.0.1:${port}/keys`, close: () => server.closeAllConnections() || server.close() })),
   )
 }

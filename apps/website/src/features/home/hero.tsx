@@ -93,6 +93,9 @@ function YourTurn() {
         <span className="hidden pointer-coarse:inline">Tap a text on the page, then the button below it.</span>{' '}
         Everything there works: the text, the question, the chart and the last line.
       </p>
+      <p className="max-w-md text-lg text-muted">
+        Alt and A are only where you start. In Party you choose your own keys.
+      </p>
     </div>
   )
 }

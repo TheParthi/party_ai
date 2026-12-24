@@ -58,12 +58,12 @@ export function MailWindow({ className }: { className: string }) {
 export function CallWindow({ speaking, className }: { speaking: boolean; className: string }) {
   return (
     <Window title="Call with Nila" className={className}>
-      <div className="mx-1.5 mb-1.5 grid h-[calc(100%-3.125rem)] place-content-center justify-items-center gap-3 rounded-[13px] bg-[#1b2421] text-[#dfe5e1]">
+      <div className="mx-1.5 mb-1.5 grid h-[calc(100%-3.125rem)] place-content-center justify-items-center gap-3 rounded-[13px] bg-[#1c1c1c] text-[#e0e0e0]">
         <span className="voice" data-speaking={speaking || undefined}>
           N
         </span>
         <p className="font-medium">Nila</p>
-        <p className="flex items-center gap-1.5 text-xs text-[#b3beb8]">
+        <p className="flex items-center gap-1.5 text-xs text-[#b8b8b8]">
           <MicOff aria-hidden className="size-3.5" />
           Your microphone is off
         </p>

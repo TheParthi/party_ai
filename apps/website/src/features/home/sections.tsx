@@ -54,7 +54,7 @@ export function OutsideTheBrowser() {
         <div className="space-y-4 text-lg lg:border-t lg:pt-4">
           <p>Your own microphone is off. It is only used when you turn it on.</p>
           <p>Upload your resume once, and answers fit your field and your experience.</p>
-          <p>All keys can be changed.</p>
+          <p>Choose any keys you like. While Party has a key, no other program reacts to it.</p>
         </div>
       </div>
     </Question>
@@ -75,7 +75,7 @@ export function WhichOne() {
 
 export function Prices() {
   return (
-    <Question title="What does it cost?" ground="under">
+    <Question title="What does it cost?">
       <Lead className="mb-14">
         Each product has its own plans, and each starts free. If you use both, you choose a plan for each.
       </Lead>
@@ -105,7 +105,7 @@ const FACTS = [
 
 export function Honest() {
   return (
-    <Question title="What should I know first?">
+    <Question title="What should I know first?" ground="moss">
       <div className="grid gap-x-16 gap-y-10 md:ml-[8%] md:grid-cols-2">
         {FACTS.map(({ title, text }) => (
           <div key={title}>
@@ -129,7 +129,7 @@ export function TryIt() {
   const free = site?.products.flatMap((product) => product.plans).filter((plan) => plan.is_free) ?? []
   const same = free.length === 2 && limitsInWords(free[0]!) === limitsInWords(free[1]!)
   return (
-    <section aria-label="Can I try it free?" className="bg-moss">
+    <section aria-label="Can I try it free?">
       <div className="page grid items-center gap-x-16 gap-y-10 pb-24 md:grid-cols-[minmax(0,1fr)_auto] md:pb-32">
         <div>
           <h2 className="question-seam type-question">

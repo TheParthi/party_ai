@@ -1,40 +1,40 @@
 /*
- * The website's own skin: dark green, and only dark. The token names are those of packages/ui/src/theme.css, so the
+ * The website's own skin: black with green, and only dark. The token names are those of packages/ui/src/theme.css, so the
  * shared components work unchanged. DESIGN.md says what each colour is for.
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: dark;
-  --frame: #0b3023;
-  --sheet: #0e3828;
-  --sunken: #184c39;
-  --moss: #134534;
-  --under: #072419;
-  --ink: #eaf3e6;
-  --muted: #a9c6b4;
-  --rule: #2a5b48;
-  --control: #7ba892;
-  --signal: #96dfa3;
-  --signal-hover: #b3ecbb;
-  --signal-ink: #0a2319;
-  --selection: #1f7050;
-  --selection-muted: #d6eadb;
-  --success: #96dfa3;
-  --warning: #f2b48c;
-  --warning-fill: #f2b48c;
-  --danger: #ffa694;
-  --danger-hover: #ffbdb0;
-  --danger-ink: #0a2319;
-  --overlay: rgb(3 18 12 / 0.72);
-  --float: 0 0 0 1px #3a6d58, 0 24px 56px -12px rgb(2 14 9 / 0.75);
+  --frame: #000000;
+  --sheet: #0d0d0d;
+  --sunken: #1f1f1f;
+  --moss: #101010;
+  --under: #181818;
+  --ink: #f2f2f2;
+  --muted: #b0b0b0;
+  --rule: #2e2e2e;
+  --control: #7f7f7f;
+  --signal: #4fcf80;
+  --signal-hover: #74dd9b;
+  --signal-ink: #04140b;
+  --selection: #17683b;
+  --selection-muted: #d9ecdf;
+  --success: #5fd68c;
+  --warning: #f2a45c;
+  --warning-fill: #f2a45c;
+  --danger: #ff9186;
+  --danger-hover: #ffb0a6;
+  --danger-ink: #04140b;
+  --overlay: rgb(0 0 0 / 0.72);
+  --float: 0 0 0 1px #3d3d3d, 0 24px 56px -12px rgb(0 0 0 / 0.8);
 
   /* Somebody else's page, inside demos only. */
-  --paper: #dfe9db;
-  --paper-ink: #16271f;
-  --paper-muted: #4a5e52;
-  --paper-rule: #b4c6b5;
-  --paper-selection: #9fd8ae;
+  --paper: #ebebeb;
+  --paper-ink: #1a1a1a;
+  --paper-muted: #555555;
+  --paper-rule: #c4c4c4;
+  --paper-selection: #9fe0b6;
 }
 
 @theme inline {

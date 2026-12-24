@@ -1,9 +1,10 @@
 import { useState, type KeyboardEvent } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { CircleAlert, Info } from 'lucide-react'
 import { Button } from '@ui/button'
 import { Keys } from '@/shared/keys'
 import { readPress } from '@/shared/press'
-import { COMMANDS, refuseKeys, type Command } from '~/shared/commands'
+import { COMMANDS, type Command } from '~/shared/commands'
+import { noteOnKeys, refuseKeys } from '~/shared/key-rules'
 import { useKeys, useShortcuts } from '~/shared/shortcuts'
 import { getLocal, setLocal } from '~/shared/storage'
 
@@ -20,7 +21,10 @@ export function Shortcuts() {
   const inChrome = (['open-assistant', 'capture-region', 'ask-selection', 'open-coding'] as const).filter((command) => chromeKeys[command])
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-muted">Press a key to change it. They work on every page where answers beside selected text are on, and in this panel.</p>
+      <div className="space-y-2 text-muted">
+        <p>Choose any keys you like: press the ones shown, then the new ones, with Ctrl or Alt or as a function key.</p>
+        <p>They work in this panel and on every page where answers beside selected text are on. There the page and Chrome no longer react to them.</p>
+      </div>
       <ul>
         {COMMANDS.map(({ command, label }) => (
           <Row
@@ -31,7 +35,8 @@ export function Shortcuts() {
             onRecord={() => setRecording(command)}
             onStop={() => setRecording(null)}
             onSet={(next) => void change(command, next)}
-            refuse={(next) => refuseKeys(command, next, keys)}
+            refuse={(next) => refuseKeys(command, next, keys, chromeKeys)}
+            note={noteOnKeys(command, keys[command])}
           />
         ))}
       </ul>
@@ -66,9 +71,11 @@ type RowProps = {
   onStop: () => void
   onSet: (keys: string | null) => void
   refuse: (keys: string) => string | null
+  /** What the keys do elsewhere. */
+  note: string | null
 }
 
-function Row({ label, keys, isRecording, onRecord, onStop, onSet, refuse }: RowProps) {
+function Row({ label, keys, isRecording, onRecord, onStop, onSet, refuse, note }: RowProps) {
   const [pressed, setPressed] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const stop = () => {
@@ -106,11 +113,18 @@ function Row({ label, keys, isRecording, onRecord, onStop, onSet, refuse }: RowP
           {isRecording ? pressed || 'Press the keys' : keys ? <Keys>{keys}</Keys> : 'Set keys'}
         </Button>
       </div>
-      {problem && (
+      {problem ? (
         <p role="alert" className="flex items-start gap-1.5 pb-1 text-danger">
           <CircleAlert aria-hidden className="mt-0.75 size-4 shrink-0" />
           {problem}
         </p>
+      ) : (
+        note && (
+          <p className="flex items-start gap-1.5 pb-1 text-xs text-muted">
+            <Info aria-hidden className="size-4 shrink-0" />
+            {note}
+          </p>
+        )
       )}
     </li>
   )

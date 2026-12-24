@@ -10,6 +10,38 @@ const To = ({ to, children }: { to: string; children: ReactNode }) => (
   </Link>
 )
 
+export const keys: Topic = {
+  id: 'keys',
+  title: 'Keys',
+  answers: [
+    {
+      question: 'Can I choose my own keys?',
+      answer: (
+        <>
+          <p>
+            Yes, all of them. In the extension, open the panel, then Settings and Shortcuts. In the Windows app, open
+            Settings and then Edit shortcuts. Press the keys that are shown, then the new ones.
+          </p>
+          <p>
+            A few keys cannot be given away, because the browser or Windows never hands them over: Ctrl+T, Ctrl+N and
+            Ctrl+W in a browser, Alt+Tab, Alt+F4 and everything with the Windows key. Party says so when you press one.
+          </p>
+        </>
+      ),
+    },
+    {
+      question: 'Does the key still do what it did before?',
+      answer: (
+        <p>
+          No. Where the extension answers beside text, the page and the browser do not react to your key as well. The
+          Windows app takes its keys in every program while its shortcuts are on. A key like Ctrl+P therefore no longer
+          prints there, until you give it back.
+        </p>
+      ),
+    },
+  ],
+}
+
 export const topics = (email?: string): Topic[] => [
   {
     id: 'start',

@@ -12,7 +12,7 @@ The one job of the site: let people see it answer, then take them to a free acco
 that has been selected, with the selection still on it, and what follows is the answer that opened below. The first line
 of the first page is played by the real gesture: the question is selected, Alt and A go down, the answer opens.
 
-**Two materials.** Green is Party. Paper (pale, green like an account book) is whatever the reader had open before Party:
+**Two materials.** Black is Party, with green for what can be pressed and what is selected. Paper (pale and neutral) is whatever the reader had open before Party:
 a web page, a mail, a price list. Paper appears only inside demos. It carries a serif; Party never does.
 
 **Type.** Anek Latin, the face of the apps, with its width axis used: narrow (78%) and tight at poster size for questions,
@@ -22,12 +22,15 @@ normal width for reading. Literata only on paper, because those words are somebo
 
 | Name      | Value     | Use                                                              |
 | --------- | --------- | ---------------------------------------------------------------- |
-| Deodar    | `#0b3023` | The ground of every page                                         |
-| Moss      | `#134534` | The second ground, raised surfaces                               |
-| Under     | `#072419` | The third ground: footers, wells, tracks                         |
-| Selection | `#1f7050` | The band on selected text, the recommended plan, the current row |
-| Leaf      | `#96dfa3` | The one signal: the main action, and amounts in a gauge          |
-| Paper     | `#dfe9db` | Somebody else's page                                             |
+| Black     | `#000000` | The ground of every page                                         |
+| Moss      | `#101010` | The second ground, so that a question has a seam to lie on       |
+| Sheet     | `#0d0d0d` | Boxes that lie in front, with a line around them                 |
+| Under     | `#181818` | Wells, tracks, file names                                        |
+| Selection | `#17683b` | The band on selected text, the recommended plan, the current row |
+| Green     | `#4fcf80` | The one signal: buttons, pressed keys, and amounts in a gauge    |
+| Paper     | `#ebebeb` | Somebody else's page                                             |
+
+Black with green buttons is the owner's decision of 24 December 2026, the same as in the apps. Every grey is neutral, without a tint of green.
 
 Warnings are apricot, problems are coral. Neither is ever used for decoration. The blue of the logo stays in the logo.
 
@@ -51,8 +54,8 @@ Alt key. The left edge and the order of things stay.
 
 - First draft had an accent-coloured word in the headline and a screenshot in a browser frame below it. Any product could
   have that. Now the headline is the demo.
-- First draft had near-black green with a bright lime. Now the ground is clearly green, and the lime became a leaf green
-  that is only an action colour.
+- First draft had near-black green with a bright lime, the second a dark green ground. The owner chose black. What keeps it
+  from looking like any dark page: the green band of a selection behind every question, the pale paper, and neutral greys.
 - First draft listed features in tiles. The ten keys are now shown where they are on a keyboard, and can be pressed.
 
 ## References

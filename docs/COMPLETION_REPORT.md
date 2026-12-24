@@ -1,6 +1,6 @@
 # Party: completion report
 
-Version 0.16.0, 24 December 2026. Phases 0 to 15 are implemented, tested and tagged. Evidence for each phase is in the
+Version 0.17.0, 24 December 2026. Phases 0 to 15 are implemented, tested and tagged. Evidence for each phase is in the
 [phase report](PHASE_COMPLETION_REPORT.md).
 
 **Ready for a controlled release: people you know, on a server you run.** Before a public one, six things are missing:
@@ -23,8 +23,8 @@ npm run dev:admin        # http://localhost:5180      (second terminal)
 npm run dev:website      # http://localhost:5200      (third terminal)
 ```
 
-Then the clients: open `release/0.16.0/Party_0.16.0_x64-setup.exe`, and load the unpacked
-`party-extension-chrome-0.16.0.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
+Then the clients: open `release/0.17.0/Party_0.17.0_x64-setup.exe`, and load the unpacked
+`party-extension-chrome-0.17.0.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
 The first administrator: `npm run admin:create -- --email you@example.com --name "Your Name"`.
 
 ## 1. Features by phase
@@ -39,7 +39,7 @@ The first administrator: `npm run admin:create -- --email you@example.com --name
 | 12 | Edge, security audit, retention, measurements, release packages, release guides |
 | 13 | [The bar](quick-actions/shortcuts.md#the-bar) of the Windows application with its menu, four main shortcuts, themes and opacity; language of answers, kind of question and an additional prompt |
 | 14 | A captured area is answered at once, in the card under the bar; keys to scroll, to go through answers, to move the bar and to answer what was just said; a wide card for code. 0.14.1: one press takes the whole screen, a stumble no longer hides a question, and a sentence ends 0.1 s sooner |
-| 15 | [The website](plans/website.md) with accounts, prices, orders and downloads; [plans and limits](plans/plans-and-limits.md) for each product; [tracking of keys and people](plans/key-tracking.md); the name Party and its logo |
+| 15 | [The website](plans/website.md) with accounts, prices, orders and downloads; [plans and limits](plans/plans-and-limits.md) for each product; [tracking of keys and people](plans/key-tracking.md); the name Party and its logo. 0.17.0: a key that somebody chooses does only what Party does with it, on the page, in the browser and in frames; black with green buttons everywhere |
 
 ## 2. Architecture changes since phase 8
 
@@ -114,11 +114,11 @@ Keys and models can change without new clients.
 
 | Tests | Result |
 |---|---|
-| `npm run check`: 28 checks, with 297 + 341 backend, 81 admin, 92 website, 202 extension, 59 + 38 desktop tests | All passed |
-| Extension in Chromium, Chrome 159, Edge 159 | 89 passed in each for 0.13.0. For 0.14.0 the tests of text, pictures and meetings again, in Chromium: 42 passed. For 0.16.0 all of them in Chromium, without the three display scales |
+| `npm run check`: 28 checks, with 297 + 341 backend, 81 admin, 93 website, 208 extension, 59 + 41 desktop tests | All passed |
+| Extension in Chromium, Chrome 159, Edge 159 | 89 passed in each for 0.13.0. For 0.14.0 the tests of text, pictures and meetings again, in Chromium: 42 passed. For 0.17.0 all of them in Chromium, now 107 with the three display scales. Chrome and Edge themselves not again |
 | Website in Chromium with the real backend | 12 passed |
-| Windows application with the real backend | 62 passed, 2 left out: pixels of a capture and pasting need the visible screen and clipboard. Both passed in phase 9 |
-| Installer | 6 passed for 0.13.0. Not run for 0.14.0: it refuses to replace a program that is installed already |
+| Windows application with the real backend | 62 passed, 2 left out: pixels of a capture and pasting need the visible screen and clipboard. Both passed in phase 9. Not tested: chosen keys pressed by hand while other programs are in front |
+| Installer | 6 passed for 0.13.0. Not run since: it refuses to replace a program that is installed already |
 | Speech with a computer voice | 5 passed |
 | Paid providers | **Not run** |
 
@@ -145,5 +145,5 @@ No open weakness of high severity was found. [Audit and what remains](security/s
 
 ## 25. Git checkpoints
 
-`phase-0-foundation` to `phase-13-desktop-bar`, then `part-1-extension`, `part-2-desktop` (phase 14) and `phase-15-product`, on `main`. There is no remote, and nothing was pushed.
+`phase-0-foundation` to `phase-13-desktop-bar`, then `part-1-extension`, `part-2-desktop` (phase 14), `phase-15-product` and `keys-and-colours` (0.17.0), on `main`. There is no remote, and nothing was pushed.
 Go back to one with `git switch --detach <tag>`, and return with `git switch main`.

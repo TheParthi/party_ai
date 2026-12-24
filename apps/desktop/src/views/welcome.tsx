@@ -23,7 +23,7 @@ export function Welcome() {
   }
   return (
     <main className="flex min-h-dvh flex-col bg-sheet min-[800px]:flex-row">
-      <div className="bg-signal px-5 pt-14 pb-5 text-signal-ink min-[800px]:flex min-[800px]:flex-1 min-[800px]:items-end min-[800px]:p-12">
+      <div className="bg-board px-5 pt-14 pb-5 text-board-ink min-[800px]:flex min-[800px]:flex-1 min-[800px]:items-end min-[800px]:p-12">
         <p className="text-poster min-[800px]:text-poster-wide">Ask about anything on your screen.</p>
       </div>
       <div className="flex flex-1 flex-col gap-6 px-5 py-6 min-[800px]:max-w-md min-[800px]:p-12">

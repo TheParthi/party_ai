@@ -2,6 +2,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { unreadable } from '../../../infrastructure/scripts/readable.mjs'
 import { startStack } from '../../extension/e2e/stack.mjs'
 import { clearProfile, database, openApp, pause, ports, until, writeSettings } from './app.mjs'
 import { quickPanel } from './win32.mjs'
@@ -29,6 +30,7 @@ const step = async (name, action) => {
   await showKeys()
   await pause(350)
   await bar.screenshot({ path: join(folder, `${name}.png`), omitBackground: true })
+  for (const text of await bar.evaluate(unreadable)) console.log(`${name}: too pale: ${text}`)
   const { width, height, visible } = (await quickPanel(app)) ?? {}
   const box = await bar.locator('.fit').boundingBox()
   console.log(name, `window ${width}x${height}${visible ? '' : ' HIDDEN'}, drawn ${box?.width}x${box?.height}`)

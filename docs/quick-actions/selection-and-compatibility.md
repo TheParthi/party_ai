@@ -20,6 +20,7 @@ Never done:
 | Ctrl+C in a terminal, where it would end the running program | Step 3 is left out |
 | Programs that run as administrator | Windows keeps them apart from normal programs. The message says to copy and paste |
 | A locked screen | No keys are sent |
+| Ctrl+C is a shortcut of Party itself | Party gives it back to Windows while it copies |
 
 At most 50,000 characters are taken.
 

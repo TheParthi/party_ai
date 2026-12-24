@@ -37,6 +37,17 @@ describe('messages', () => {
     expect(readMessage({ type: 'start-capture', tabId: 7 }, own)).toEqual({ type: 'start-capture', tabId: 7 })
     expect(readMessage({ type: 'region-selected', rect: { x: 0, y: 0, width: 9, height: 9 }, viewport }, page)).not.toBeNull()
   })
+  it('lets a frame ask for the keys, run a command and give its text, and nothing else', () => {
+    const frame = { ...page, frameId: 3 }
+    const text = { ...selection, type: 'frame-selection', place: { left: 1, right: 2, top: 3, bottom: 4 } }
+    for (const allowed of [{ type: 'page-setup' }, { type: 'command', command: 'toggle-panel' }, text, { ...text, place: null }]) {
+      expect(readMessage(allowed, frame)).toEqual(allowed)
+    }
+    for (const refused of [{ type: 'load-answer' }, { type: 'region-cancelled' }, { ...text, place: { left: '1' } }, { ...text, place: undefined }, { ...text, action: 'DELETE' }]) {
+      expect(readMessage(refused, frame)).toBeNull()
+    }
+    expect(readMessage(text, page)).toBeNull()
+  })
   it.each([
     ['another extension', selection, { ...page, id: 'someone-else' }],
     ['a frame inside the page', selection, { ...page, frameId: 3 }],

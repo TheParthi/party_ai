@@ -6,7 +6,7 @@ const KEY = 'qa-theme'
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 /** A part of the program can have a theme of its own, whatever the account says. */
 let own: Theme | null = null
-let current = (localStorage.getItem(KEY) as Theme | null) ?? 'SYSTEM'
+let current = (localStorage.getItem(KEY) as Theme | null) ?? 'DARK'
 
 function paint() {
   const theme = own ?? current

@@ -1,6 +1,6 @@
 import type { Intent } from '@/shared/intents'
 import { receiveIntents } from '~/shared/intents'
-import { answerEvents, events, json, problem, Server, signedInServer, tokens } from '~/test/server'
+import { answerEvents, events, json, problem, Server, signedInServer, tokens, USER } from '~/test/server'
 import { chromeMock, event, EXTENSION_ID, TAB, type ChromeMock } from '~/test/chrome'
 
 let browser: ChromeMock
@@ -84,9 +84,31 @@ it('tells a page its keys, and runs only commands it knows', async () => {
   await vi.waitFor(() => expect(seen).toMatchObject([{ kind: 'open', mode: 'code' }]))
   browser.sidePanel.open.mockClear()
   await ask({ type: 'command', command: 'toggle-answer' })
-  expect(browser.tabs.sendMessage).toHaveBeenLastCalledWith(7, 'quickassist:toggle-answer')
+  expect(browser.tabs.sendMessage).toHaveBeenLastCalledWith(7, 'quickassist:toggle-answer', { frameId: 0 })
   expect(browser.sidePanel.open).not.toHaveBeenCalled()
   expect(browser.runtime.onMessage.dispatch({ type: 'command', command: 'format-disk' }, sender, vi.fn())).toEqual([false])
+})
+
+it('gives a page the colours of the user, and tells it when they change', async () => {
+  const setup = () => new Promise((resolve) => browser.runtime.onMessage.dispatch({ type: 'page-setup' }, { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }, resolve))
+  expect(await setup()).toMatchObject({ theme: 'DARK' })
+  browser.tabs.query.mockResolvedValue([TAB])
+  await chrome.storage.session.set({ auth: { user: { ...USER, theme: 'LIGHT' } } })
+  await vi.waitFor(() => expect(browser.tabs.sendMessage).toHaveBeenCalledWith(7, 'quickassist:setup-changed'))
+  expect(await setup()).toMatchObject({ theme: 'LIGHT' })
+})
+
+it('answers the text of a frame on the page around it, with the title and address that the user sees', async () => {
+  const place = { left: 1, right: 2, top: 3, bottom: 4 }
+  const message = { type: 'frame-selection', action: 'EXPLAIN', selection: { text: 'In a frame', title: 'Advertisement', url: 'https://frame.example/' }, place }
+  const frame = { id: EXTENSION_ID, tab: { ...TAB, title: 'A page' }, frameId: 4, url: 'https://frame.example/' }
+  browser.runtime.onMessage.dispatch(message, frame, vi.fn())
+  const selection = { text: 'In a frame', title: 'A page', url: TAB.url }
+  await vi.waitFor(() => expect(browser.tabs.sendMessage).toHaveBeenLastCalledWith(7, { ...message, selection }, { frameId: 0 }))
+  expect(browser.sidePanel.open).not.toHaveBeenCalled()
+  browser.runtime.onMessage.dispatch({ ...message, action: 'ASK' }, frame, vi.fn())
+  expect(browser.sidePanel.open).toHaveBeenCalledOnce()
+  await vi.waitFor(() => expect(seen.at(-1)).toMatchObject({ kind: 'selection', action: 'ASK', selection }))
 })
 
 it('lets an area be drawn for an answer on the page, without the panel', async () => {

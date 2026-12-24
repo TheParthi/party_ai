@@ -13,7 +13,7 @@ needed. The program uses WebView2, which Windows 11 has; on a computer without i
 If the installer is not signed, Windows may show "Windows protected your PC". Continue only if you built the file yourself or
 got it from someone you trust: **More info**, then **Run anyway**.
 
-For many computers: `"Party_0.16.0_x64-setup.exe" /S` installs without questions. `/NS` leaves out the shortcuts.
+For many computers: `"Party_0.17.0_x64-setup.exe" /S` installs without questions. `/NS` leaves out the shortcuts.
 
 ## Upgrade
 
