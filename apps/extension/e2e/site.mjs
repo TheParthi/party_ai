@@ -18,8 +18,8 @@ const COLOURS = `<!doctype html><meta charset="utf-8"><title>Colours</title>
 background:linear-gradient(#f00,#f00) 0 0/50% 50%,linear-gradient(#0f0,#0f0) 100% 0/50% 50%,linear-gradient(#00f,#00f) 0 100%/50% 50%,linear-gradient(#000,#000) 100% 100%/50% 50%;background-repeat:no-repeat}</style>
 <div id="box"></div>`
 
-/** A page with keys of its own, and frames: one of the same site, one of another, and an editor without an address. */
-const SPY = `<script>window.seen=[];for(const type of ['keydown','keypress','keyup'])window.addEventListener(type,(event)=>window.seen.push(type+' '+event.code),true)</script>`
+/** A page with keys of its own, which it keeps from everybody after it, and frames: one of the same site, one of another, and an editor without an address. */
+const SPY = `<script>window.seen=[];for(const type of ['keydown','keypress','keyup'])window.addEventListener(type,(event)=>{window.seen.push(type+' '+event.code);event.stopImmediatePropagation()},true)</script>`
 const KEYS = (port) => `<!doctype html><meta charset="utf-8"><title>Keys</title>${SPY}
 <style>body{margin:24px;font:16px/1.5 sans-serif}iframe{display:block;width:600px;height:110px;margin:16px 0;border:1px solid}</style>
 <p id="p">${PARAGRAPH}</p><input id="field">
