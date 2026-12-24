@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react'
-import { auditEntry, fail, overview } from '@/test/mock-api'
+import { screen, waitFor, within } from '@testing-library/react'
+import { auditEntry, fail, overview, settings } from '@/test/mock-api'
 import { openApp } from '@/test/render-app'
 
 const month = {
@@ -94,6 +94,24 @@ test('a used-up budget says what stops', async () => {
     }),
   ).toBeInTheDocument()
   expect(screen.getByText(/New AI requests are refused until 1 January/)).toBeInTheDocument()
+})
+
+test.each([
+  ['LIVE', null, true, 'Takes real money', null],
+  ['LIVE', 'KEYS_REFUSED', true, 'Razorpay refuses the keys', 'See what helps'],
+  ['TEST', 'NOT_REACHED', true, 'Razorpay does not answer as it should', 'See what helps'],
+  ['LIVE', 'KEYS_REFUSED', false, 'Turned off', null],
+  ['OFF', null, true, 'Not set up', 'Set up Razorpay'],
+] as const)('paying on the website, %s %s, switch %s: %s', async (mode, problem, on, state, way) => {
+  const { router, user: actor } = openApp('/', {
+    'GET /settings': settings({ online_payment_enabled: on }),
+    'GET /payments/status': { mode, problem },
+  })
+  const setup = await screen.findByRole('region', { name: 'Setup' })
+  expect(await within(setup).findByText(state)).toBeInTheDocument()
+  if (!way) return expect(within(setup).queryByRole('link', { name: /what helps|Razorpay/ })).not.toBeInTheDocument()
+  await actor.click(within(setup).getByRole('link', { name: way }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/plans'))
 })
 
 test('an error shows the request ID and can be retried', async () => {

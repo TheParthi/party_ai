@@ -49,14 +49,15 @@ the days to ask for a refund are on their own page, [Website](website.md#what-on
 The same plan again is added after the running one. A different plan for the same product replaces it at once, and what was left of it is lost. Nothing renews by itself.
 
 **Two keys** go into `.env`, `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`, from the [dashboard](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/) under Account & Settings, API Keys. Start the backend again
-after a change. The secret stays on the server. **Plans & Prices, Paying on the website** then shows whether Razorpay takes the keys:
+after a change. The secret stays on the server. **Plans & Prices, Paying on the website** then shows whether Razorpay takes the keys, and the **Overview** says so too:
 
 | Shown | Meaning |
 |---|---|
 | Not set up | No keys. People [pay you directly](#paying-you-directly) |
 | Test mode | Keys beginning with `rzp_test_`. Everything works, no money moves, and the website says so |
 | Takes real money | Keys beginning with `rzp_live_` |
-| Razorpay refuses the keys, or does not answer | Look at the keys, or wait. Nobody can pay meanwhile |
+| Razorpay refuses the keys | Nobody can pay. The keys are mistyped, or were replaced in the dashboard, where the old secret ends at once or after 24 hours. Put the current ones into `.env` |
+| Razorpay does not answer as it should | Nobody can pay meanwhile. Often over after some minutes; [status.razorpay.com](https://status.razorpay.com/) tells more |
 
 ### Try it without money
 
@@ -72,7 +73,8 @@ With test keys, order a plan on the website and press **Pay**. The window asks f
 1. Let Razorpay [check your business](https://razorpay.com/docs/payments/set-up.md) in the dashboard. It needs your documents and bank account, and the address of the website with its
    [pages](website.md#pages-in-your-name) About, Contact, Prices, Terms, Privacy and Refunds.
 2. Make **live** keys and put them in the place of the test keys. Type them into `.env` yourself; a key that was in a chat or an email is no longer secret.
-3. Pay once with your own money, and send it back.
+3. Begin with an empty database. Orders that were paid with test keys count as paid, and with live keys their receipts no longer say that it was a test.
+4. Pay once with your own money, and send it back.
 
 In production the backend does not start with test keys: anybody could pay with the published test cards. Razorpay takes payments only on [websites that are registered](https://razorpay.com/docs/payments/payment-gateway/web-integration/custom) with it.
 

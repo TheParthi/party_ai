@@ -12,7 +12,9 @@ import { usePaymentStatus } from './api'
 
 const KEYS = 'RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the file .env on the server'
 
-function describe({ mode, problem }: Schema<'PaymentStatus'>): { tone: StatusTone; title: string; text: string } {
+type State = { tone: StatusTone; title: string; text: string }
+
+export function paymentState({ mode, problem }: Schema<'PaymentStatus'>): State {
   if (mode === 'OFF')
     return {
       tone: 'neutral',
@@ -68,7 +70,7 @@ export function OnlinePayment({ on }: { on: boolean | undefined }) {
       </div>
     )
   }
-  const { tone, title, text } = describe(data)
+  const { tone, title, text } = paymentState(data)
 
   function set(value: boolean) {
     save.mutate(

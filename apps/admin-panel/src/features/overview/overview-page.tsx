@@ -1,10 +1,12 @@
 import { Link } from 'react-router'
 import type { Schema } from '@quickassist/shared-types'
-import { FactList, PageHeader, Section } from '@/components/ui/page'
+import { FactList, PageHeader, Section, type Fact } from '@/components/ui/page'
 import { LoadingNote, Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { ActivityList } from '@/features/audit/activity-list'
+import { usePaymentStatus } from '@/features/plans/api'
+import { paymentState } from '@/features/plans/online-payment'
 import { useSettings } from '@/features/settings/api'
 import { missingFrom } from '@/features/website/website-settings'
 import { formatNumber, formatTime } from '@/lib/format'
@@ -69,6 +71,7 @@ function SetupSection({ overview }: { overview: Overview }) {
   const { providers, active_models: models, users } = overview
   const { data: settings, isError } = useSettings()
   const missing = settings ? missingFrom(settings).length : 0
+  const payment = usePaymentFact(settings?.online_payment_enabled)
   return (
     <Section title="Setup">
       <FactList
@@ -96,10 +99,33 @@ function SetupSection({ overview }: { overview: Overview }) {
               </Link>
             ),
           },
+          payment,
         ]}
       />
     </Section>
   )
+}
+
+/** A shop that cannot take money looks like any other from the inside, so the first page says it. */
+function usePaymentFact(on: boolean | undefined): Fact {
+  const { data, isError } = usePaymentStatus()
+  const label = 'Paying on the website'
+  if (!data) return { label, value: isError ? 'Could not be loaded' : <Skeleton className="w-20" /> }
+  if (data.mode !== 'OFF' && on === false) return { label, value: 'Turned off' }
+  const { tone, title } = paymentState(data)
+  return {
+    label,
+    value: (
+      <StatusBadge tone={tone} className="whitespace-normal">
+        {title}
+      </StatusBadge>
+    ),
+    note: (data.problem || data.mode === 'OFF') && (
+      <Link to="/plans" className="underline underline-offset-2">
+        {data.problem ? 'See what helps' : 'Set up Razorpay'}
+      </Link>
+    ),
+  }
 }
 
 function providersText({ total, configured }: Schema<'ProviderCounts'>) {
