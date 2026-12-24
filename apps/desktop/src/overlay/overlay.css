@@ -83,7 +83,11 @@ html.bar #root {
   border: 1px solid var(--edge);
   color: var(--ink);
 }
-.bar .glass .bg-sheet {
+/* It lies over the answer, so nothing may shine through. */
+.bar .glass .bg-sheet.shadow-float {
+  background: var(--sheet);
+}
+.bar .glass .bg-sheet:not(.shadow-float) {
   background-color: transparent;
 }
 

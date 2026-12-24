@@ -18,7 +18,7 @@ from app.schemas.meeting import (
 )
 from app.speech.engine import RATE, Engine, Workers
 from app.speech.listener import Heard, Listener
-from app.speech.questions import QuestionFinder
+from app.speech.questions import QuestionFinder, is_same
 
 logger = logging.getLogger("app.speech")
 
@@ -27,6 +27,7 @@ MAX_WAITING_SECONDS = 20
 CATCH_UP_SECONDS = 1.5
 """When more than this waits, partial texts are left out."""
 CHECK_SECONDS = 0.3
+ECHO_SECONDS = 4
 BYTES_PER_SECOND = RATE * 2
 
 Event = SpeechText | SpeechQuestion | SpeechBehind
@@ -45,9 +46,7 @@ class SpeechSession:
         self._started = time.monotonic()
         self._listeners: dict[SoundSource, Listener] = {}
         self._finders = {source: QuestionFinder() for source in sources}
-        # With the sound of the meeting, the questions are those of the others. Otherwise everybody is
-        # heard through the microphone.
-        self._asked_by = SoundSource.MEETING if SoundSource.MEETING in sources else SoundSource.MICROPHONE
+        self._asked: deque[tuple[SoundSource, str, float]] = deque(maxlen=5)
 
     @property
     def seconds(self) -> float:
@@ -140,7 +139,7 @@ class SpeechSession:
                     work_ms=one.work_ms,
                 )
             )
-            if one.is_final and one.text and source is self._asked_by:
+            if one.is_final and one.text:
                 events += [
                     SpeechQuestion(
                         source=source,
@@ -150,8 +149,17 @@ class SpeechSession:
                         start=one.start,
                     )
                     for found in self._finders[source].read(one.text, one.start, one.end)
+                    if self._is_new(source, found.text, one.start)
                 ]
         return events
+
+    def _is_new(self, source: SoundSource, text: str, start: float) -> bool:
+        """The same words from the computer and the microphone are one question that was heard twice."""
+        for by, before, at in self._asked:
+            if by is not source and abs(start - at) <= ECHO_SECONDS and is_same(before, text):
+                return False
+        self._asked.append((source, text, start))
+        return True
 
 
 class SpeechService:

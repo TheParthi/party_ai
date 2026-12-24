@@ -182,13 +182,13 @@ test('settings are saved with the account, and the opacity on this computer', as
   fireEvent.change(screen.getByRole('slider', { name: 'Chat opacity' }), { target: { value: '80' } })
   expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.8')
   await waitFor(() => expect(rust.called('settings_change').at(-1)).toEqual({ change: { opacity: 80 } }))
-  expect(screen.getByText('v0.14.0')).toBeInTheDocument()
+  expect(screen.getByText('v0.14.1')).toBeInTheDocument()
 })
 
 test('shortcuts are changed in the menu, and Escape goes back one step', async () => {
   const user = await openMenu('Settings')
   await user.click(screen.getByRole('button', { name: /^Edit shortcuts/ }))
-  expect(await screen.findByRole('button', { name: /Change the keys for: Capture part of the screen. Now Ctrl\+2/ })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /Change the keys for: Capture the screen. Now Ctrl\+2/ })).toBeInTheDocument()
   await user.keyboard('{Escape}')
   expect(await screen.findByRole('button', { name: /^Edit shortcuts/ })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /^More settings/ }))
@@ -233,7 +233,7 @@ test('a capture from the bar is answered at once, in a conversation of its own',
   const sent = answers('/answer/image')
   const user = await start()
   await user.click(within(await pill()).getByRole('button', { name: /Capture/ }))
-  expect(rust.called('capture_start')).toEqual([{ atOnce: true }])
+  expect(rust.called('capture_start')).toEqual([{ atOnce: true, wholeScreen: true }])
   await capturedNow(true)
   expect(await screen.findByText('Forty-two.')).toBeInTheDocument()
   await capturedNow(true)
@@ -242,13 +242,21 @@ test('a capture from the bar is answered at once, in a conversation of its own',
   expect(sent[1]!.images).toHaveLength(1)
 })
 
+test('a part of the screen can be chosen from the menu', async () => {
+  const user = await start()
+  await user.click(within(await pill()).getByRole('button', { name: /Waiting for input/ }))
+  await user.click(await screen.findByRole('tab', { name: 'Home' }))
+  await user.click(await screen.findByRole('button', { name: /Take a part/ }))
+  expect(rust.called('capture_start')).toEqual([{ atOnce: true, wholeScreen: false }])
+})
+
 test('a capture for a question of the user waits, and one beside it too', async () => {
   const sent = answers('/answer/image')
   const user = await start()
   const bar = await pill()
   await capturedNow(false)
   await user.click(await within(bar).findByRole('button', { name: /Add/ }))
-  expect(rust.called('capture_start')).toEqual([{ atOnce: false }])
+  expect(rust.called('capture_start')).toEqual([{ atOnce: false, wholeScreen: true }])
   expect(sent).toHaveLength(0)
 })
 

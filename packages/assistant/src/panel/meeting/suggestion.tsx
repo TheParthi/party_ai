@@ -68,7 +68,7 @@ export function SuggestionPane({ wide }: { wide: boolean }) {
       ) : (
         <div className="space-y-1 px-4 py-4 text-sm">
           <p className="font-medium">No question yet</p>
-          <p className="text-muted">Questions the others ask appear here. You can also press any sentence to have it answered.</p>
+          <p className="text-muted">A question that anybody asks appears here. You can also press any sentence to have it answered.</p>
         </div>
       )}
     </section>

@@ -5,6 +5,7 @@ Speech has few question marks, so the beginning of a sentence counts as much. Sm
 
 import re
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from functools import partial
 
 from app.schemas.meeting import QuestionCategory
@@ -31,6 +32,11 @@ _REQUESTS = _find(
     r"(?:tell (?:me|us)|explain|describe|walk (?:me|us) through|talk (?:me|us) through|talk about|give (?:me|us) (?:an?|some|the)|"
     r"compare|define|elaborate|clarify|summari[sz]e|show (?:me|us) how|introduce yourself|hear (?:about|how|why|what)|"
     r"know (?:about|how|why|what|if|whether)|understand (?:how|why|what)|write (?:an?|the|some) |implement |design )\b"
+)
+_MISHEARD = _find(
+    # "Canan you explain", "can uh you tell me": a stumble at the beginning must not hide a request.
+    r"^(?:ca|kan|cu|cou|kou|wou|wi)\w* (?:\w+ ){0,2}you (?:\w+ )?(?:tell (?:me|us)|explain|describe|define|compare|give (?:me|us)|walk (?:me|us)|"
+    r"show (?:me|us)|write|talk about|clarify|summari[sz]e|elaborate)\b"
 )
 _WONDERS = _find(
     r"\b(?:i(?:'m| am| was)? (?:wonder(?:ing)?|curious)|do you (?:know|think)|any idea|what do you think|how about|what about)\b"
@@ -84,6 +90,8 @@ _FOLLOW_UP = _find(
     r"\bwhat happens (?:when|if|then|after)\b|^(?:is|does|was|will|would|can) (?:that|this|it)\b|\banything else\b"
 )
 _UNFINISHED = _find(r"\b(?:is|are|the|a|an|and|or|if|whether|your|my|our|of|because)$")
+_ENDS_WITH_IS = _find(r"\b(?:what|who|where|which|how)\b .+ (?:is|are)$")
+"""``Tell me what a mutex is`` is complete."""
 _SENTENCE = re.compile(r"(?<=[.?!])\s+")
 
 JOIN_SECONDS = 2.5
@@ -106,9 +114,12 @@ def is_question(sentence: str) -> bool:
         return False
     if sentence.rstrip().endswith("?"):
         return len(bare.split()) >= 3 or bool(_FOLLOW_UP.search(bare))
+    is_request = bool(_REQUESTS.search(bare) or _MISHEARD.search(bare))
+    if is_request and _ENDS_WITH_IS.search(bare):
+        return True
     if _NOT_ASKED.search(bare) or _UNFINISHED.search(bare):
         return False
-    return bool(_REQUESTS.search(bare) or _ASKS.search(bare) or _WONDERS.search(bare))
+    return bool(is_request or _ASKS.search(bare) or _WONDERS.search(bare))
 
 
 def categorize(question: str, *, is_soon_after_another: bool = False) -> QuestionCategory:
@@ -124,6 +135,12 @@ def categorize(question: str, *, is_soon_after_another: bool = False) -> Questio
     if _TECHNICAL.search(bare):
         return C.TECHNICAL
     return C.GENERAL
+
+
+def is_same(one: str, other: str) -> bool:
+    """The microphone hears the speaker too, with a word or two misheard."""
+    first, second = (re.findall(r"\w+", text.lower()) for text in (one, other))
+    return SequenceMatcher(a=first, b=second, autojunk=False).ratio() >= 0.6
 
 
 class QuestionFinder:

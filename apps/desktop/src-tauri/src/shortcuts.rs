@@ -51,6 +51,7 @@ const ACTIONS: &[(&str, Option<&str>)] = &[
     ("scroll_down", Some("Ctrl+Shift+Down")),
     ("previous", Some("Ctrl+Shift+Left")),
     ("next", Some("Ctrl+Shift+Right")),
+    ("area", Some("Ctrl+Shift+2")),
 ];
 /// Only taken from other programs while a picture waits to be sent, or while it listens, because many send messages with it.
 const SEND: &str = "send";
@@ -262,13 +263,17 @@ async fn run(app: &AppHandle, action: &str) {
             panel::show(app, true);
             panel::tell(app, json!({ "kind": "analyse" }));
         }
-        "capture" => {
+        "capture" | "area" => {
             if let Err(message) = panel::create(app).map_err(|error| error.to_string()) {
                 return own::report(app, &message);
             }
             // Beside a picture that waits, another one is wanted for the same question.
             let at_once = !app.state::<Shortcuts>().now.lock().unwrap().waiting;
-            if let Err(message) = capture::start(app, panel::PANEL, at_once).await {
+            let taken = match action {
+                "area" => capture::start(app, panel::PANEL, at_once).await,
+                _ => capture::whole(app, panel::PANEL, at_once).await,
+            };
+            if let Err(message) = taken {
                 panel::show(app, true);
                 panel::tell(app, json!({ "kind": "problem", "message": message }));
             }

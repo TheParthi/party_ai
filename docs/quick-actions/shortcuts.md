@@ -11,7 +11,8 @@ time under Settings, **Edit shortcuts**.
 | Action | Keys at first |
 |---|---|
 | Hide or show | Ctrl+1 |
-| Capture part of the screen | Ctrl+2 |
+| Capture the whole screen and answer the question on it | Ctrl+2 |
+| Capture a part of the screen: drag over it | Ctrl+Shift+2 |
 | Listen, stop listening | Ctrl+3 |
 | Hide or show the answer | Ctrl+4 |
 | New conversation | Ctrl+5 |
@@ -81,7 +82,8 @@ without taking the keyboard from the program you work in. Drag it to another pla
 | In the bar | Effect |
 |---|---|
 | "Waiting for input", "Picture ready", "Listening" | What it is doing. Pressing it opens or closes the menu |
-| Capture | Dims the screen. Drag over the question: **letting go of the mouse sends it**, and the answer opens below the bar. A click takes the whole window under the mouse. Esc before that sends nothing. The keyboard returns to the program you were in |
+| Capture | **Takes a picture of the whole screen you are using and sends it at once.** Nothing has to be chosen, and the answer opens below the bar. Everything visible on that screen is sent, except QuickAssist itself, so close what is private or take a part |
+| Take a part, in the menu | Dims the screen. Drag over the question: letting go of the mouse sends it. A click takes the whole window under the mouse. Esc before that sends nothing. The keyboard returns to the program you were in |
 | Send | Only when a picture waits: with **Answer captures at once** turned off in More settings, or after a capture in the answer window. **Add** then takes another one for the same question |
 | Listen | Asks whether the others know, then shows what is said and suggests answers. See [meetings](../meetings/meeting-assistant.md) |
 

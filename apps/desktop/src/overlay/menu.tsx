@@ -1,13 +1,13 @@
 /** The menu that takes the place of the pill. */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { Camera, ChevronLeft, ChevronRight, CircleUserRound, CreditCard, Eye, House, Keyboard, Mic, Power, Send, Settings2, type LucideIcon } from 'lucide-react'
+import { Camera, ChevronLeft, ChevronRight, CircleUserRound, CreditCard, Crop, Eye, House, Keyboard, Mic, Power, Send, Settings2, type LucideIcon } from 'lucide-react'
 import { formatDay, formatMoney } from '@ui/lib/format'
 import type { Schema } from '@quickassist/shared-types'
 import { useConfig } from '@/panel/query'
 import { useUsage } from '@/panel/views/usage'
 import { native, type Action } from '~/native'
 import { Everywhere } from '~/views/shortcuts'
-import { capture, hide, listen, send } from './actions'
+import { capture, captureArea, hide, listen, send } from './actions'
 import { CapsOf, useShortcutsOn } from './caps'
 import { MoreSettings } from './more-settings'
 import { Plans } from './plans'
@@ -104,7 +104,8 @@ function Home() {
     <div className="space-y-3">
       <PlanBanner />
       <div className="list">
-        <Command icon={Camera} title="Take screenshot" about="Capture the question" action="capture" onClick={capture} />
+        <Command icon={Camera} title="Take screenshot" about="Answer what is on the screen" action="capture" onClick={capture} />
+        <Command icon={Crop} title="Take a part" about="Drag over the question" action="area" onClick={captureArea} />
         <Command icon={Send} title="Send to AI" about="Get an answer" action="send" onClick={send} />
         <Command icon={Mic} title="Conversation mode" about="Listen, and see what you could say" action="listen" onClick={listen} />
         <Command icon={Eye} title="Hide / show" about="Clear the screen" action="hide" onClick={() => (openCard(null), hide())} />

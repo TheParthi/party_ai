@@ -1,7 +1,7 @@
-//! Lets the user choose an area of the screen, and takes a picture of exactly that area.
+//! Takes a picture of one monitor, or lets the user choose an area and takes a picture of exactly that area.
 //!
-//! Nothing is read from the screen before the user has confirmed the area. While they choose, every monitor is
-//! covered by a visible dimmed layer that says what is going on.
+//! Nothing is read from the screen before the user has pressed the shortcut or button for it, and for an area not before
+//! they have confirmed it. While they choose, every monitor is covered by a visible dimmed layer that says what is going on.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -15,7 +15,8 @@ use windows::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmFlush, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleBitmap, CreateCompatibleDC, DIB_RGB_COLORS,
-    DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SRCCOPY, SelectObject,
+    DeleteDC, DeleteObject, GetDC, GetDIBits, GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromWindow, ReleaseDC,
+    SRCCOPY, SelectObject,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowTextLengthW, IsIconic, IsWindowVisible, SetForegroundWindow,
@@ -234,9 +235,8 @@ pub fn cancel(app: &AppHandle, id: Option<u32>) {
     }
 }
 
-/// Covers every monitor. The result reaches `window` as an intent. Only the bar answers `at_once`, and only if the user wants it.
-pub async fn start(app: &AppHandle, window: &str, at_once: bool) -> Result<u32, String> {
-    let capture = app.state::<Capture>();
+/// Only the bar answers `at_once`, and only if the user wants it.
+fn begin(app: &AppHandle, capture: &Capture, window: &str, at_once: bool) -> Result<u32, String> {
     let at_once = at_once && window == panel::PANEL && app.state::<Store>().get().answer_captures;
     // SAFETY: only asks which window it is.
     let keyboard = unsafe { GetForegroundWindow() }.0 as isize;
@@ -244,10 +244,17 @@ pub async fn start(app: &AppHandle, window: &str, at_once: bool) -> Result<u32, 
     {
         let mut current = capture.current.lock().unwrap();
         if current.is_some() {
-            return Err("An area is being chosen already.".into());
+            return Err("A picture is being taken already.".into());
         }
         *current = Some(Attempt { id, window: window.into(), at_once, keyboard, hidden: Vec::new() });
     }
+    Ok(id)
+}
+
+/// Covers every monitor. The result reaches `window` as an intent.
+pub async fn start(app: &AppHandle, window: &str, at_once: bool) -> Result<u32, String> {
+    let capture = app.state::<Capture>();
+    let id = begin(app, &capture, window, at_once)?;
     let covered = cover(app, &capture).await;
     if let Err(error) = covered {
         cancel(app, Some(id));
@@ -257,8 +264,36 @@ pub async fn start(app: &AppHandle, window: &str, at_once: bool) -> Result<u32, 
     Ok(id)
 }
 
-async fn cover(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
-    let monitors = app.available_monitors()?;
+/// Takes a picture of the monitor with the window that is being used, and nothing has to be chosen.
+pub async fn whole(app: &AppHandle, window: &str, at_once: bool) -> Result<u32, String> {
+    let capture = app.state::<Capture>();
+    let id = begin(app, &capture, window, at_once)?;
+    if let Err(error) = clear(app, &capture) {
+        cancel(app, Some(id));
+        return Err(error.to_string());
+    }
+    let Some(attempt) = finish(app, &capture, Some(id)) else { return Ok(id) };
+    match monitor_of(HWND(attempt.keyboard as *mut _)) {
+        Some(area) => take(app, &capture, attempt, area).await,
+        None => {
+            restore(app, &attempt);
+            return Err("The screen was not found.".into());
+        }
+    }
+    Ok(id)
+}
+
+/// The whole monitor that shows most of `window`. Without a window it is the main one.
+fn monitor_of(window: HWND) -> Option<Area> {
+    let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+    // SAFETY: `info` says its own size, and a window that is gone gives the main monitor.
+    let known = unsafe { GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY), &mut info) }.as_bool();
+    let RECT { left, top, right, bottom } = info.rcMonitor;
+    (known && right - left >= 8 && bottom - top >= 8).then_some(Area { x: left, y: top, width: (right - left) as u32, height: (bottom - top) as u32 })
+}
+
+/// Takes our own windows out of the way.
+fn clear(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
     let mut hidden = Vec::new();
     for (label, window) in app.webview_windows() {
         if !label.starts_with(LAYER) && window.is_visible()? && !window.is_minimized()? {
@@ -269,6 +304,12 @@ async fn cover(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
     if let Some(attempt) = capture.current.lock().unwrap().as_mut() {
         attempt.hidden = hidden;
     }
+    Ok(())
+}
+
+async fn cover(app: &AppHandle, capture: &Capture) -> tauri::Result<()> {
+    let monitors = app.available_monitors()?;
+    clear(app, capture)?;
     *capture.windows.lock().unwrap() = windows_on_screen();
     for (number, monitor) in monitors.iter().enumerate() {
         let (position, size) = (*monitor.position(), *monitor.size());
@@ -299,8 +340,8 @@ fn place(layer: &WebviewWindow, position: PhysicalPosition<i32>, size: PhysicalS
 }
 
 #[tauri::command]
-pub async fn capture_start(app: AppHandle, window: WebviewWindow, at_once: bool) -> Result<u32, String> {
-    start(&app, window.label(), at_once).await
+pub async fn capture_start(app: AppHandle, window: WebviewWindow, at_once: bool, whole_screen: bool) -> Result<u32, String> {
+    if whole_screen { whole(&app, window.label(), at_once).await } else { start(&app, window.label(), at_once).await }
 }
 
 fn place_of(window: &WebviewWindow) -> Result<Area, String> {
@@ -355,7 +396,12 @@ pub async fn capture_take(
     let monitor = place_of(&window)?;
     let Some(area) = area_on(monitor, drawn) else { return Err("This area is too small.".into()) };
     let Some(attempt) = finish(&app, &capture, None) else { return Ok(()) };
-    // The layers must be gone from the screen before it is read.
+    take(&app, &capture, attempt, area).await;
+    Ok(())
+}
+
+async fn take(app: &AppHandle, capture: &Capture, attempt: Attempt, area: Area) {
+    // The layers and our windows must be gone from the screen before it is read.
     tokio::time::sleep(Duration::from_millis(60)).await;
     let taken = tauri::async_runtime::spawn_blocking(move || {
         for _ in 0..2 {
@@ -364,19 +410,18 @@ pub async fn capture_take(
         to_png(area, &read_screen(area)?)
     });
     let taken = taken.await.map_err(|error| error.to_string()).and_then(|result| result);
-    restore(&app, &attempt);
+    restore(app, &attempt);
     match taken {
         Ok(picture) => {
             *capture.picture.lock().unwrap() = Some((attempt.id, picture));
             tell(
-                &app,
+                app,
                 &attempt.window,
                 json!({ "kind": "captured", "capture": attempt.id, "width": area.width, "height": area.height, "answer": attempt.at_once }),
             );
         }
-        Err(message) => tell(&app, &attempt.window, json!({ "kind": "problem", "message": message })),
+        Err(message) => tell(app, &attempt.window, json!({ "kind": "problem", "message": message })),
     }
-    Ok(())
 }
 
 /// Hands the picture over once. Nothing of it stays here, and it is never written to disk.
@@ -417,6 +462,12 @@ mod tests {
             Some(Area { x: -1280, y: 100, width: 1280, height: 720 })
         );
         assert_eq!(part_on(MONITOR, Area { x: 0, y: 0, width: 900, height: 900 }), None);
+    }
+
+    #[test]
+    fn without_a_window_the_main_monitor_is_meant() {
+        let area = monitor_of(HWND::default()).unwrap();
+        assert!((area.x, area.y) == (0, 0) && area.width >= 640 && area.height >= 480, "{area:?}");
     }
 
     #[test]

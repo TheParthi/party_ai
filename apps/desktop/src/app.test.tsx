@@ -142,7 +142,7 @@ test('a captured area is fetched once and waits as a picture', async () => {
   await open()
   await places()
   await act(() => rust.emit('intent', { kind: 'captured', capture: 7, width: 40, height: 30 }))
-  expect(await screen.findByText('Part of the screen')).toBeInTheDocument()
+  expect(await screen.findByText('Picture of the screen')).toBeInTheDocument()
   expect(rust.called('capture_picture')).toEqual([{ id: 7 }])
 })
 

@@ -7,7 +7,7 @@
 | Text from a model that contains a script | Markdown is rendered without HTML. The page may load scripts from the program only, and may connect to nothing but the native part |
 | A page misusing the native part | Commands are listed one by one in `capabilities/`. The layer for capturing gets only the four it needs. The bar has the menu with the settings, so it may change them; the layer for capturing may not. Requests reach only the chosen server and `/api/v1/` |
 | Links in answers | Open in the browser. The window itself shows the program's own pages only |
-| Secret pictures | The screen is read once, after the user has drawn or confirmed an area, while visible layers say what is going on |
+| Secret pictures | The screen is read once for each press of the shortcut or button for it, never by itself. The whole screen is taken without a layer; the bar goes away for a moment and shows the picture with the answer. For a part, the user draws or confirms the area while visible layers say what is going on |
 | Clipboard | Read when the user presses Paste, and, if the option is on, for a moment when a shortcut finds no other way to the selected text. What was on it is put back. It is not watched |
 | Selected text of other programs | Read only after a shortcut the user has turned on. Never from password fields. See [selected text](../quick-actions/selection-and-compatibility.md) |
 | Being used unseen by others | The bar and the window are ordinary windows. They appear in shared screens, recordings and the Task Manager. There is no code that excludes them, and none will be accepted |

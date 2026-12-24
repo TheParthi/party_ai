@@ -16,7 +16,7 @@ const CSS = `
   .nw, .n, .ne { top: 0 } .sw, .s, .se { top: 100% } .w, .e { top: 50% }
   .nw, .w, .sw { left: 0 } .n, .s { left: 50% } .ne, .e, .se { left: 100% }
   .nw, .se { cursor: nwse-resize } .ne, .sw { cursor: nesw-resize } .n, .s { cursor: ns-resize } .e, .w { cursor: ew-resize }
-  .offered { position: fixed; border: 2px solid #ffbe1a; background: rgb(255 190 26 / .16); pointer-events: none; }
+  .offered { position: fixed; border: 2px solid #ffbe1a; pointer-events: none; }
   .bar, .hint { position: fixed; }
   .hint { top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 14px; pointer-events: none; max-width: calc(100vw - 32px); }
   .size { padding: 0 8px; font-variant-numeric: tabular-nums; }

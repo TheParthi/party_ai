@@ -38,11 +38,14 @@ answer on piece by piece. Stop closes the connection, and the backend then stops
 
 ## Capturing the screen
 
-The user presses Capture. Our windows go out of the way and each monitor gets a dimmed layer with instructions. Only when the user
+From the bar, Capture takes the whole monitor with the window that is being used, at one press and without a layer (`whole` in `capture.rs`). It is
+sent at once, unless the user has turned that off.
+
+For a part of the screen, and for a picture in a question field, the user chooses. Our windows go out of the way and each monitor gets a dimmed layer with instructions. Only when the user
 confirms an area do the layers disappear and does Rust read exactly that area. The picture goes to the preview, never to disk, and is sent with the
 question only. Escape at any time takes nothing.
 
-From the bar, and unless the user has turned it off, drawing the area is the confirmation: letting go of the mouse takes the picture and sends it (`at_once` in
+For a part taken from the bar, and unless the user has turned it off, drawing the area is the confirmation: letting go of the mouse takes the picture and sends it (`at_once` in
 `capture.rs`, `answer` in the intent). The layer says so. A capture in a question field always waits to be sent.
 
 An area layer appears only when it can react to Escape.

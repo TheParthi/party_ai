@@ -204,10 +204,10 @@ export const removePicture = (id: string) =>
   update({ pictures: state.pictures.filter((picture) => picture.id !== id), focusQuestion: true })
 
 /** Lets the user choose an area, for a new picture or in place of an earlier one. */
-export async function choosePart(retaking: string | null = null, captureFor: 'image' | 'code' = 'image', atOnce = false) {
+export async function choosePart(retaking: string | null = null, captureFor: 'image' | 'code' = 'image', atOnce = false, wholeScreen = false) {
   try {
     update({ notice: null, retaking, captureFor })
-    await platform.capture.start(atOnce)
+    await platform.capture.start(atOnce, wholeScreen)
   } catch (error) {
     update({ notice: (error as Error).message, ...NO_CAPTURE })
   }

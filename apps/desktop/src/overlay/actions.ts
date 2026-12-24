@@ -22,8 +22,9 @@ const canSee = () => {
   return !config || (config.ai_enabled && config.ready.includes('IMAGE'))
 }
 
-/** Beside a picture that waits, another one is wanted for the same question. */
-export const capture = () => void choosePart(null, 'image', !waitingPictures().length)
+/** The whole screen, without choosing. Beside a picture that waits, another one is wanted for the same question. */
+export const capture = () => void choosePart(null, 'image', !waitingPictures().length, true)
+export const captureArea = () => void choosePart(null, 'image', !waitingPictures().length)
 
 /** Sends the captured pictures with what was typed. Without a picture there is a field to type in. */
 export function send() {

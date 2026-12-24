@@ -25,7 +25,7 @@ export function MoreSettings() {
         </Named>
       </div>
       <SwitchRow title="Answer captures at once" checked={answerCaptures} onChange={(on) => void changeSettings({ answerCaptures: on })}>
-        Letting go of the mouse sends what you marked. Turn it off to look at the picture first, or to send several together.
+        A picture is sent as soon as it is taken. Turn it off to look at the picture first, or to send several together.
       </SwitchRow>
       <SwitchRow title="Follow the problem" checked={detect_programming_language} onChange={(on) => mutate({ detect_programming_language: on })}>
         When a problem names a programming language, the answer uses that one.

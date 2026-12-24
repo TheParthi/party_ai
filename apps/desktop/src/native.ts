@@ -37,6 +37,7 @@ export type Action =
   | 'solve'
   | 'debug'
   | 'capture'
+  | 'area'
   | 'analyse'
   | 'open'
   | 'hide'
@@ -93,7 +94,7 @@ export const native = {
   setBackend: (origin: string) => invoke<void>('session_set_backend', { origin }),
 
   /** `atOnce` answers the picture without another press, if the user has left that on. */
-  startCapture: (atOnce: boolean) => invoke<number>('capture_start', { atOnce }),
+  startCapture: (atOnce: boolean, wholeScreen: boolean) => invoke<number>('capture_start', { atOnce, wholeScreen }),
   captureMode: () => invoke<boolean>('capture_mode'),
   cancelCapture: (id: number | null) => invoke<void>('capture_cancel', { id }),
   /** The layer appears once it can react to the user. Gives the windows under it, as shares of it, from front to back. */
@@ -169,7 +170,7 @@ export function onIntent(handle: (intent: Intent) => void, handleBar: (intent: B
     const { capture, width, height, answer } = intent
     try {
       const dataUrl = await toDataUrl(new Blob([await native.picture(capture)], { type: 'image/png' }))
-      handle(withId({ kind: 'image', image: { dataUrl, width, height, name: 'Part of the screen' }, answer }))
+      handle(withId({ kind: 'image', image: { dataUrl, width, height, name: 'Picture of the screen' }, answer }))
     } catch (error) {
       handle(withId({ kind: 'problem', message: String(error) }))
     }

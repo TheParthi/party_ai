@@ -114,7 +114,7 @@ class SpeechEngine:
         config.silero_vad.model = str(self._folder / VAD_FILE)
         config.silero_vad.threshold = 0.5
         # Shorter cuts sentences at a breath; longer makes everybody wait.
-        config.silero_vad.min_silence_duration = 0.6
+        config.silero_vad.min_silence_duration = 0.5
         config.silero_vad.min_speech_duration = 0.25
         config.silero_vad.max_speech_duration = 15
         config.sample_rate = RATE

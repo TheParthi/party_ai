@@ -11,13 +11,13 @@ import { pause, readSettings, until } from '../app.mjs'
 import { answered, openMenu, signInBar } from '../steps.mjs'
 import { barShown, isShown, quickPanel, win32 } from '../win32.mjs'
 
-const NUMBER = { capture: 7, hide: 10, listen: 14, pause: 15, send: 16, result: 17, move_down: 21 }
+const NUMBER = { capture: 7, hide: 10, listen: 14, pause: 15, send: 16, result: 17, move_down: 21, area: 26 }
 const far = (key) => ({ keys: `Ctrl+Alt+Shift+F${key}`, enabled: true })
 const none = { keys: null, enabled: false }
 export const settings = {
   welcomed: true,
   shortcutsOn: true,
-  shortcuts: { answer: none, explain: none, summarize: none, rewrite: none, translate: none, open: none, cancel: none, capture: far(13), hide: far(14), listen: far(15), send: far(16), result: far(17), clear: none, move_down: far(18), ...Object.fromEntries(['move_left', 'move_right', 'move_up', 'scroll_up', 'scroll_down', 'previous', 'next'].map((action) => [action, none])) },
+  shortcuts: { answer: none, explain: none, summarize: none, rewrite: none, translate: none, open: none, cancel: none, capture: far(13), hide: far(14), listen: far(15), send: far(16), result: far(17), clear: none, move_down: far(18), area: far(19), ...Object.fromEntries(['move_left', 'move_right', 'move_up', 'scroll_up', 'scroll_down', 'previous', 'next'].map((action) => [action, none])) },
 }
 
 export default async function ({ test, stack, restart }) {
@@ -104,8 +104,25 @@ export default async function ({ test, stack, restart }) {
       await button('Close').click()
     })
 
-    await test('the shortcut for capturing opens the layer, and Escape gives the bar back', async () => {
+    await test('one press takes the whole screen, and nothing has to be chosen', async () => {
+      const before = stack.provider.requests.length
+      const pages = app.context.pages().length
       await press('capture')
+      if (process.env.QA_HIDDEN_DESKTOP) {
+        // Windows gives no picture of a hidden desktop. That it was asked for one shows that the press was enough.
+        await bar.getByText('Windows did not allow a picture of the screen.').waitFor()
+        assert.equal(stack.provider.requests.length, before)
+      } else {
+        await answered(bar)
+        assert.equal(stack.provider.requests.length, before + 1)
+      }
+      assert.equal(await barShown(app), true)
+      assert.equal(app.context.pages().length, pages, 'no layer was opened')
+      await button('Close').click()
+    })
+
+    await test('the shortcut for a part opens the layer, and Escape gives the bar back', async () => {
+      await press('area')
       const layer = await app.windowNamed('capture-0')
       await until(async () => !(await barShown(app)), 'the bar to be out of the way')
       await pause(300)
@@ -116,7 +133,7 @@ export default async function ({ test, stack, restart }) {
 
     await test('letting go of the mouse is enough, and nothing has to be confirmed', async () => {
       const before = stack.provider.requests.length
-      await press('capture')
+      await press('area')
       const layer = await app.windowNamed('capture-0')
       await until(async () => !(await barShown(app)), 'the bar to be out of the way')
       await pause(300)

@@ -69,7 +69,7 @@ export type Platform = {
   textSource: { label: string; kind: 'SELECTION' | 'PASTED'; read: () => Promise<SelectedText> }
   readPage?: (limit: number) => Promise<PageText>
   /** `atOnce` answers the picture without another press, where the user wants that. */
-  capture: { start: (atOnce?: boolean) => Promise<void>; cancel: (id: number) => void }
+  capture: { start: (atOnce?: boolean, wholeScreen?: boolean) => Promise<void>; cancel: (id: number) => void }
   /** Hears a meeting. Missing where that is not possible. */
   listener?: Listener
   /** What the user asked for outside the assistant's own window. Returns a function that stops listening. */

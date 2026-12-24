@@ -119,7 +119,7 @@ async def test_speech_is_recognized_while_it_goes_on(engine: SpeechEngine, voice
         f"\nfirst words    {min(first.values()):.2f} to {max(first.values()):.2f} s after somebody begins to speak"
     )
     print(
-        f"final text     {ends[0]:.2f} to {ends[-1]:.2f} s after the sentence ends, of which 0.6 s is the wait for silence"
+        f"final text     {ends[0]:.2f} to {ends[-1]:.2f} s after the sentence ends, of which 0.5 s is the wait for silence"
     )
     print(
         f"recognizing    {min(one.work_ms for _, one in text)} to {max(one.work_ms for _, one in text)} ms a sentence"

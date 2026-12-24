@@ -47,7 +47,7 @@ Voice detection is Silero VAD (MIT), and sherpa-onnx is Apache 2.0.
 
 ## Behaviour
 
-- **Silence** of 0.6 seconds ends a sentence; one that goes on is cut after 15 seconds.
+- **Silence** of 0.5 seconds ends a sentence; one that goes on is cut after 15 seconds.
 - **Noise** without speech gives no text. The browser also reduces noise and echo of the microphone.
 - **Buffering:** up to 20 seconds of sound may wait on the server. Beyond that the oldest is dropped and the user is told how much is missing.
   When it falls behind, partial texts are left out first.
@@ -64,7 +64,7 @@ rooms will be harder than this voice. Run it yourself: `pytest -m live tests/liv
 |---|---|---|
 | Sound in the browser's tab | On the server | About 0.1 to 0.2 s, the difference between runs with and without the browser |
 | Somebody begins to speak | First words on screen | 0.53 to 0.61 s |
-| The sentence ends | Final text | 0.72 to 0.81 s, of which 0.6 s is waiting for silence |
+| The sentence ends | Final text | 0.61 to 0.66 s, of which 0.5 s is waiting for silence (24 December) |
 | | Recognizing alone | 42 to 151 ms for a sentence |
 | Final text | Question found | Below 1 ms |
 | Request for a suggestion | First words of it | **Not measured with a real provider.** With a scripted one that answers at once, about 0.1 s |

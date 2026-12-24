@@ -41,7 +41,7 @@ export const platform: Platform = {
     setBackend: native.setBackend,
   },
   textSource: { label: 'Paste', kind: 'PASTED', read: async () => ({ text: (await native.clipboardText()).trim(), title: '', url: '' }) },
-  capture: { start: async (atOnce = false) => void (await native.startCapture(atOnce).catch((problem) => Promise.reject(new Error(String(problem))))), cancel: (id) => void native.cancelCapture(id) },
+  capture: { start: async (atOnce = false, wholeScreen = false) => void (await native.startCapture(atOnce, wholeScreen).catch((problem) => Promise.reject(new Error(String(problem))))), cancel: (id) => void native.cancelCapture(id) },
   listener: {
     look: () => Promise.resolve({
       name: '',
@@ -84,7 +84,7 @@ export const platform: Platform = {
     captureTitle: 'Capture code or a problem on the screen',
     pictureHint: 'Capture part of the screen, choose a file, or paste a picture you have copied.',
     privacy: [
-      'QuickAssist reads the clipboard only when you press Paste, and takes a picture only of an area that you draw or a window that you click. You see both here before you send them, except for a capture from the bar: that is sent when you let go of the mouse. More settings can turn that off.',
+      'QuickAssist reads the clipboard only when you press Paste, and takes a picture only when you ask for one. The shortcut and the button of the bar take the whole screen that you are using, with everything on it, and send it at once. More settings can turn the sending off. Drawing an area sends only that area. QuickAssist itself is not in the picture.',
       'It reads selected text only when you press one of your shortcuts, and sends it at once, except for the ones that ask you first. Password fields are never read.',
       'Your questions and the answers are stored on your server. The server passes them to its AI provider to answer.',
       'You stay signed in through Windows Credential Manager, which keeps the session encrypted for your Windows account. Your password is never stored.',

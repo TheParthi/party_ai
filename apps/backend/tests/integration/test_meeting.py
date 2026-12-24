@@ -115,10 +115,23 @@ async def test_speech_becomes_text_and_questions(
         events = await socket.rest()
     finals = [event for event in events if event["type"] == "final"]
     assert {event["source"] for event in finals} == {"MICROPHONE", "MEETING"}
-    # The user's own words are never taken for a question to answer.
+    # The microphone hears the speaker as well. The same words are one question.
     [question] = [event for event in events if event["type"] == "question"]
     assert (question["source"], question["category"]) == ("MEETING", "TECHNICAL")
     assert question["text"] == "What is a deadlock"
+
+
+async def test_a_question_of_the_user_is_answered_too(
+    app: FastAPI, user: httpx.AsyncClient, engine: Spoken
+) -> None:
+    async with connected(app) as socket:
+        await socket.send({"token": token(user), "sources": ["MICROPHONE", "MEETING"]})
+        await socket.next()
+        await socket.send(b"\x00" + sound(1, True))
+        await socket.send({"command": "stop"})
+        events = await socket.rest()
+    [question] = [event for event in events if event["type"] == "question"]
+    assert (question["source"], question["text"]) == ("MICROPHONE", "What is a deadlock")
 
 
 async def test_the_microphone_alone_hears_everybody(
