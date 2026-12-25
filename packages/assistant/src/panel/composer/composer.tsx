@@ -4,6 +4,7 @@ import { Button } from '@ui/button'
 import { formatNumber } from '@ui/lib/format'
 import { cn } from '@ui/lib/utils'
 import { chat, useChat, type Outgoing } from '../chat'
+import { isBlank } from '../header'
 import { submit, update, useWorkspace } from '../workspace'
 
 type ComposerProps = {
@@ -27,7 +28,8 @@ const NEARLY_FULL = 500
 /** The question field shared by all modes. The text stays when the mode changes. */
 export function Composer({ label, placeholder, limit, build, above, tools, attached, onPaste }: ComposerProps) {
   const { draft, focusQuestion } = useWorkspace()
-  const { activity, messages } = useChat()
+  const state = useChat()
+  const { activity } = state
   const field = useRef<HTMLTextAreaElement>(null)
   const busy = activity === 'waiting' || activity === 'streaming'
   const outgoing = build(draft.trim())
@@ -49,7 +51,7 @@ export function Composer({ label, placeholder, limit, build, above, tools, attac
 
   return (
     // Only what is attached scrolls, so the field and Send stay in sight. The height leaves out the padding of the dock.
-    <div className={cn('flex max-h-[calc(60dvh-1rem)] flex-col gap-2', messages.length === 0 && 'first-question')}>
+    <div className={cn('flex max-h-[calc(60dvh-1rem)] flex-col gap-2', isBlank(state) && 'first-question')}>
       {/* The padding keeps focus rings from being cut off. */}
       <div className="-m-1 min-h-0 space-y-2 overflow-y-auto p-1 empty:hidden">{above}</div>
       <div className="flex shrink-0 grow flex-col rounded-control border border-control bg-sheet has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-ink">

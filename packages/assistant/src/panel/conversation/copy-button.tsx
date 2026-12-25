@@ -17,7 +17,7 @@ export function CopyButton({ label, text }: { label: string; text: () => string 
     <Button
       variant="ghost"
       size="icon"
-      className="size-8"
+      className="size-8 focus-visible:-outline-offset-2"
       aria-label={copied ? 'Copied' : label}
       title={label}
       onClick={() =>

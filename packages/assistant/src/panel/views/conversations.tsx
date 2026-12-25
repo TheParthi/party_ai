@@ -60,7 +60,7 @@ export default function ConversationsView() {
       )}
       {list.isSuccess && items.length === 0 && <Nothing search={search} />}
       {days && <p className="mb-2 text-xs text-muted">Your server deletes a conversation {days === 1 ? 'one day' : `${days} days`} after you last used it.</p>}
-      <ul className="-mx-2">
+      <ul className="-mx-1.5">
         {items.map((item) => (
           <Row key={item.id} item={item} onRename={() => setRenaming(item)} onDelete={() => setDeleting(item)} />
         ))}
@@ -95,14 +95,14 @@ function Row({ item, onRename, onDelete }: { item: Item; onRename: () => void; o
         type="button"
         aria-current={open || undefined}
         onClick={() => openConversation(item.id)}
-        className="min-w-0 flex-1 rounded-control px-2 py-2 text-left focus-visible:-outline-offset-2"
+        className="min-w-0 flex-1 rounded-control px-1.5 py-2 text-left focus-visible:-outline-offset-2"
       >
         <span className="block truncate text-sm font-medium">{item.title}</span>
         <span className="block text-xs text-muted">{open ? 'Open now' : formatAgo(item.updated_at)}</span>
       </button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={`Rename or delete ${item.title}`}>
+          <Button variant="ghost" size="icon" className="focus-visible:-outline-offset-2" aria-label={`Rename or delete ${item.title}`}>
             <EllipsisVertical aria-hidden />
           </Button>
         </DropdownMenuTrigger>

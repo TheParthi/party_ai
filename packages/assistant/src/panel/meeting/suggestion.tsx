@@ -155,7 +155,7 @@ function Controls({ id, ...suggestion }: Suggestion & { id: string }) {
 function LengthChoice({ again }: { again?: () => void }) {
   const { length } = useMeeting()
   return (
-    <div className="-ml-2">
+    <div className="-ml-1.5">
       <Choice name="Length" shown={LENGTHS.find(({ value }) => value === length)!.label} idle>
         <DropdownMenuRadioGroup
           value={length}

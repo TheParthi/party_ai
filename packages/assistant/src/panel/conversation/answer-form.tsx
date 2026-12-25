@@ -15,7 +15,7 @@ export function AnswerForm({ question, idle }: { question: ChatMessage; idle: bo
   if (!details || images.length > 0) return null
   const { kind, language, response_style: length } = details
   return (
-    <div role="group" aria-label="Answer it another way" className="-ml-2 flex flex-wrap gap-1.5">
+    <div role="group" aria-label="Answer it another way" className="-ml-1.5 flex flex-wrap gap-1.5">
       <Choice name={kind ? 'Answered as' : 'Answer it in another'} shown={kind ? KINDS[kind].label : 'Format'} idle={idle}>
         <DropdownMenuRadioGroup value={kind ?? ''} onValueChange={(chosen) => void regenerate({ kind: chosen as QuestionKind })}>
           {KIND_GROUPS.map(({ title, kinds }) => (
@@ -61,7 +61,7 @@ export function Choice({ name, shown, idle, children }: { name: string; shown: s
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" variant="ghost" className="gap-1 px-2 text-muted" disabled={!idle} aria-label={`${name}: ${shown}`} title={name}>
+        <Button size="sm" variant="ghost" className="gap-1 px-1.5 text-muted focus-visible:-outline-offset-2" disabled={!idle} aria-label={`${name}: ${shown}`} title={name}>
           {shown}
           <ChevronDown aria-hidden />
         </Button>

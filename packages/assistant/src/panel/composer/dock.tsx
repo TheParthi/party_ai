@@ -4,6 +4,7 @@ import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
 import { ErrorState, Notice } from '@ui/states'
 import { useChat } from '../chat'
+import { isBlank } from '../header'
 import { MODES, modeOf, preloadModes } from '../modes/registry'
 import { useConfig } from '../query'
 import { stopChoosing, update, useWorkspace } from '../workspace'
@@ -84,7 +85,7 @@ function ModeTabs() {
 
 function CurrentMode() {
   const { mode, choosing } = useWorkspace()
-  const isFirst = useChat().messages.length === 0
+  const isFirst = isBlank(useChat())
   const config = useConfig()
   const { task, missing, Component } = modeOf(mode)
   const { data } = config

@@ -117,13 +117,13 @@ function Answer({ message, last, idle, again, question }: { message: ChatMessage
             {message.isShortened && <p className="text-ink">The text was too long, so only its first part was used.</p>}
             {modelName && <p className="truncate">{modelName}</p>}
           </div>
-          <div className="-mr-2 flex">
+          <div className="-mr-1.5 flex">
             <CopyButton label="Copy the answer" text={() => content} />
             {last && again && (
               <Button
                 size="icon"
                 variant="ghost"
-                className="size-8"
+                className="size-8 focus-visible:-outline-offset-2"
                 aria-label="Write the answer again"
                 title="Write the answer again"
                 disabled={!idle}
