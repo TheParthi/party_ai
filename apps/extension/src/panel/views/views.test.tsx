@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { chromeMock, TAB } from '~/test/chrome'
+import { chromeMock } from '~/test/chrome'
 import { intent, page, renderPanel } from '~/test/render-panel'
 import { json, problem, signedInServer, USER, type Server } from '~/test/server'
 import { chat } from '@/panel/chat'
@@ -81,42 +81,31 @@ describe('settings', () => {
     return user
   }
 
-  it('asks Chrome for one site or all sites, straight from the click', async () => {
-    const { permissions } = chromeMock()
+  it('is on for every site from the start, and can be switched off', async () => {
     const user = await openSettings()
-    const part = within(screen.getByRole('region', { name: 'Answers beside selected text' }))
-    expect(await part.findByText('Off')).toBeInTheDocument()
-    await user.click(part.getByRole('button', { name: 'Turn on for example.com' }))
-    expect(permissions.request).toHaveBeenLastCalledWith({ origins: ['https://example.com/*'] })
-    permissions.getAll.mockResolvedValue({ origins: ['http://localhost:8200/*', 'https://example.com/*'] })
-    permissions.onAdded.dispatch({})
-    await user.click(await part.findByRole('button', { name: 'Turn off on example.com' }))
-    expect(permissions.remove).toHaveBeenLastCalledWith({ origins: ['https://example.com/*'] })
-    await user.click(part.getByRole('button', { name: 'Turn on for all sites' }))
-    expect(permissions.request).toHaveBeenLastCalledWith({ origins: ['<all_urls>'] })
+    const part = within(screen.getByRole('region', { name: 'Answers under selected text' }))
+    const on = await part.findByRole('switch', { name: /^On every site/ })
+    expect(on).toBeChecked()
+    expect(part.getByRole('button', { name: 'Turn off on example.com' })).toBeInTheDocument()
+    await user.click(on)
+    await waitFor(() => expect(on).not.toBeChecked())
+    expect(await chrome.storage.local.get('pagesOn')).toEqual({ pagesOn: false })
+    expect(await part.findByText(/stay away from every page/)).toBeInTheDocument()
+    expect(part.queryByRole('switch', { name: /^Show a bar/ })).not.toBeInTheDocument()
+    expect(part.queryByRole('button', { name: 'Turn off on example.com' })).not.toBeInTheDocument()
   })
 
-  it('hides the button on one site when all are allowed', async () => {
-    const { permissions } = chromeMock()
-    permissions.getAll.mockResolvedValue({ origins: ['http://localhost:8200/*', '<all_urls>'] })
+  it('hides the shortcuts and the bar on one site, and shows the bar on request', async () => {
     const user = await openSettings()
-    await user.click(await screen.findByRole('button', { name: 'Hide on example.com' }))
+    await user.click(await screen.findByRole('button', { name: 'Turn off on example.com' }))
     expect(await chrome.storage.local.get('hiddenSites')).toEqual({ hiddenSites: ['https://example.com/*'] })
-    await user.click(await screen.findByRole('button', { name: 'Show it again on example.com' }))
+    await user.click(await screen.findByRole('button', { name: 'Turn on again on example.com' }))
     expect(await chrome.storage.local.get('hiddenSites')).toEqual({ hiddenSites: [] })
     const bar = screen.getByRole('switch', { name: /^Show a bar when I select text/ })
     expect(bar).not.toBeChecked()
     await user.click(bar)
     await waitFor(() => expect(bar).toBeChecked())
     expect(await chrome.storage.local.get('showBar')).toEqual({ showBar: true })
-    await user.click(screen.getByRole('button', { name: 'Turn off' }))
-    expect(permissions.remove).toHaveBeenCalledWith({ origins: ['<all_urls>'] })
-  })
-
-  it('explains how to choose a site that Chrome does not name', async () => {
-    chromeMock().tabs.get.mockResolvedValue({ ...TAB, url: undefined })
-    await openSettings()
-    expect(await screen.findByText(/For one site only/)).toBeInTheDocument()
   })
 
   it('saves the theme with the account, and goes back when that fails', async () => {
@@ -158,7 +147,7 @@ describe('settings', () => {
     await user.keyboard('{Control>}t{/Control}')
     expect(screen.getByRole('alert')).toHaveTextContent('Chrome or Windows keeps these keys')
     await user.keyboard('{Control>}p{/Control}')
-    expect(await screen.findByText(/^Otherwise these keys print\./)).toBeInTheDocument()
+    expect(await screen.findByText(/^Elsewhere these keys print\./)).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: /Explain the selected text\. Now Alt\+E/ }))
     await user.keyboard('{Backspace}')
     expect(await screen.findByRole('button', { name: /Explain the selected text\. Now none/ })).toBeInTheDocument()

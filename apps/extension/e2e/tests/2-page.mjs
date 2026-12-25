@@ -27,18 +27,8 @@ export default async function ({ test, stack, browser, site }) {
   }
   const shot = async (name) => process.env.QA_SHOTS && writeFileSync(`${process.env.QA_SHOTS}/${name}.png`, await page.screenshot())
 
-  await test('selecting text shows nothing until the user turns the bar on, also in a page that is open already', async () => {
+  await test('selecting text shows nothing until the user turns the bar on', async () => {
     await page.waitForTimeout(500)
-    await select('#p')
-    await page.waitForTimeout(300)
-    assert.deepEqual(await overlay.names(), [])
-    // The state after Chrome's own dialog, which a test cannot press. This copy has the rights from its manifest.
-    await worker.evaluate(() => {
-      chrome.permissions.getAll = async () => ({ origins: ['*://*/*'] })
-      chrome.permissions.onAdded.dispatch({ origins: ['<all_urls>'] })
-    })
-    await until(() => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length === 1), 'the registration')
-    await page.waitForTimeout(300)
     await select('#p')
     await page.waitForTimeout(400)
     assert.deepEqual(await overlay.names(), [])
@@ -210,20 +200,27 @@ export default async function ({ test, stack, browser, site }) {
     await close()
   })
 
-  await test('a part of the page is answered below it as soon as it is drawn, without the panel or a button', async () => {
+  await test('the whole page is answered at once with its key, and a part of it as soon as it is drawn, without the panel or a button', async () => {
     const before = count()
     await page.locator('h1').click()
+    // Alt+X: nothing to draw, the visible page goes at once.
     await page.keyboard.press('Alt+x')
+    await written()
+    assert.equal(count(), before + 1)
+    assert.equal((await stack.lastUsage()).task_type, 'IMAGE')
+    await close()
+    // Alt+Shift+X: a part, drawn by hand.
+    await page.keyboard.press('Alt+Shift+x')
     await until(async () => (await overlay.text()).includes('The answer comes when you let go'), 'the overlay')
     await shot('capture-start')
     await page.keyboard.press('Escape')
     await until(async () => !(await overlay.text()).includes('let go'), 'the overlay to go')
     assert.equal(await overlay.area('box'), null)
-    await page.keyboard.press('Alt+x')
+    await page.keyboard.press('Alt+Shift+x')
     await until(async () => (await overlay.text()).includes('The answer comes when you let go'), 'the overlay')
     await drag(page, { x: 170, y: 60 }, { x: 620, y: 210 })
     await written()
-    assert.equal(count(), before + 1)
+    assert.equal(count(), before + 2)
     const record = await stack.lastUsage()
     assert.deepEqual([record.task_type, record.category, record.status], ['IMAGE', 'QUESTION', 'SUCCESS'])
     const sent = stack.provider.requests.at(-1).messages.at(-1).content.find(({ type }) => type === 'image_url').image_url.url

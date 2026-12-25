@@ -85,7 +85,7 @@ export function Popup() {
         <h1 className="font-semibold">Party</h1>
       </header>
       <div className="px-3 pb-2">
-        <Button variant={selection ? 'secondary' : 'primary'} className="w-full justify-between px-3" onClick={isOpen ? hide : go({ kind: 'open', mode: 'ask' })}>
+        <Button variant={selection ? 'secondary' : 'primary'} className="w-full justify-between px-3" disabled={!page} onClick={isOpen ? hide : go({ kind: 'open', mode: 'ask' })}>
           {isOpen ? 'Hide the assistant' : 'Open the assistant'}
           {keys?.['toggle-panel'] && <KeyHint>{keys['toggle-panel']}</KeyHint>}
         </Button>

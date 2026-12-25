@@ -52,20 +52,20 @@ Party asks Windows for exactly these combinations (`RegisterHotKey`). It install
 
 ## In the browser (extension)
 
-Turn on **answers beside selected text** first: the panel offers it until it is on, and it is in Settings. Chrome asks for permission. Then select
-text on any page and press a shortcut. Selecting alone shows nothing. The answer opens below the text, in a wider box when it contains a program. Drag it by
+The shortcuts work on every site from installation. Select text on any page and press one. Selecting alone shows nothing. Under Settings,
+**answers under selected text** can be switched off, or turned off on single sites. The answer opens below the text, in a wider box when it contains a program. Drag it by
 its title. Alt+H hides it, also while it is being written, and brings it back; the cross or Esc closes it.
 
 **Where the box goes.** Its left edge is that of the text. Without enough room below, it goes above the text; beside a text that is as high as the
-window, such as a problem next to an editor, it takes the room beside it. It covers the text only when the text fills the window. **Make bigger** in
-its title puts it in the middle of the window at its largest size, and the same button puts it back. In a dialog of the page it is in front, and it
-stays in front of menus and banners of the page. Formulas are drawn as formulas.
+window, such as a problem next to an editor, it takes the room beside it. It covers the text only when there is no room anywhere: less than 180 pixels above and below it and less than 440 pixels beside it. **Make bigger** in
+its title puts it in the middle of the window at its largest size, and the same button puts it back. In a dialog of the page it is in front, and it stays when the page closes the dialog;
+it stays in front of menus and banners of the page too. Formulas are drawn as formulas.
 
 **In a PDF** Chrome does not tell an extension which text is selected, and the keys of Party are not heard while the PDF has the keyboard. The
 right-click menu of the selected text answers it, and so does a captured area: the box that says this has a button **Capture part of the page**. The
 same button is in the box whenever nothing was selected, for text that cannot be selected, such as a picture or the code in some editors.
 
-**Show a bar when I select text**, in Settings, adds a bar with **Answer**, **Explain**, **Summarize** and **Code** under every selection. It is off at first.
+**Show a bar when I select text**, in Settings, adds a bar with **Answer**, **Explain**, **Summarize**, **Code** and more under every selection. It is off at first.
 
 | Action | Keys at first |
 |---|---|
@@ -73,21 +73,22 @@ same button is in the box whenever nothing was selected, for text that cannot be
 | Explain, Summarize, Translate, Rewrite the selected text | Alt+E, S, T, R |
 | Write a program for the selected problem | Alt+C |
 | Ask about the selected text in the panel | Alt+W |
-| Answer a part of the page as a picture: drag over it, and the answer comes when you let go | Alt+X |
+| Answer the whole page as a picture: what is visible in the tab is captured and answered at once, nothing to draw | Alt+X |
+| Answer a part of the page as a picture: drag over it, and the answer comes when you let go | Alt+Shift+X |
 | Hide or show the answer on the page | Alt+H |
-| Show or hide the panel | Alt+Q |
-| Find the problem in the selected code, Open Code, Explain the captured picture, Stop, New conversation | None |
+| Hide or show the panel | Alt+Q |
+| Find the problem in the selected code, Open the Code tab, Explain the captured picture, Stop, New conversation | None |
 
-Change any of them under **Settings, Shortcuts**: press the keys that are shown, then the new ones. Backspace removes them, Esc leaves them.
+Change any of them under **Settings, Shortcuts**: click the keys shown in the row, then press the new ones. Backspace removes them, Esc keeps the old ones.
 **Reset all keys** restores the table. A combination needs Ctrl or Alt, or a function key; keys that Chrome or Windows keeps, and keys of another action, are refused with the reason.
-Changes work at once in pages that are open. These keys work on the sites you turned on, and in the panel. They cannot work on Chrome's own pages or in the Web Store.
+Changes work at once in pages that are open. These keys work on every site where answers under selected text are on, and in the panel. They cannot work on Chrome's own pages or in the Web Store.
 
 **A key that Party has does only that.** Neither the page nor Chrome reacts to it, also while it is held down, while you type in a field, and inside
-frames of the page. Ctrl+P can therefore answer a question instead of printing; the settings say what you give up. Where answers beside text are off,
+frames of the page. Ctrl+P can therefore answer a question instead of printing; the settings say what you give up. Where answers under selected text are off,
 the key does what it always did. Ctrl+T, Ctrl+N, Ctrl+W, Alt+F4 and a few more are refused, because Chrome and Windows never hand them over.
 
-Chrome also has a list of its own for every extension, which works on all sites. It gives Party Alt+Space (open the panel), Alt+Shift+S (capture),
-Alt+Shift+Q (ask about selected text) and Alt+Shift+K (Code) when they are free at installation. Only Chrome can change those: Settings, Shortcuts has a button that opens
+Chrome also has a list of its own for every extension, which works also where answers under selected text are off. It gives Party Alt+Space (open the panel), Alt+Shift+S (capture part of the page),
+Alt+Shift+Q (ask about the selected text) and Alt+Shift+K (the Code tab) when they are free at installation. Only Chrome can change those: Settings, Shortcuts has a button that opens
 `chrome://extensions/shortcuts` (Edge: `edge://extensions/shortcuts`).
 
 **The panel belongs to the tab where you opened it.** Other tabs have none until you open it there. Hide it with Alt+Q, the cross at its top, or **Hide the assistant** behind the toolbar icon.

@@ -1,5 +1,5 @@
 /**
- * Writes the answer that is shown beside the selected text. The content script never sees a token: it sends the text
+ * Writes the answer that is shown under the selected text. The content script never sees a token: it sends the text
  * over a port, and gets the words of the answer back. Closing the port stops the answer.
  */
 import type { Schema } from '@quickassist/shared-types'

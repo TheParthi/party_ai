@@ -18,12 +18,12 @@ export function Shortcuts() {
     await setLocal({ keys: { ...(await getLocal()).keys, [command]: next } })
   }
   const isChanged = COMMANDS.some(({ command, keys: first }) => (keys[command] ?? null) !== first)
-  const inChrome = (['open-assistant', 'capture-region', 'ask-selection', 'open-coding'] as const).filter((command) => chromeKeys[command])
+  const inChrome = (Object.keys(CHROME_LABELS) as (keyof typeof CHROME_LABELS)[]).filter((command) => chromeKeys[command])
   return (
     <div className="space-y-3 text-sm">
       <div className="space-y-2 text-muted">
-        <p>Choose any keys you like: press the ones shown, then the new ones, with Ctrl or Alt or as a function key.</p>
-        <p>They work in this panel and on every page where answers beside selected text are on. There the page and Chrome no longer react to them.</p>
+        <p>To change a shortcut, click its keys (or Set keys), then press the new ones: Ctrl or Alt with another key, or a function key such as F8.</p>
+        <p>They work in this panel and on every site where answers under selected text are on. There the page and Chrome leave these keys to Party.</p>
       </div>
       <ul>
         {COMMANDS.map(({ command, label }) => (
@@ -45,7 +45,7 @@ export function Shortcuts() {
       </Button>
       <div className="space-y-2 border-t pt-3 text-muted">
         <p>
-          Chrome has keys of its own for Party, which also work on other sites
+          Chrome also keeps shortcuts of its own for Party. They work on sites where answers under selected text are off too
           {inChrome.length ? ': ' : '. None are set.'}
           {inChrome.map((command, index) => (
             <span key={command}>
@@ -53,6 +53,7 @@ export function Shortcuts() {
               <Keys>{chromeKeys[command]!}</Keys> {CHROME_LABELS[command]}
             </span>
           ))}
+          {inChrome.length > 0 && '.'}
         </p>
         <Button size="sm" onClick={() => void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}>
           Open Chrome's shortcut settings
@@ -61,7 +62,25 @@ export function Shortcuts() {
     </div>
   )
 }
-const CHROME_LABELS = { 'open-assistant': 'opens the panel', 'capture-region': 'captures', 'ask-selection': 'asks about selected text', 'open-coding': 'opens Code' }
+/** What each command does, for the list of Chrome's own keys. Chrome can give keys to every command in the manifest. */
+const CHROME_LABELS = {
+  'open-assistant': 'opens the panel',
+  'capture-region': 'captures part of the page',
+  'capture-page': 'answers the whole page as a picture',
+  'ask-selection': 'asks about the selected text',
+  'open-coding': 'opens the Code tab',
+  'answer-selection': 'answers the selected question',
+  'explain-selection': 'explains the selected text',
+  'summarize-selection': 'summarizes the selected text',
+  'rewrite-selection': 'rewrites the selected text',
+  'translate-selection': 'translates the selected text',
+  'generate-code': 'writes a program for the selected problem',
+  'debug-code': 'finds the problem in the selected code',
+  'analyse-image': 'explains the captured picture',
+  'toggle-panel': 'hides or shows the panel',
+  'stop-answer': 'stops the answer',
+  'clear-conversation': 'starts a new conversation',
+}
 
 type RowProps = {
   label: string
@@ -105,12 +124,12 @@ function Row({ label, keys, isRecording, onRecord, onStop, onSet, refuse, note }
           variant={isRecording ? 'secondary' : 'ghost'}
           className="min-w-28 px-2"
           aria-label={isRecording ? `Press the keys for: ${label}` : `Change the keys for: ${label}. Now ${keys ?? 'none'}`}
-          title={isRecording ? 'Backspace removes the keys, Esc leaves them' : 'Change the keys'}
+          title={isRecording ? 'Backspace removes the keys. Esc keeps the old ones.' : 'Change the keys'}
           onClick={isRecording ? stop : onRecord}
           onKeyDown={press}
           onBlur={() => isRecording && stop()}
         >
-          {isRecording ? pressed || 'Press the keys' : keys ? <Keys>{keys}</Keys> : 'Set keys'}
+          {isRecording ? pressed || 'Press the new keys' : keys ? <Keys>{keys}</Keys> : 'Set keys'}
         </Button>
       </div>
       {problem ? (

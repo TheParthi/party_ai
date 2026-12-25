@@ -26,7 +26,7 @@ flowchart LR
   popup -->|intent| session
   worker -->|intent| session
   session --> panel
-  worker <-->|renew the session, answers beside the text| backend
+  worker <-->|renew the session, answers under the text| backend
   panel <-->|API and streamed answers| backend
   popup -->|configuration| backend
 ```
@@ -50,7 +50,7 @@ The side panel's content (conversation, ways to ask, history, settings, session 
   and the text selected there. Our own pages may only start or cancel a capture, run a command for a tab, and ask for a new session.
 - **Intents** (`shared/intents.ts`) tell the side panel what the user asked for. The panel may still be closed, so an
   intent waits in `chrome.storage.session` under the tab's number until the panel of that tab takes it.
-- **An answer beside selected text** goes over a port. The page sends the text once and receives only the words of the answer; the
+- **An answer under selected text** goes over a port. The page sends the text once and receives only the words of the answer; the
   service worker holds the session and makes the request. Closing the box closes the port, which stops the request.
 
 ## Keys on a page

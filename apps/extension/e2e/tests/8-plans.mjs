@@ -39,12 +39,7 @@ export default async function ({ test, stack, browser }) {
   })
 
   await test('the answer on the page says the same, and opens the prices in a new tab', async () => {
-    await worker.evaluate(async () => {
-      chrome.permissions.getAll = async () => ({ origins: ['*://*/*'] })
-      await chrome.storage.local.set({ showBar: true })
-      chrome.permissions.onAdded.dispatch({ origins: ['<all_urls>'] })
-    })
-    await until(() => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length === 1), 'the registration')
+    await worker.evaluate(() => chrome.storage.local.set({ showBar: true }))
     await page.waitForTimeout(400)
     const box = await page.locator('#p').boundingBox()
     await page.mouse.click(box.x + 40, box.y + 8, { clickCount: 3 })

@@ -5,6 +5,7 @@ import { getLocal } from './storage'
 /** The names in scripts/manifest.mjs, and `toggle-answer`, which only pages and the panel know. */
 export type Command =
   | 'open-assistant'
+  | 'capture-page'
   | 'capture-region'
   | 'ask-selection'
   | 'open-coding'
@@ -33,10 +34,11 @@ export const COMMANDS: { command: Command; label: string; keys: string | null }[
   { command: 'translate-selection', label: 'Translate the selected text', keys: 'Alt+T' },
   { command: 'rewrite-selection', label: 'Rewrite the selected text', keys: 'Alt+R' },
   { command: 'ask-selection', label: 'Ask about the selected text in the panel', keys: 'Alt+W' },
-  { command: 'capture-region', label: 'Answer a part of the page as a picture', keys: 'Alt+X' },
+  { command: 'capture-page', label: 'Answer the whole page as a picture', keys: 'Alt+X' },
+  { command: 'capture-region', label: 'Answer a part of the page as a picture', keys: 'Alt+Shift+X' },
   { command: 'toggle-answer', label: 'Hide or show the answer on the page', keys: 'Alt+H' },
-  { command: 'toggle-panel', label: 'Show or hide the panel', keys: 'Alt+Q' },
-  { command: 'open-coding', label: 'Open Code', keys: null },
+  { command: 'toggle-panel', label: 'Hide or show the panel', keys: 'Alt+Q' },
+  { command: 'open-coding', label: 'Open the Code tab', keys: null },
   { command: 'analyse-image', label: 'Explain the captured picture', keys: null },
   { command: 'stop-answer', label: 'Stop the answer', keys: null },
   { command: 'clear-conversation', label: 'New conversation', keys: null },
@@ -57,6 +59,8 @@ export const ON_SELECTION: Partial<Record<Command, Exclude<SelectionAction, 'ASK
 
 export async function readKeys(): Promise<KeyMap> {
   const { keys: chosen } = await getLocal()
-  const all = COMMANDS.map(({ command, keys }) => [command, command in chosen ? chosen[command] : keys] as const)
+  // Keys that the user gave to a command stay theirs, also when a newer command would have them at first.
+  const taken = new Set(Object.values(chosen).filter((keys): keys is string => Boolean(keys)))
+  const all = COMMANDS.map(({ command, keys }) => [command, command in chosen ? chosen[command] : keys && !taken.has(keys) ? keys : null] as const)
   return Object.fromEntries(all.filter(([, keys]) => keys))
 }

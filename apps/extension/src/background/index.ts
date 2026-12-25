@@ -13,11 +13,11 @@ import { openPanel } from '~/shared/panel'
 import { getAuth, getLocal } from '~/shared/storage'
 import { accessProblem, isProtected, readSelection } from '~/shared/tabs'
 import { answerOverPort, openPlans } from './answer'
-import { cancelCapture, finishCapture, startCapture, startCaptureInPage } from './capture'
+import { cancelCapture, captureWholePage, finishCapture, startCapture, startCaptureInPage } from './capture'
 import { showListening } from './listening'
 import { createMenus, MENU_CAPTURE, SELECTION_MENU } from './menus'
 import { findPicture, forgetPicture } from './picture'
-import { isOnFor, syncSelectionButton, tellPages } from './selection-button'
+import { isOnFor, reachOpenPages, tellPages } from './selection-button'
 
 type Tab = chrome.tabs.Tab
 
@@ -28,13 +28,10 @@ void chrome.storage.session.setAccessLevel(trusted).catch((error) => logError('s
 
 chrome.runtime.onInstalled.addListener(() => {
   void createMenus()
-  void syncSelectionButton()
+  void reachOpenPages()
 })
-chrome.permissions.onAdded.addListener(() => void syncSelectionButton())
-chrome.permissions.onRemoved.addListener(() => void syncSelectionButton())
 chrome.storage.local.onChanged.addListener((changes) => {
-  if (changes.hiddenSites || changes.backendUrl) void syncSelectionButton()
-  else if (changes.keys || changes.showBar) void tellPages()
+  if (changes.pagesOn || changes.hiddenSites || changes.keys || changes.showBar) void tellPages()
 })
 const themeIn = (auth: unknown) => (auth as Auth | null | undefined)?.user.theme
 chrome.storage.session.onChanged.addListener(({ auth }) => {
@@ -70,7 +67,7 @@ const fromMenu = (tab: Tab, action: SelectionAction, text: string): IntentBody =
 const answerInPage = (action: SelectionAction, text: string) =>
   (globalThis as { quickassistRun?: (action: SelectionAction, text: string) => void }).quickassistRun?.(action, text)
 
-/** Shows the answer beside the selected text. Where Chrome lets no script in, the panel shows it. */
+/** Shows the answer under the selected text. Where Chrome lets no script in, the panel shows it. */
 function answerSelection(tab: Tab, action: SelectionAction, fallback = '') {
   const inPanel = () => {
     showPanel(tab)
@@ -85,14 +82,14 @@ function answerSelection(tab: Tab, action: SelectionAction, fallback = '') {
     .catch(inPanel)
 }
 
-/** The answer to a drawn area comes on the page. Where Chrome lets no script in, the panel says so. */
-function captureInPage(tab: Tab) {
+/** The answer to a drawn area, or to the whole visible page, comes on the page. Where Chrome lets no script in, the panel says so. */
+function captureInPage(tab: Tab, whole = false) {
   const inPanel = () => {
     showPanel(tab)
     void sendIntent(tab.id!, { kind: 'problem', message: accessProblem(tab.url).message })
   }
   if (isProtected(tab.url)) inPanel()
-  else startCaptureInPage(tab).catch(inPanel)
+  else (whole ? captureWholePage(tab) : startCaptureInPage(tab)).catch(inPanel)
 }
 
 const INTENTS: Partial<Record<Command, PanelIntent>> = {
@@ -112,7 +109,7 @@ const tellPage = (tab: Tab, message: string | FrameSelection) => void chrome.tab
 function run(command: Command, tab: Tab) {
   const action = ON_SELECTION[command]
   if (action) return answerSelection(tab, action)
-  if (command === 'capture-region') return captureInPage(tab)
+  if (command === 'capture-region' || command === 'capture-page') return captureInPage(tab, command === 'capture-page')
   if (command === 'toggle-answer') return tellPage(tab, TOGGLE_ANSWER)
   // Wherever it is written: on the page, or in the panel below.
   if (command === 'stop-answer') tellPage(tab, STOP_ANSWER)

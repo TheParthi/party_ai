@@ -45,7 +45,7 @@ export type Message = ContentMessage | PageMessage
 
 export type PageSetup = { ok: true; on: boolean; bar: boolean; keys: KeyMap; theme: Theme }
 
-/** An answer beside the selected text goes over a port with this name. The first message is a `selection` or a `picture`. */
+/** An answer under the selected text goes over a port with this name. The first message is a `selection` or a `picture`. */
 export const ANSWER_PORT = 'answer'
 export type AnswerEvent =
   | { type: 'text'; text: string }

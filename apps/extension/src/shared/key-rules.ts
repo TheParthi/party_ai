@@ -54,21 +54,21 @@ for (const digit of '123456789') USES[`Ctrl+${digit}`] = 'go to another tab'
 
 /** Why these keys cannot be used, or null. `inChrome` are the keys that Chrome itself keeps for Party. */
 export function refuseKeys(command: Command, keys: string, used: KeyMap, inChrome: KeyMap = {}): string | null {
-  if (keys.includes('Win+')) return 'Windows keeps the combinations with its own key.'
+  if (keys.includes('Win+')) return 'Windows keeps combinations with the Windows key for itself.'
   if (!/^(Ctrl|Alt)\+/.test(keys) && !/^(Shift\+)?F\d+$/.test(keys)) return 'Use Ctrl or Alt together with another key, or a function key.'
   if (/(^|\+)(Dead|Process|Unidentified|\w+Lock|ContextMenu)$/.test(keys)) return 'This key does something else on some keyboards. Choose another.'
   if (KEPT.includes(keys)) return 'Chrome or Windows keeps these keys for itself. Choose others.'
   const other = COMMANDS.find((row) => row.command !== command && used[row.command] === keys)
   if (other) return `“${other.label}” has these keys already.`
   const chromes = (Object.keys(inChrome) as Command[]).some((name) => name !== command && inChrome[name] === keys)
-  return chromes ? 'Chrome uses these keys for Party already, see below. Choose others.' : null
+  return chromes ? 'Chrome uses these keys for Party already (see the list below). Choose others.' : null
 }
 
 /** What the keys do elsewhere, when the user chose them. Null when there is nothing to say. */
 export function noteOnKeys(command: Command, keys: string | undefined): string | null {
   if (!keys || COMMANDS.find((row) => row.command === command)?.keys === keys) return null
   const use = USES[keys]
-  if (use) return `Otherwise these keys ${use}. Where the shortcuts work, they do only this instead.`
+  if (use) return `Elsewhere these keys ${use}. Where Party's shortcuts work, they do this instead.`
   // AltGr counts as both.
-  return /^Ctrl\+Alt\+(Shift\+)?.$/.test(keys) ? 'On some keyboards these keys type a character. Where the shortcuts work, they no longer do.' : null
+  return /^Ctrl\+Alt\+(Shift\+)?.$/.test(keys) ? "On some keyboards these keys type a character. Where Party's shortcuts work, they no longer do." : null
 }

@@ -2,26 +2,27 @@
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { answered, ask, signIn } from '../browser.mjs'
-import { until } from '../targets.mjs'
+import { pageOverlay, until } from '../targets.mjs'
 import { unreadable } from '../../../../infrastructure/scripts/readable.mjs'
 
-export default async function ({ test, stack, browser, restart }) {
+export default async function ({ test, stack, site, browser, restart }) {
   let panel
   const seenRequests = []
   const problems = []
 
-  await test('the extension starts with only the permissions it documents', async () => {
+  await test('the extension starts with the permissions it documents, every site included', async () => {
     const manifest = await browser.worker.evaluate(() => chrome.runtime.getManifest())
     assert.deepEqual(manifest.permissions, ['activeTab', 'contextMenus', 'scripting', 'sidePanel', 'storage'])
-    assert.deepEqual(manifest.host_permissions, [`${stack.origin}/*`])
-    assert.deepEqual(await browser.worker.evaluate(() => chrome.permissions.getAll().then(({ origins }) => origins)), [`${stack.origin}/*`])
+    assert.deepEqual(manifest.host_permissions, [`${stack.origin}/*`, '<all_urls>'])
+    assert.deepEqual(manifest.content_scripts.map(({ js, all_frames }) => [js, all_frames]), [[['content/selection.js'], true]])
+    assert.ok((await browser.worker.evaluate(() => chrome.permissions.getAll().then(({ origins }) => origins))).includes('<all_urls>'))
   })
 
   await test('the shortcuts are registered with Chrome', async () => {
     const commands = await browser.worker.evaluate(() => chrome.commands.getAll())
     const keys = Object.fromEntries(commands.map(({ name, shortcut }) => [name, shortcut]))
     assert.deepEqual(Object.keys(keys).filter((name) => !name.startsWith('_')).sort(), [
-      'analyse-image', 'answer-selection', 'ask-selection', 'capture-region', 'clear-conversation', 'debug-code', 'explain-selection', 'generate-code',
+      'analyse-image', 'answer-selection', 'ask-selection', 'capture-page', 'capture-region', 'clear-conversation', 'debug-code', 'explain-selection', 'generate-code',
       'open-assistant', 'open-coding', 'rewrite-selection', 'stop-answer', 'summarize-selection', 'toggle-panel', 'translate-selection',
     ])
     // Chrome gives keys to four commands at most when an extension is installed. The others wait for the user.
@@ -48,11 +49,16 @@ export default async function ({ test, stack, browser, restart }) {
     assert.ok(await panel.has('Ask'))
   })
 
-  await test('the panel offers answers beside selected text while they are off', async () => {
-    await panel.seen('See answers under the text you select')
-    assert.ok(await panel.canPress('Turn on for all sites'))
+  await test('answers under selected text work on a page right after installation, with nothing to turn on', async () => {
     assert.deepEqual(await panel.evaluate(unreadable), [])
     if (process.env.QA_SHOTS) writeFileSync(`${process.env.QA_SHOTS}/panel-start.png`, await panel.screenshot())
+    const { page } = browser
+    await page.goto(site.url)
+    await page.locator('#p').selectText()
+    await browser.useShortcut('answer-selection')
+    const here = await pageOverlay(page)
+    await until(async () => (await here.names()).includes('Copy the answer'), 'the answer on the page', 20_000)
+    await here.click('Close')
   })
 
   await test('the user chooses the keys in the settings', async () => {

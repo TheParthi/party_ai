@@ -11,7 +11,13 @@ const scope = globalThis as {
 function startRegion() {
   const inPage = scope.quickassistAnswerInPage ?? false
   const send = (message: ContentMessage) => void chrome.runtime.sendMessage(message)
-  const end = () => chrome.runtime.onMessage.removeListener(onMessage)
+  // The page gets its keyboard back where it had it, so that nothing of the capture is left behind.
+  const focused = document.activeElement
+  const giveBack = () => focused instanceof HTMLElement && focused.isConnected && focused.focus({ preventScroll: true })
+  const end = () => {
+    chrome.runtime.onMessage.removeListener(onMessage)
+    giveBack()
+  }
   const { remove } = pickArea({
     hint: inPage ? 'Drag over the question. The answer comes when you let go. Esc cancels.' : 'Drag over the part you want to ask about. Esc cancels.',
     confirmOnRelease: inPage,

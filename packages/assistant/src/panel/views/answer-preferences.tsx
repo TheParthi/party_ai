@@ -46,7 +46,7 @@ const MAX_WISHES = 1_500
 const TYPING_PAUSE_MS = 900
 
 export function Wishes({ label = 'Additional instructions', labelClass, rows = 3 }: { label?: string; labelClass?: string; rows?: number }) {
-  return <SavedText name="custom_instructions" label={label} labelClass={labelClass} max={MAX_WISHES} rows={rows} placeholder="Add custom instructions for the model" />
+  return <SavedText name="custom_instructions" label={label} labelClass={labelClass} max={MAX_WISHES} rows={rows} placeholder="For example: keep answers short, with one example" />
 }
 
 type SavedTextProps = {

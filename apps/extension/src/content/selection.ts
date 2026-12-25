@@ -18,6 +18,8 @@ type Scope = { quickassistRun?: (action: SelectionAction, fallback?: string) => 
 const scope = globalThis as Scope
 
 let layer: ReturnType<typeof createLayer> | null = null
+/** Ends the watching that raise() began for the bar. */
+let lower: () => void = () => undefined
 let anchor: Anchor | null = null
 let setup: PageSetup = { ok: true, on: false, bar: false, keys: {}, theme: 'DARK' }
 let dismissed = false
@@ -39,6 +41,7 @@ export function meaningfulSelection(): Selection | null {
 }
 
 function hide() {
+  lower()
   layer?.host.remove()
   layer = null
 }
@@ -109,7 +112,7 @@ function show(selection: Selection) {
     more,
   )
   layer.root.append(bar)
-  raise(layer.host)
+  lower = raise(layer.host, selection.anchorNode)
   place(bar, anchor)
 }
 

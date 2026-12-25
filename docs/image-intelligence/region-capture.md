@@ -1,10 +1,16 @@
-# Capturing part of a page
+# Capturing the page, or part of it
 
-How an area of the visible page becomes a picture that is asked about. There are two ways, and both begin with an action of the user.
+How the visible page, or an area of it, becomes a picture that is asked about. There are three ways, and each begins with an action of the user.
 
-## Answer on the page
+## The whole page at once
 
-Press the shortcut (Alt+X, or Chrome's Alt+Shift+S), the entry in the popup or the one in the right-click menu. Drag over the question. **Letting go of the
+Press the shortcut for the whole page (Alt+X at first). There is nothing to draw: what is visible in the tab is captured and sent at
+once, and the answer opens on the page. An answer box that was open is closed first, so that it is not in the picture. What is scrolled
+out of view is not included; scroll to the question first.
+
+## Answer a part on the page
+
+Press the shortcut for a part (Alt+Shift+X at first, or Chrome's Alt+Shift+S), the entry in the popup or the one in the right-click menu. Drag over the question. **Letting go of the
 mouse captures the area and sends it at once**, and the answer opens under it. The side panel stays closed. Escape before letting go sends nothing.
 Without a mouse, arrow keys choose the area and Enter confirms it. The picture waits in memory until it was answered, so that "Try again" works.
 
@@ -24,6 +30,7 @@ Without a mouse, arrow keys choose the area and Enter confirms it. The picture w
 |---|---|
 | Draw the overlay in a closed shadow root in the top layer, above dialogs of the page | `content/region.ts` |
 | Remove the overlay, wait two frames, report the area | `content/region.ts` |
+| For the whole page: close our box, wait two frames, measure the visible page | `background/capture.ts`, in the page |
 | Check that this extension started the selection and that the tab is still in front | `background/capture.ts` |
 | Take a screenshot of the visible tab and keep only the area | `background/capture.ts` |
 | Hand the picture to the panel | `shared/intents.ts` |

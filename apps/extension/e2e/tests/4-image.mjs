@@ -237,6 +237,52 @@ export default async function ({ test, stack, site, browser, restart }) {
     await here.click('Close')
   })
 
+  await test('the whole page is captured and answered at once after its shortcut, with nothing to draw', async () => {
+    const { page } = browser
+    const before = count()
+    const [width, height, ratio] = await page.evaluate(() => [visualViewport.width, visualViewport.height, devicePixelRatio])
+    await browser.useShortcut('capture-page')
+    const here = await pageOverlay(page)
+    await until(async () => (await here.names()).includes('Copy the answer'), 'the answer on the page')
+    assert.equal(count(), before + 1)
+    const sent = Buffer.from(pictures()[0].split(',')[1], 'base64')
+    const [sentWidth, sentHeight] = [sent.readUInt32BE(16), sent.readUInt32BE(20)]
+    assert.equal(sent.toString('latin1', 1, 4), 'PNG')
+    assert.ok(Math.abs(sentWidth - width * ratio) <= 1 && Math.abs(sentHeight - height * ratio) <= 1, JSON.stringify({ sentWidth, sentHeight, width, height, ratio }))
+    await here.click('Close')
+  })
+
+  await test('a picture key closes the box that is open, so that one box is on the page and the keys reach it', async () => {
+    const { page } = browser
+    const here = await pageOverlay(page)
+    const boxes = () => here.count('h2')
+    await page.evaluate(() => getSelection().selectAllChildren(document.querySelector('h1')))
+    let sent = count()
+    await browser.useShortcut('answer-selection')
+    await until(async () => (await here.names()).includes('Copy the answer'), 'the answer to the text')
+    // A part, drawn: content/answer.js is put into the page a second time for it.
+    sent = count()
+    await browser.useShortcut('capture-region')
+    await until(async () => page.evaluate(() => document.documentElement.children.length > 2), 'the overlay')
+    await drag(page, { x: 200, y: 100 }, { x: 500, y: 300 })
+    await until(() => count() === sent + 1, 'the part to be sent')
+    await until(async () => (await here.names()).includes('Copy the answer'), 'the answer to the part')
+    assert.equal(await boxes(), 1, 'one box after the part')
+    // The whole page, while that box is open.
+    sent = count()
+    await browser.useShortcut('capture-page')
+    await until(() => count() === sent + 1, 'the page to be sent')
+    await until(async () => (await here.names()).includes('Copy the answer'), 'the answer to the whole page')
+    assert.equal(await boxes(), 1, 'one box after the whole page')
+    // Alt+H reaches the box that is there.
+    await page.keyboard.press('Alt+h')
+    await until(async () => (await here.area('box')) === null, 'the box to hide')
+    await page.keyboard.press('Alt+h')
+    await until(async () => (await here.area('box')) !== null, 'the box to come back')
+    await here.click('Close')
+    await until(async () => (await boxes()) === 0, 'the box to go')
+  })
+
   await test('a page that Chrome protects gives a reason instead of a picture', async () => {
     await browser.page.goto('chrome://version')
     await browser.useShortcut('capture-region')

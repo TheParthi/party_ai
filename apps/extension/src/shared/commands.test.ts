@@ -8,6 +8,19 @@ it('starts with keys that do not collide', () => {
   for (const { command, keys: own } of COMMANDS) if (own) expect(refuseKeys(command, own, keys)).toBeNull()
 })
 
+it('answers the whole page on Alt+X, and a part of it on Alt+Shift+X', async () => {
+  const keys = await readKeys()
+  expect([keys['capture-page'], keys['capture-region']]).toEqual(['Alt+X', 'Alt+Shift+X'])
+})
+
+it('keeps the keys a user chose before, also where a newer command would have them at first', async () => {
+  await setLocal({ keys: { 'answer-selection': 'Alt+X' } })
+  const keys = await readKeys()
+  expect(keys['answer-selection']).toBe('Alt+X')
+  expect('capture-page' in keys).toBe(false)
+  expect(keys['capture-region']).toBe('Alt+Shift+X')
+})
+
 it('prefers the keys of the user, also when they want none', async () => {
   await setLocal({ keys: { 'answer-selection': 'Ctrl+Shift+Y', 'explain-selection': null } })
   const keys = await readKeys()

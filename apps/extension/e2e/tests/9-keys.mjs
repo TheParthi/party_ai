@@ -7,12 +7,6 @@ const [ALT, CONTROL] = [1, 2]
 
 export default async function ({ test, browser, site }) {
   const { page, worker, context } = browser
-  // The state after Chrome's own dialog, which a test cannot press. This copy has the rights from its manifest.
-  await worker.evaluate(() => {
-    chrome.permissions.getAll = async () => ({ origins: ['*://*/*'] })
-    chrome.permissions.onAdded.dispatch({ origins: ['<all_urls>'] })
-  })
-  await until(() => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length === 1), 'the registration')
   await page.goto(site.keys)
   await page.waitForTimeout(400)
   const overlay = await pageOverlay(page)
@@ -87,6 +81,7 @@ export default async function ({ test, browser, site }) {
       if (name !== 'editor') assert.deepEqual(await seen('KeyS', frame), [], name)
       const [box, around] = [await overlay.area('box'), await page.locator(`iframe[name=${name}]`).boundingBox()]
       assert.ok(box.left < around.x + around.width && box.left + box.width > around.x, `${name}: ${JSON.stringify([box, around])}`)
+      assert.equal(await overlay.count('h2'), 1, `${name}: one box`)
       await close()
     }
   })

@@ -4,7 +4,6 @@ import { forgetTokens, signIn, signOut } from './api/tokens'
 import { SelectionButtonSites } from './settings/selection-button-sites'
 import { Shortcuts } from './settings/shortcuts'
 import { WaysIn } from './settings/ways-in'
-import { Invite } from './settings/invite'
 import { receiveIntents } from './shared/intents'
 import { sendToBackground } from './shared/messages'
 import { DEFAULT_BACKEND, getAuth, getLocal, setAuth, setLocal } from './shared/storage'
@@ -57,16 +56,15 @@ export const platform: Platform = {
   },
   close: () => window.close(),
   WaysIn,
-  Invite,
   views: [],
   settings: [
-    { title: 'Answers beside selected text', Component: SelectionButtonSites },
+    { title: 'Answers under selected text', Component: SelectionButtonSites },
     { title: 'Shortcuts', Component: Shortcuts },
   ],
   words: {
     copyFailed: 'Chrome did not allow copying. Click in the panel and try again.',
     crashed: 'Something went wrong in the extension. Close the panel and open it again.',
-    serverHint: 'Chrome will ask for your permission to contact it.',
+    serverHint: 'Another server can be used instead: enter its address.',
     noSelection: 'No text is selected on the page. Select some, then try again.',
     openingText:
       'Take the text you selected, the whole page, or paste some. Then have it explained, summarized, improved or translated, or ask your own question.',
@@ -76,7 +74,7 @@ export const platform: Platform = {
     pictureHint: 'From another program: take a screenshot of it, then paste it here.',
     privacy: [
       'Nothing leaves a page until you press a button or a shortcut that sends it. Before a whole page is sent, you can read what will be sent.',
-      'A picture of the page is taken only after you choose an area and confirm it. You see it here before you send it.',
+      'A picture of the page is taken only when you press the key or the button for it. In the panel you see it before you send it; on the page it is answered at once.',
       'Your questions and the answers are stored on your server. The server passes them to its AI provider to answer.',
       "Your password and the provider's keys are never stored in this extension.",
     ],

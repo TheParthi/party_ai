@@ -37,7 +37,7 @@ export function Background({ labelClass }: { labelClass?: string }) {
         </Button>
         {known && !reading.isPending && (
           <Button variant="ghost" pending={change.isPending} onClick={() => change.mutate({ field: '', background: '' })}>
-            Remove
+            Clear both fields
           </Button>
         )}
         <input
@@ -64,12 +64,12 @@ export function Background({ labelClass }: { labelClass?: string }) {
       {!busy && (
         <div className="space-y-4">
           <SavedText name="field" label="Your field" labelClass={labelClass} max={120} rows={1} placeholder="For example: backend development with Java" />
-          <SavedText name="background" label="What answers know about you" labelClass={labelClass} max={12_000} rows={12} placeholder="Everything your resume says: experience, projects, skills, education, certificates" />
+          <SavedText name="background" label="What Party knows about you" labelClass={labelClass} max={12_000} rows={12} placeholder="Everything your resume says: experience, projects, skills, education, certificates" />
         </div>
       )}
       <p className="text-xs text-muted">
-        The text of the file goes once to your AI provider, without e-mail addresses, phone numbers and links. The file is not kept. What you see
-        here is sent with your questions.
+        The text of the file is sent once to your server's AI provider, without email addresses, phone numbers and links. The file itself is not
+        kept. The two fields above are sent with every question.
       </p>
     </div>
   )

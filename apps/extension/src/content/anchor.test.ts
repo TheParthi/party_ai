@@ -56,3 +56,10 @@ it('puts the left edge on that of the text, and stays inside the window', () => 
   expect(at(300, 340, innerHeight - 90, innerHeight - 50)).toEqual(['300px', `${innerHeight - 298}px`])
   expect(element.style.getPropertyValue('--room')).toBe(`${innerHeight - 106}px`)
 })
+
+it('stands in the middle of a point, where nothing is selected', () => {
+  const element = document.createElement('div')
+  Object.defineProperties(element, { offsetWidth: { value: 460 }, offsetHeight: { value: 200 } })
+  place(element, () => text(500, 500, 0, 130), 260)
+  expect([element.style.left, element.style.top]).toEqual(['270px', '138px'])
+})

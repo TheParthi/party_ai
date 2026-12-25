@@ -47,7 +47,7 @@ const CSS = `
   .foot { padding: 6px; border-top: 1px solid var(--rule); }
   .foot:empty { display: none; }
   .foot button { font-weight: 500; }
-  .body { overflow: hidden auto; scrollbar-gutter: stable; padding: 12px 4px 12px 14px; overscroll-behavior: contain; outline-offset: -2px; }
+  .body { overflow: auto; scrollbar-gutter: stable; padding: 12px 4px 12px 14px; overscroll-behavior: contain; outline-offset: -2px; }
   .body, .body :where(:not(math, math *)) { font-weight: 400; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; user-select: text; }
   .body > * + *, li > * + *, blockquote > * + * { margin-top: 10px; }
   .body :is(p, h3, h4, ul, ol, li, blockquote, pre, table) { margin-block: 0; }
@@ -92,10 +92,11 @@ type Request = { action: Action; selection: SelectedText } | 'picture'
 
 export function showAnswer(action: Action, selection: SelectedText, anchor: Anchor) {
   const nothing = document.contentType === 'application/pdf' ? NO_TEXT_IN_PDF : 'Select some text on the page first.'
-  show({ action, selection }, anchor, selection.text ? '' : nothing)
+  show({ action, selection }, anchor, selection.text ? '' : nothing, window.getSelection()?.anchorNode ?? document.activeElement)
 }
 
-function show(request: Request, anchor: Anchor, problem: string) {
+/** `from` is where the user is: a dialog of the page around it decides where the box goes, see raise(). */
+function show(request: Request, anchor: Anchor, problem: string, from: Node | null = document.activeElement) {
   const isPicture = request === 'picture'
   const action = isPicture ? 'ANSWER' : request.action
   const message: ContentMessage = isPicture ? { type: 'picture' } : { type: 'selection', ...request }
@@ -123,6 +124,10 @@ function show(request: Request, anchor: Anchor, problem: string) {
   let hidden = false
   let isFull = false
   let hasAskedForFormulas = false
+  /** The line under the answer once it is finished: how it ended. */
+  let extra: HTMLElement | null = null
+  let scrolled = 0
+  let lower: () => void = () => undefined
   let port: chrome.runtime.Port | null = null
   let timer = 0
   const isProgram = action === 'SOLVE' || action === 'DEBUG'
@@ -156,11 +161,13 @@ function show(request: Request, anchor: Anchor, problem: string) {
     // A program needs room for its lines.
     if (isProgram || text.includes('```')) box.classList.add('big')
     const { quickassistFormulas: formulas } = globalThis as { quickassistFormulas?: Formulas }
-    body.replaceChildren(...drawMarkdown(text, { copy: (code) => copyButton(() => code, 'Copy the code'), formulas }))
+    body.replaceChildren(...drawMarkdown(text, { copy: (code) => copyButton(() => code, 'Copy the code'), formulas }), ...(extra ? [extra] : []))
     position()
     if (formulas || hasAskedForFormulas || !withFormulas(text)) return
     hasAskedForFormulas = true
-    void tell({ type: 'load-formulas' }).then(() => open === me && text && paint())
+    void tell({ type: 'load-formulas' }).then(() => {
+      if (open === me && text) frame ||= requestAnimationFrame(paint)
+    })
   }
   const disconnect = () => {
     clearInterval(timer)
@@ -178,12 +185,12 @@ function show(request: Request, anchor: Anchor, problem: string) {
   }
 
   /** The answer is complete, was stopped, or failed. */
-  function finish(extra: HTMLElement | null, conversation: string | null, retry: boolean) {
+  function finish(line: HTMLElement | null, conversation: string | null, retry: boolean) {
     disconnect()
     cancelAnimationFrame(frame)
+    extra = line
     if (text) paint()
-    else body.replaceChildren()
-    if (extra) body.append(extra)
+    else body.replaceChildren(...(line ? [line] : []))
     foot.replaceChildren()
     if (text) foot.append(copyButton(() => text, 'Copy the answer'))
     if (retry) foot.append(button('Try again', { onClick: ask }))
@@ -220,6 +227,7 @@ function show(request: Request, anchor: Anchor, problem: string) {
   }
   function ask() {
     text = ''
+    extra = null
     body.replaceChildren(say(isPicture ? 'Reading the picture' : 'Writing', 'note wait'))
     foot.replaceChildren(button(`${STOP_ICON}Stop`, { onClick: stop }))
     if (problem) {
@@ -245,6 +253,7 @@ function show(request: Request, anchor: Anchor, problem: string) {
   function close() {
     disconnect()
     cancelAnimationFrame(frame)
+    lower()
     host.remove()
     window.removeEventListener('keydown', onKeyDown, true)
     document.removeEventListener('scroll', position, true)
@@ -297,13 +306,19 @@ function show(request: Request, anchor: Anchor, problem: string) {
   window.addEventListener('keydown', onKeyDown, true)
   document.addEventListener('scroll', position, { passive: true, capture: true })
   window.addEventListener('resize', position)
+  body.addEventListener('scroll', () => (scrolled = body.scrollTop), { passive: true })
   open = me
-  raise(host)
+  // Out of a dialog that the page closed, the box keeps its place in the answer.
+  lower = raise(host, from, () => {
+    body.scrollTop = scrolled
+    position()
+  })
   ask()
   position()
 }
 showAnswer.stop = () => open?.stop()
 showAnswer.toggle = () => open?.toggle()
+showAnswer.close = () => open?.close()
 showAnswer.isOpen = () => open !== null && !open.isHidden()
 
 /** `rect` is the area that was drawn. The box moves with the page, as the area does. */
@@ -312,4 +327,7 @@ function answerPicture({ x, y, width, height }: Rect, problem: string) {
   show('picture', () => ({ left: left - scrollX, right: left - scrollX + width, top: top - scrollY, bottom: top - scrollY + height }), problem)
 }
 
-Object.assign(globalThis, { quickassistAnswer: showAnswer, quickassistAnswerPicture: answerPicture })
+// The background injects this file again for every picture that is answered on the page. The first copy keeps the box
+// that is open, so only it may stay in charge: a second copy would neither close that box nor reach it with the keys.
+const scope = globalThis as { quickassistAnswer?: typeof showAnswer; quickassistAnswerPicture?: typeof answerPicture }
+if (!scope.quickassistAnswer) Object.assign(scope, { quickassistAnswer: showAnswer, quickassistAnswerPicture: answerPicture })

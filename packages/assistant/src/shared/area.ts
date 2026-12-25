@@ -70,6 +70,8 @@ export function pickArea({ hint: words, onCancel, onConfirm, confirmOnRelease = 
   let drag: Drag | null = null
   let done = false
   let offers: Rect[] = []
+  /** Ends the watching that raise() began. */
+  let lower: () => void = () => undefined
   let turn = -1
   const offerAt = (x: number, y: number) => offers.find((one) => x >= one.x && y >= one.y && x < one.x + one.width && y < one.y + one.height)
   function show(offer: Rect | undefined) {
@@ -179,6 +181,7 @@ export function pickArea({ hint: words, onCancel, onConfirm, confirmOnRelease = 
 
   function finish() {
     done = true
+    lower()
     host.remove()
     window.removeEventListener('keydown', onKey, true)
     window.removeEventListener('resize', onResize)
@@ -197,7 +200,7 @@ export function pickArea({ hint: words, onCancel, onConfirm, confirmOnRelease = 
   cover.addEventListener('wheel', stopScroll, { passive: false })
   window.addEventListener('keydown', onKey, true)
   window.addEventListener('resize', onResize)
-  raise(host)
+  lower = raise(host)
   cover.focus({ preventScroll: true })
   return { remove: finish, offer: (areas: Rect[]) => void (offers = areas) }
 }

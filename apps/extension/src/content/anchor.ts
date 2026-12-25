@@ -68,7 +68,8 @@ export function place(element: HTMLElement, anchor: Anchor, wanted = 0) {
     element.style.setProperty('--across', `${room.width}px`)
   }
   const { offsetWidth: width, offsetHeight: height } = element
-  const x = side === 'right' ? text.right + GAP : side === 'left' ? text.left - GAP - width : text.left
+  // Where nothing is selected, the anchor is a point, and the box stands in the middle of it.
+  const x = side === 'right' ? text.right + GAP : side === 'left' ? text.left - GAP - width : text.left === text.right ? text.left - width / 2 : text.left
   const y = side === 'above' ? text.top - GAP - height : side === 'below' || side === 'over' ? text.bottom + GAP : text.top
   element.style.left = `${within(x, GAP, seen.width - width - GAP)}px`
   element.style.top = `${within(y, GAP, seen.height - height - GAP)}px`

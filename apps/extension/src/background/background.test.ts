@@ -49,7 +49,7 @@ it('says so when nothing is selected', async () => {
   await vi.waitFor(() => expect(seen[0]).toMatchObject({ kind: 'problem', message: expect.stringContaining('No text is selected') as string }))
 })
 
-it('answers beside the selected text, without the panel', async () => {
+it('answers under the selected text, without the panel', async () => {
   browser.commands.onCommand.dispatch('answer-selection', TAB)
   await vi.waitFor(() => expect(browser.scripting.executeScript).toHaveBeenCalledTimes(2))
   expect(browser.scripting.executeScript.mock.calls).toMatchObject([
@@ -131,13 +131,29 @@ it('never takes a screenshot that the user did not start', async () => {
   expect(browser.tabs.captureVisibleTab).not.toHaveBeenCalled()
 })
 
-it('shows the button on selected text only on sites the user allowed', async () => {
-  const { syncSelectionButton } = await import('./selection-button')
-  await syncSelectionButton()
+it('brings the page script into the pages that are open already, when it is installed or updated', async () => {
+  browser.tabs.query.mockResolvedValueOnce([TAB, { ...TAB, id: 8 }])
+  browser.runtime.onInstalled.dispatch({ reason: 'install' })
+  const script = (tabId: number) => ({ target: { tabId, allFrames: true }, files: ['content/selection.js'] })
+  await vi.waitFor(() => expect(browser.scripting.executeScript).toHaveBeenCalledWith(script(8)))
+  expect(browser.scripting.executeScript).toHaveBeenCalledWith(script(7))
   expect(browser.scripting.registerContentScripts).not.toHaveBeenCalled()
-  browser.permissions.getAll.mockResolvedValue({ origins: ['http://localhost:8200/*', 'https://example.com/*'] })
-  await syncSelectionButton()
-  expect(browser.scripting.registerContentScripts).toHaveBeenCalledWith([expect.objectContaining({ matches: ['https://example.com/*'] })])
+})
+
+it('captures the whole page for its shortcut, with nothing to draw, and answers it on the page', async () => {
+  const viewport = { width: 100, height: 100, ratio: 1, visual: { offsetLeft: 0, offsetTop: 0, scale: 1, width: 100, height: 100 } }
+  const rect = { x: 0, y: 0, width: 100, height: 100 }
+  browser.scripting.executeScript.mockResolvedValueOnce([{ result: { rect, viewport } }])
+  browser.commands.onCommand.dispatch('capture-page', TAB)
+  await vi.waitFor(() => expect(browser.tabs.captureVisibleTab).toHaveBeenCalledOnce())
+  await vi.waitFor(() => expect(browser.scripting.executeScript).toHaveBeenCalledTimes(3))
+  expect(browser.scripting.executeScript.mock.calls).toMatchObject([
+    [{ target: { tabId: 7 } }],
+    [{ target: { tabId: 7 }, files: ['content/answer.js'] }],
+    [{ target: { tabId: 7 }, args: [rect, expect.any(String)] }],
+  ])
+  expect(await chrome.storage.session.get('capture:7')).toEqual({})
+  expect(browser.sidePanel.open).not.toHaveBeenCalled()
 })
 
 it('renews the session once for several pages, and never for a web page', async () => {
@@ -154,7 +170,7 @@ it('renews the session once for several pages, and never for a web page', async 
   expect(await chrome.storage.session.get('auth')).toMatchObject({ auth: { accessToken: 'token-2' } })
 })
 
-describe('an answer beside the selected text', () => {
+describe('an answer under the selected text', () => {
   const SELECTION = { text: 'What is a closure?', title: 'A page', url: TAB.url }
   function connect(first: object, sender: object = { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }) {
     const events: unknown[] = []

@@ -26,10 +26,13 @@ export default function SettingsView() {
       <Part title="Account">
         <Account />
       </Part>
+      <Part title="Appearance">
+        <Appearance />
+      </Part>
       <Part title="About you">
         <Background />
       </Part>
-      <Part title="Answers">
+      <Part title="How answers are written">
         <Answers />
       </Part>
       <Part title="Code">
@@ -38,16 +41,13 @@ export default function SettingsView() {
       <Part title="Pictures">
         <Pictures />
       </Part>
-      <Part title="Appearance">
-        <Appearance />
-      </Part>
       {platform.settings.map(({ title, Component }) => (
         <Part key={title} title={title}>
           <Component />
         </Part>
       ))}
       <Part title="Server">
-        <ServerAddress hint={`${platform.words.serverHint} You are then signed out here.`.trim()} />
+        <ServerAddress hint={`${platform.words.serverHint} Changing the server signs you out of Party.`.trim()} />
       </Part>
       <Part title="Privacy">
         <Privacy />
@@ -86,14 +86,17 @@ function Answers() {
   const change = usePreference()
   return (
     <>
-      <RadioCards
-        label="Length of answers"
-        value={preferences.response_style}
-        onValueChange={(response_style) => change.mutate({ response_style })}
-        options={[...LENGTHS]}
-      />
+      <div className="space-y-1.5">
+        <p className="text-sm font-medium">Length of answers</p>
+        <RadioCards
+          label="Length of answers"
+          value={preferences.response_style}
+          onValueChange={(response_style) => change.mutate({ response_style })}
+          options={[...LENGTHS]}
+        />
+      </div>
       <Field label="Write answers in" hint="Automatic uses the language of the question.">{(control) => <AnswerLanguage {...control} />}</Field>
-      <Field label="My questions are" hint="For what you capture or select. You can change it below each answer.">
+      <Field label="Treat my questions as" hint="For what you capture or select. You can change it below each answer.">
         {(control) => <Expected {...control} />}
       </Field>
       <Wishes />
@@ -131,7 +134,7 @@ function Code() {
       </Field>
       <div className="flex items-start gap-4 text-sm">
         <label htmlFor="detect-language" className="min-w-0 flex-1">
-          <span className="block font-medium">Follow the problem</span>
+          <span className="block font-medium">Use the problem's programming language</span>
           <span className="block text-muted">When a problem names a language or shows code in one, the answer uses that language.</span>
         </label>
         <Switch
@@ -140,12 +143,12 @@ function Code() {
           onCheckedChange={(detect_programming_language) => change.mutate({ detect_programming_language })}
         />
       </div>
-      <Field label="Explained for">
+      <Field label="Level of explanation">
         {(control) => (
           <Select {...control} value={code_level ?? ''} onValueChange={(level) => change.mutate({ code_level: level || null })} options={LEVELS} emptyLabel="Any level" />
         )}
       </Field>
-      <Field label="Order">
+      <Field label="Order of the answer">
         {(control) => (
           <Select
             {...control}

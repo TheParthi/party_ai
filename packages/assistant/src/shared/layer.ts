@@ -34,6 +34,8 @@ export function createLayer(css: string) {
   const style = document.createElement('style')
   style.textContent = `
     :host { color-scheme: ${SCHEMES[look.quickassistTheme ?? 'DARK']} !important; ${TOKENS.join(' ')} }
+    /* In the top layer the host would have a backdrop, which the page may colour. */
+    :host::backdrop { display: none !important; }
     /* Formulas keep the sizes and the font that the browser has for them. */
     :where(:not(math, math *)) { box-sizing: border-box; font: 500 14px/20px "Segoe UI", system-ui, sans-serif; }
     .bar { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; background: var(--sheet);
@@ -56,13 +58,52 @@ export function createLayer(css: string) {
   return { host, root }
 }
 
-/** Puts it above everything in the page, also above its open dialogs and above what fills the whole screen. */
-export function raise(host: HTMLElement) {
-  // Everything outside a modal dialog is out of reach for the mouse, so it goes into the dialog in front.
-  const dialog = [...document.querySelectorAll('dialog[open]')].findLast((one) => one.matches(':modal'))
+/** The nearest modal dialog around `node`, also through shadow trees. Null without one. */
+function modalAround(node: Node | null): HTMLDialogElement | null {
+  for (let at = node; at; at = at instanceof ShadowRoot ? at.host : at.parentNode) {
+    if (at instanceof HTMLDialogElement && at.matches(':modal')) return at
+  }
+  return null
+}
+
+/** Whether the page has something in its top layer: a modal dialog, a popover, or something that fills the whole screen. */
+const hasTopLayer = () => Boolean(document.fullscreenElement || document.querySelector(':modal, :popover-open'))
+
+/**
+ * Puts it above everything in the page, also above its open dialogs and above what fills the whole screen. `from` is where
+ * the user is: everything outside a modal dialog is out of reach for the mouse, so the host goes into the dialog around
+ * that place, and comes out again when the page closes or removes the dialog. `onMove` hears of that. The function
+ * returned ends the watching: for when the host is removed on purpose.
+ */
+export function raise(host: HTMLElement, from: Node | null = document.activeElement, onMove?: () => void): () => void {
+  const dialog = modalAround(from) ?? [...document.querySelectorAll('dialog[open]')].findLast((one) => one.matches(':modal')) ?? null
   ;(dialog ?? document.documentElement).append(host)
   host.popover = 'manual'
-  host.showPopover()
+  // Where the page has nothing in the top layer, z-index is enough, and the page's rules for popovers do not reach the host.
+  const show = () => {
+    if (host.isConnected && hasTopLayer() && !host.matches(':popover-open')) host.showPopover()
+  }
+  show()
+  document.addEventListener('fullscreenchange', show)
+  if (!dialog) return () => document.removeEventListener('fullscreenchange', show)
+  const modal = dialog
+  const watcher = new MutationObserver(() => out())
+  const stop = () => {
+    document.removeEventListener('fullscreenchange', show)
+    modal.removeEventListener('close', out)
+    watcher.disconnect()
+  }
+  // The dialog goes: the host is then invisible, inside something closed or removed, and the page would never give it back.
+  function out() {
+    if (modal.isConnected && modal.matches(':modal') && host.parentNode === modal) return
+    stop()
+    document.documentElement.append(host)
+    show()
+    onMove?.()
+  }
+  modal.addEventListener('close', out)
+  watcher.observe(document.documentElement, { childList: true, subtree: true })
+  return stop
 }
 
 export const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`

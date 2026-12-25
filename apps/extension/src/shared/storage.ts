@@ -15,6 +15,8 @@ export type LocalData = {
   backendUrl: string
   /** Goes with the refresh cookie; useless without it. */
   csrfToken: string | null
+  /** Answers under selected text, on every site. Off keeps the shortcuts and the bar away from all pages. */
+  pagesOn: boolean
   /** Match patterns of sites where the bar and the shortcuts stay away. */
   hiddenSites: string[]
   /** The bar appears as soon as text is selected. Otherwise only shortcuts and the right-click menu answer. */
@@ -27,7 +29,7 @@ export type SessionData = {
   auth: Auth | null
 }
 
-const LOCAL: LocalData = { backendUrl: DEFAULT_BACKEND, csrfToken: null, hiddenSites: [], showBar: false, keys: {} }
+const LOCAL: LocalData = { backendUrl: DEFAULT_BACKEND, csrfToken: null, pagesOn: true, hiddenSites: [], showBar: false, keys: {} }
 
 export async function getLocal(): Promise<LocalData> {
   return { ...LOCAL, ...(await chrome.storage.local.get<LocalData>(Object.keys(LOCAL) as (keyof LocalData)[])) }

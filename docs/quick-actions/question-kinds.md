@@ -41,9 +41,9 @@ preferred one from Settings, else the first the administrator offers. Settings, 
 
 | Setting | Choices |
 |---|---|
-| Explained for | Any level, beginners, interviews, experts |
+| Level of explanation | Any level, beginners, interviews, experts |
 | Style of the code | The model's choice, clear names with few comments, commented step by step, or as short as is readable |
-| Order | The model's choice, code first or explanation first |
+| Order of the answer | The model's choice, code first or explanation first |
 
 They are stored with the account and used by the extension and the Windows application.
 

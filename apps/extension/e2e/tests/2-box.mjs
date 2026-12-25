@@ -8,13 +8,7 @@ import { pageOverlay, until } from '../targets.mjs'
 export const sites = true
 
 export default async function ({ test, stack, browser, site }) {
-  const { page, worker } = browser
-  // The state after Chrome's own dialog, which a test cannot press. This copy has the rights from its manifest.
-  await worker.evaluate(() => {
-    chrome.permissions.getAll = async () => ({ origins: ['*://*/*'] })
-    chrome.permissions.onAdded.dispatch({ origins: ['<all_urls>'] })
-  })
-  await until(() => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length === 1), 'the registration')
+  const { page } = browser
   await signIn(await browser.openPanel(), stack.user)
   await page.bringToFront()
   let overlay = await pageOverlay(page)
@@ -63,8 +57,10 @@ export default async function ({ test, stack, browser, site }) {
     assert.ok(words.includes('quadratic formula') && words.includes('costs $5'), words)
     // The source of a formula stays in it for screen readers, without the signs around it. Chrome does not show it.
     assert.ok(!/\$\$|\$a|\$O|\\\(|\\\)/.test(words), words)
-    assert.equal(await overlay.count('math'), 4)
+    await until(async () => (await overlay.count('math')) === 4, 'the four formulas')
     assert.ok(await overlay.area('formula'), 'the formula on a line of its own')
+    // Without a dialog or a popover of the page, the box is no popover either: the page's rules for them do not reach it.
+    assert.equal(await page.evaluate(() => document.querySelector(':popover-open')), null)
     await shot('box-formulas')
     await close()
   })
@@ -110,6 +106,24 @@ export default async function ({ test, stack, browser, site }) {
     // Chrome lets nobody press what is behind a dialog of this kind.
     await close()
     assert.equal(await page.evaluate(() => document.querySelector('#g').open), true)
+  })
+
+  await test('when the page closes its dialog, the box stays, hides and comes back with Alt+H, and closes', async () => {
+    await open(site.test, { width: 1000, height: 700 })
+    await page.evaluate(() => document.querySelector('#g').showModal())
+    await select('#q')
+    await answer()
+    // In the dialog, the box is in the top layer with it.
+    assert.notEqual(await page.evaluate(() => document.querySelector(':popover-open')?.tagName), undefined)
+    await page.evaluate(() => document.querySelector('#g').close())
+    await until(async () => ((await overlay.area('box'))?.width ?? 0) > 0, 'the box outside the dialog')
+    assert.equal(await page.evaluate(() => document.querySelector(':popover-open')), null)
+    assert.ok((await overlay.names()).includes('Copy the answer'), 'the answer is still there')
+    await page.keyboard.press('Alt+h')
+    await until(async () => !(await overlay.area('box')), 'the box to hide')
+    await page.keyboard.press('Alt+h')
+    await until(async () => ((await overlay.area('box'))?.width ?? 0) > 0, 'the box to come back')
+    await close()
   })
 
   await test('in a PDF the box says why nothing was read, the capture answers, and so does the right-click menu', async () => {

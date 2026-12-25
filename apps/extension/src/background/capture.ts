@@ -1,4 +1,7 @@
-/** Capturing a chosen part of the visible page. Nothing is captured before the user has drawn an area, and confirmed it when it goes to the panel. */
+/**
+ * Capturing the visible page: a part that the user draws, or the whole of it at once. Nothing is captured before the user has
+ * drawn an area or pressed the key for the whole page, and a drawn area is confirmed when it goes to the panel.
+ */
 import { toDataUrl } from '@/shared/data-url'
 import { cropArea, type Rect, type Viewport } from '@/shared/geometry'
 import type { CapturedImage } from '@/shared/intents'
@@ -58,11 +61,48 @@ export async function finishCapture(tab: chrome.tabs.Tab, rect: Rect, viewport: 
   const place = (await chrome.storage.session.get(name))[name] as Place | undefined
   if (!place) return
   await chrome.storage.session.remove(name)
+  await answerArea(tab, rect, viewport, place, 'Part of the page')
+}
+
+type Measured = { rect: Rect; viewport: Viewport }
+/** Runs in the page: our box must not be in the picture, and the visible part of the page is measured, in CSS pixels. */
+function measurePage(): Promise<Measured> {
+  const scope = globalThis as { quickassistAnswer?: { close: () => void } }
+  scope.quickassistAnswer?.close()
+  return new Promise((resolve) =>
+    // Two frames, so the screenshot no longer shows the box.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const { innerWidth: width, innerHeight: height, visualViewport: visual } = window
+        const shown = { left: visual?.offsetLeft ?? 0, top: visual?.offsetTop ?? 0, width: visual?.width ?? width, height: visual?.height ?? height }
+        resolve({
+          rect: { x: shown.left, y: shown.top, width: shown.width, height: shown.height },
+          viewport: {
+            width,
+            height,
+            ratio: window.devicePixelRatio,
+            visual: { offsetLeft: shown.left, offsetTop: shown.top, scale: visual?.scale ?? 1, width: shown.width, height: shown.height },
+          },
+        })
+      }),
+    ),
+  )
+}
+
+/** The whole visible page, answered at once: there is nothing to draw. Fails where Chrome lets no script in. */
+export async function captureWholePage(tab: chrome.tabs.Tab) {
+  const [found] = await chrome.scripting.executeScript({ target: { tabId: tab.id! }, func: measurePage })
+  const measured = found?.result as Measured | undefined
+  if (!measured) throw accessProblem(tab.url)
+  await answerArea(tab, measured.rect, measured.viewport, 'page', 'The page')
+}
+
+async function answerArea(tab: chrome.tabs.Tab, rect: Rect, viewport: Viewport, place: Place, name: string) {
   const refuse = (message: string) => (place === 'page' ? showInPage(tab, rect, message) : sendIntent(tab.id!, { kind: 'problem', message }))
   const [current] = await chrome.tabs.query({ active: true, windowId: tab.windowId })
   if (current?.id !== tab.id) return refuse('You changed to another tab, so nothing was captured.')
   try {
-    const image = await crop(await photograph(tab.windowId), rect, viewport)
+    const image = await crop(await photograph(tab.windowId), rect, viewport, name)
     if (place === 'panel') return await sendIntent(tab.id!, { kind: 'image', image })
     const file = await (await fetch(image.dataUrl)).blob()
     await keepPicture(tab.id!, await prepareImage(file, image.name, MAX_MEGABYTES))
@@ -84,7 +124,7 @@ async function photograph(windowId: number) {
   }
 }
 
-export async function crop(screenshot: string, rect: Rect, viewport: Viewport): Promise<CapturedImage> {
+export async function crop(screenshot: string, rect: Rect, viewport: Viewport, name = 'Part of the page'): Promise<CapturedImage> {
   const whole = await createImageBitmap(await (await fetch(screenshot)).blob())
   const area = cropArea(rect, viewport, whole)
   const canvas = new OffscreenCanvas(area.width, area.height)
@@ -92,5 +132,5 @@ export async function crop(screenshot: string, rect: Rect, viewport: Viewport): 
   whole.close()
   let dataUrl = await toDataUrl(await canvas.convertToBlob({ type: 'image/png' }))
   if (dataUrl.length > MAX_DATA_URL) dataUrl = await toDataUrl(await canvas.convertToBlob({ type: 'image/webp', quality: 0.92 }))
-  return { dataUrl, width: area.width, height: area.height, name: 'Part of the page' }
+  return { dataUrl, width: area.width, height: area.height, name }
 }

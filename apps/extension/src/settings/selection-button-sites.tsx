@@ -1,41 +1,34 @@
 import { useCallback, useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@ui/button'
 import { Switch } from '@ui/switch'
 import { logError } from '@/shared/log'
-import { ALL_SITES, allowedSites, siteName, sitePattern } from '~/shared/sites'
+import { siteName, sitePattern } from '~/shared/sites'
 import { getLocal, setLocal } from '~/shared/storage'
 import { activeTab } from '~/shared/tabs'
 
 type Sites = {
-  allowed: string[]
+  on: boolean
   hidden: string[]
   /** The site of the page beside the panel, when Chrome tells us. */
   current: string | null
   bar: boolean
 }
 
-/** Must be called straight from a click, or Chrome refuses to ask. */
-export async function allow(site: string) {
-  const given = await chrome.permissions.request({ origins: [site] })
-  if (!given) toast('Nothing changed. Chrome was not given permission.')
-}
-
-/** Off by default. The user chooses where Chrome may add the shortcuts and the bar. */
+/** On every site from installation. The user can switch it off, or keep it away from single sites. */
 export function SelectionButtonSites() {
   const [sites, setSites] = useState<Sites | null>(null)
 
   const read = useCallback(() => {
-    void Promise.all([allowedSites(), getLocal(), activeTab().catch(() => null)]).then(
-      ([allowed, { hiddenSites, showBar }, tab]) => setSites({ allowed, hidden: hiddenSites, current: sitePattern(tab?.url), bar: showBar }),
+    void Promise.all([getLocal(), activeTab().catch(() => null)]).then(
+      ([{ pagesOn, hiddenSites, showBar }, tab]) => setSites({ on: pagesOn, hidden: hiddenSites, current: sitePattern(tab?.url), bar: showBar }),
       (error) => logError('sites', error),
     )
   }, [])
 
   useEffect(() => {
     read()
-    const events = [chrome.permissions.onAdded, chrome.permissions.onRemoved, chrome.storage.local.onChanged, chrome.tabs.onActivated, chrome.tabs.onUpdated]
+    const events = [chrome.storage.local.onChanged, chrome.tabs.onActivated, chrome.tabs.onUpdated]
     for (const event of events) event.addListener(read)
     return () => {
       for (const event of events) event.removeListener(read)
@@ -43,62 +36,38 @@ export function SelectionButtonSites() {
   }, [read])
 
   if (!sites) return null
-  const { allowed, hidden, current, bar } = sites
-  const everywhere = allowed.includes(ALL_SITES)
+  const { on, hidden, current, bar } = sites
   const hide = (list: string[]) => void setLocal({ hiddenSites: list })
 
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-muted">
-        Select text on a page and press a shortcut: the answer opens under it. Nothing is sent before that.
-      </p>
-      {everywhere ? (
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <label htmlFor="pages-on">
+          <span className="block font-medium">On every site</span>
+          <span className="block text-muted">Select text on a page and press a shortcut: the answer opens under the text. Nothing is sent before that.</span>
+        </label>
+        <Switch id="pages-on" checked={on} onCheckedChange={(pagesOn) => void setLocal({ pagesOn })} />
+      </div>
+      {on ? (
         <>
-          <div className="flex items-center justify-between gap-3">
-            <p className="font-medium">On for all sites</p>
-            <Button size="sm" onClick={() => void chrome.permissions.remove({ origins: allowed })}>
-              Turn off
-            </Button>
-          </div>
-          {hidden.length > 0 && (
-            <SiteList title="Hidden on" action="Show it again on" sites={hidden} onRemove={(site) => hide(hidden.filter((other) => other !== site))} />
-          )}
           {current && !hidden.includes(current) && (
-            <Button size="sm" onClick={() => hide([...hidden, current])}>
-              <span className="truncate">Hide on {siteName(current)}</span>
+            <Button size="sm" className="max-w-full" onClick={() => hide([...hidden, current])}>
+              <span className="truncate">Turn off on {siteName(current)}</span>
             </Button>
           )}
+          {hidden.length > 0 && (
+            <SiteList title="Turned off on these sites" action="Turn on again on" sites={hidden} onRemove={(site) => hide(hidden.filter((other) => other !== site))} />
+          )}
+          <div className="flex min-h-11 items-center justify-between gap-3 border-t pt-3">
+            <label htmlFor="show-bar">
+              <span className="block font-medium">Show a bar when I select text</span>
+              <span className="block text-muted">A bar with Answer, Explain, Summarize, Code and more appears under the selected text. Without it, use your shortcuts or the right-click menu.</span>
+            </label>
+            <Switch id="show-bar" checked={bar} onCheckedChange={(showBar) => void setLocal({ showBar })} />
+          </div>
         </>
       ) : (
-        <>
-          {allowed.length > 0 ? (
-            <SiteList title="On for" action="Turn off on" sites={allowed} onRemove={(site) => void chrome.permissions.remove({ origins: [site] })} />
-          ) : (
-            <p className="font-medium">Off</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {current && !allowed.includes(current) && (
-              <Button size="sm" className="max-w-full" onClick={() => void allow(current)}>
-                <span className="truncate">Turn on for {siteName(current)}</span>
-              </Button>
-            )}
-            <Button size="sm" onClick={() => void allow(ALL_SITES)}>
-              Turn on for all sites
-            </Button>
-          </div>
-          {!current && (
-            <p className="text-muted">For one site only: open that site and click the Party icon in the toolbar, then come back here.</p>
-          )}
-        </>
-      )}
-      {allowed.length > 0 && (
-        <div className="flex min-h-11 items-center justify-between gap-3 border-t pt-3">
-          <label htmlFor="show-bar">
-            <span className="block font-medium">Show a bar when I select text</span>
-            <span className="block text-muted">Buttons for Answer, Explain, Summarize and Code. Without it, only shortcuts and the right-click menu answer.</span>
-          </label>
-          <Switch id="show-bar" checked={bar} onCheckedChange={(showBar) => void setLocal({ showBar })} />
-        </div>
+        <p className="text-muted">The shortcuts and the bar stay away from every page. The right-click menu and the Party icon still answer selected text.</p>
       )}
     </div>
   )

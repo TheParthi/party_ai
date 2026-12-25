@@ -20,7 +20,7 @@ export function WaysIn() {
             )}
             {panel && (
               <span className="block pt-1">
-                <Keys>{panel}</Keys> shows or hides this panel
+                <Keys>{panel}</Keys> hides or shows this panel
               </span>
             )}
           </>
