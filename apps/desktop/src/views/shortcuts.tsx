@@ -219,13 +219,13 @@ function Row({ row, on, isRecording, isTried, onRecord, onStop, onSet }: RowProp
           size="sm"
           variant={isRecording ? 'secondary' : 'ghost'}
           aria-label={isRecording ? `Press the keys for: ${label}` : `Change the keys for: ${label}. Now ${keys ?? 'none'}`}
-          title={isRecording ? 'Backspace removes the keys, Esc leaves them' : 'Change the keys'}
+          title={isRecording ? 'Backspace removes the keys. Esc keeps the old ones.' : 'Change the keys'}
           className={cn('min-w-28 px-2', !isRecording && !enabled && 'text-muted')}
           onClick={() => (isRecording ? stop() : onRecord())}
           onKeyDown={(event) => void press(event)}
           onBlur={() => isRecording && stop()}
         >
-          {isRecording ? pressed || 'Press the keys' : keys ? <Keys>{keys}</Keys> : 'Set keys'}
+          {isRecording ? pressed || 'Press the new keys' : keys ? <Keys>{keys}</Keys> : 'Set keys'}
         </Button>
         <Switch aria-labelledby={`shortcut-${action}`} checked={enabled && keys !== null} disabled={!keys} onCheckedChange={(next) => onSet(keys, next)} />
       </div>
