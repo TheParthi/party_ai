@@ -113,3 +113,9 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | API | [Reference](docs/api/api-reference.md) |
 | Development | [Local development](docs/development/local-development.md), [troubleshooting](docs/development/troubleshooting.md), [design system](docs/development/design-system.md) |
 | Status | [Completion report](docs/COMPLETION_REPORT.md), [report of each phase](docs/PHASE_COMPLETION_REPORT.md) |
+
+## Licence
+
+Party is proprietary software and it is not open source. Copyright © 2026 TheParthi, all rights reserved. The repository is public so that
+it can be read: nobody but the owner may use, copy, change, distribute or host any part of it without the owner's written permission. The
+whole text is in [LICENSE](LICENSE).

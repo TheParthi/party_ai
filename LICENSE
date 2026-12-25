@@ -1,0 +1,69 @@
+Party
+Copyright (c) 2026 TheParthi (https://github.com/TheParthi)
+All rights reserved.
+
+PROPRIETARY SOFTWARE. THIS IS NOT AN OPEN-SOURCE LICENCE.
+
+1. Who owns this
+
+   Everything in this repository belongs to the copyright holder named above (the "Owner"): the source code, the
+   documents, the designs, the pictures, the configuration, and every earlier version in its history (together, the
+   "Software"). The Owner alone holds all rights in it.
+
+2. What you may do
+
+   You may read the Software on GitHub. Where GitHub's Terms of Service give every GitHub user the right to view a
+   public repository and to fork it inside GitHub, you have that right, and nothing more. The Software is public so
+   that it can be read. Publishing it gives nobody permission to use it.
+
+3. What you may not do
+
+   Unless the Owner has given you permission in writing beforehand, you may not, in whole or in part:
+
+   a. use, run, install, build or deploy the Software, for any purpose, private or commercial;
+   b. copy or reproduce it, other than the temporary copies your browser makes to show it to you and the copies
+      GitHub makes to keep a fork on GitHub;
+   c. change it, translate it, or make anything that is derived from it;
+   d. pass it on: distribute, publish, sublicense, sell, rent or lend it, or put it where others can get it, other
+      than as a fork on GitHub;
+   e. host it, or offer it or anything built from it as a product or as a service;
+   f. use it to train, fine-tune or test machine-learning or AI systems;
+   g. remove or change this notice or any copyright notice in the Software;
+   h. use the name "Party", its logo or its other marks.
+
+   A fork on GitHub stays under this licence: it gives you no right to do any of these things with the fork.
+
+4. Programs you received from the Owner
+
+   This notice is about this repository. If you received Party's programs from the Owner, for example from the
+   Owner's website, the terms you accepted there say what you may do with those programs. They give you no rights in
+   the Software in this repository.
+
+5. Contributions
+
+   The Owner does not ask for contributions. If you send one anyway (an issue, a pull request, a patch or a
+   suggestion), you give the Owner the unrestricted, permanent, worldwide and royalty-free right to use it in any way
+   without owing you anything, and you confirm that you have the right to give it.
+
+6. Material from others
+
+   The Software uses programs and material made by others, for example the packages named in its package files. Those
+   stay under their own licences. This licence does not change them and grants no rights in them.
+
+7. No warranty and no liability
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+   THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   OWNER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR OTHER DEALINGS IN THE SOFTWARE.
+
+8. Everything else is reserved
+
+   Every right that this notice does not expressly give stays with the Owner. Anything done with the Software without
+   the Owner's permission infringes the Owner's rights, and the Owner may act against it. The Owner may withdraw a
+   permission at any time.
+
+9. Asking for permission
+
+   Write to the Owner through https://github.com/TheParthi. Only a permission that the Owner has given in writing
+   counts.
