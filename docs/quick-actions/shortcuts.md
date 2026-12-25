@@ -52,8 +52,8 @@ Party asks Windows for exactly these combinations (`RegisterHotKey`). It install
 
 ## In the browser (extension)
 
-The shortcuts work on every site from installation. Select text on any page and press one. Selecting alone shows nothing. Under Settings,
-**answers beside selected text** can be switched off, or hidden on single sites. The answer opens below the text, in a wider box when it contains a program. Drag it by
+Turn on **answers beside selected text** first: the panel offers it until it is on, and it is in Settings. Chrome asks for permission. Then select
+text on any page and press a shortcut. Selecting alone shows nothing. The answer opens below the text, in a wider box when it contains a program. Drag it by
 its title. Alt+H hides it, also while it is being written, and brings it back; the cross or Esc closes it.
 
 **Where the box goes.** Its left edge is that of the text. Without enough room below, it goes above the text; beside a text that is as high as the
@@ -73,8 +73,7 @@ same button is in the box whenever nothing was selected, for text that cannot be
 | Explain, Summarize, Translate, Rewrite the selected text | Alt+E, S, T, R |
 | Write a program for the selected problem | Alt+C |
 | Ask about the selected text in the panel | Alt+W |
-| Answer the whole page as a picture: what is visible in the tab is captured and answered at once, nothing to draw | Alt+X |
-| Answer a part of the page as a picture: drag over it, and the answer comes when you let go | Alt+Shift+X |
+| Answer a part of the page as a picture: drag over it, and the answer comes when you let go | Alt+X |
 | Hide or show the answer on the page | Alt+H |
 | Show or hide the panel | Alt+Q |
 | Find the problem in the selected code, Open Code, Explain the captured picture, Stop, New conversation | None |
