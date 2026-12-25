@@ -2,7 +2,8 @@
 
 Reference for tokens and components. Tokens live in `packages/ui/src/theme.css`. The website has the same black and the same green, and a direction
 of its own, in `apps/website/src/theme.css` and `apps/website/DESIGN.md`. The boxes that the extension puts on web pages repeat the colours in
-`packages/assistant/src/shared/layer.ts`, and the bar of the Windows app in `apps/desktop/src/overlay/overlay.css`: change all four together.
+`packages/assistant/src/shared/layer.ts`: change these three together, and with them the green that is written out in `apps/extension/src/content/answer.ts` (the dot of a waiting answer). The Windows application has values of its own, without green, in
+`apps/desktop/src/theme.css` (the window), `apps/desktop/src/overlay/overlay.css` (the bar) and `apps/desktop/src/capture-layer.ts` (the layer for choosing an area): see [Colour](#colour).
 
 ## Logo
 
@@ -24,7 +25,7 @@ on every ground; nothing else takes its colours.
 
 ## Colour
 
-**Black ground, green buttons**: the owner's decision of 24 December 2026, for every part of Party. Dark is what a new account starts with; light and
+**Black ground, green buttons**: the owner's decision of 24 December 2026, at first for every part of Party; since the next day the Windows application is the exception below. Dark is what a new account starts with; light and
 "as the system" can be chosen. Greys are neutral, without a tint. Green means "act here" or "money spent". Red and amber are only used for state,
 always with an icon and words. "Working" is green too, so it is never said by its colour alone.
 
@@ -92,16 +93,17 @@ frame        sheet (max 1200px, left aligned)
 
 ## Components
 
-`src/components/ui`: Button, Input (`prefix`, `suffix`), PasswordInput, SearchInput, Textarea, Select, Switch, Checkbox,
+`packages/ui/src`, which the admin panel imports as `@/components/ui`, the website as `@quickassist/ui` and the extension and the Windows application as `@ui`: Button, Input (`prefix`, `suffix`), PasswordInput, SearchInput, Textarea, Select, Switch, Checkbox,
 Combobox, RadioCards, Field, FormError, Dialog, ConfirmDialog, DropdownMenu, DataTable, Pagination, StatusBadge,
 Meter, SegmentBar, FactList, PageHeader, Section (`split` for forms and facts), EmptyState, ErrorState, Notice, Skeleton.
 
-`src/lib`: `api` (requests), `session` (sign-in state), `forms` (server errors to fields), `format`
-(money, numbers, dates), `use-list-params` (filters in the URL).
+`src/lib` of the admin panel: `api` (requests), `session` (sign-in state), `forms` (server errors to fields), `format`
+(money, numbers, dates), `use-list-params` (filters in the URL). `forms`, `format` and the working parts of `api` and `session` only pass on `packages/ui/src/lib`, which the website, the extension and the
+Windows application use too; `use-list-params` is the admin panel's own.
 
 ## Extension panel
 
-The side panel and the toolbar popup (`apps/extension/src/panel`, `src/popup`) use the same tokens and components.
+The side panel and the toolbar popup use the same tokens and components. The panel is `packages/assistant/src/panel`, shared with the window of the Windows application; the popup is `apps/extension/src/popup`.
 
 - **Product:** a strip 320 to 480px wide beside the page a person is reading. Its job: ask about that page without
   leaving it.

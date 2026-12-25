@@ -10,11 +10,13 @@
 | Apply migrations | `npm run db:migrate` |
 | Backend with reload | `npm run dev:backend` |
 | Admin panel | `npm run dev:admin` |
+| Website | `npm run dev:website` |
 | Extension, rebuilt after every change | `npm run dev:extension` |
 | Windows application, with reload | `npm run dev:desktop` ([tools it needs](../desktop/packaging.md)) |
-| All checks | `npm run check`, or `npm run check backend` / `admin` / `extension` / `desktop` |
+| All checks | `npm run check`, or one area: `npm run check backend` / `admin` / `website` / `extension` / `desktop`. An area leaves out the secret scan and the shared types (`npm run secrets:check`, `npm run types:check`); a word that is no area is refused |
 | Browser tests of the extension | `npm run test:browser` |
 | A customer's way through the website, in a browser | `npm run test:journey` |
+| Paying in the test window of Razorpay, with the test keys from `.env` | `npm run test:payment` |
 | Tests of the Windows application | `npm run test:app` |
 | Windows installer | `npm run build:desktop` |
 | Regenerate shared API types | `npm run types:generate` |
@@ -57,6 +59,14 @@ QA_LIVE_URL=http://127.0.0.1:8290/v1 QA_LIVE_KEY=… QA_LIVE_MODEL=… npm run t
 ```
 
 `QA_BROWSER=chrome` or `QA_BROWSER=edge` runs the browser tests in the installed browser. `npm run measure` measures speed, memory and processor time.
+
+`QA_SLOT=1` (to 9) gives a run of the extension's browser tests (`npm run test:browser`), or of the tests of the Windows application, ports, a database and a hidden desktop of its own, so that two runs
+can go on side by side. The browser tests also get a build folder of their own, and the Windows application a profile of its own, while its built program is the same for every slot. One port does not follow
+the slot: step 20 of `6-complete.mjs` starts the admin panel on 5189 in every slot. The tests of the website (`test:journey`, `test:payment`) have fixed ports and no slots.
+
+In the browser tests of the extension, `QA_ALL=1` goes on with the later steps of a file after one of them has failed; the tests of the Windows application always end a file at its first failed step.
+`QA_SHOTS=<folder>`, a folder that exists already, saves pictures of what a test sees in the browser tests `1-session`, `2-box`, `2-page` and `6-complete`, and in `npm run test:payment`, which makes the
+folder itself. The tests of the Windows application take none.
 
 A free local model also works:
 

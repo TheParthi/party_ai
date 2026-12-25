@@ -19,7 +19,7 @@ State on 25 December 2026, version 0.18.1. Each phase is a Git tag. A summary of
 | 12. Integration, security, performance and release | COMPLETED for a controlled release. Signing, real providers and real meetings are open, listed below | `phase-12-production-readiness` |
 | 13. The bar of the Windows application | COMPLETED, except for the checks that need the visible screen, listed below | `phase-13-desktop-bar` |
 | 14. Answers at once, and all keys of the bar | COMPLETED, except for the checks that need the visible screen, listed below | `part-2-desktop` |
-| 15. The product: website, plans, orders, tracking of keys, new name | COMPLETED for a controlled release. Real money, a real mail server and hosting are open, listed below | `phase-15-product`, `keys-and-colours`, `paying-and-website`, `answer-box` |
+| 15. The product: website, plans, orders, tracking of keys, new name | COMPLETED for a controlled release. Real money, a real mail server and hosting are open, listed below | `phase-15-product`, `keys-and-colours`, `paying-and-website`, `answer-box`, `black-and-white` |
 
 **One thing to know first:** no automatic test has used Gemini, OpenAI or another paid provider. The owner has had answers from Groq in the extension. The phase 4 criterion "a real configured provider can generate a text response" was met with a real
 model on a local server, through the OpenAI-compatible provider. The same is true of pictures in phase 7 and code in phase 8. See [Not verified](#not-verified).
@@ -35,7 +35,7 @@ The 28 checks of `npm run check` for version 0.18.1, 25 December 2026, in parts:
 | Admin panel tests | 103 passed |
 | Website tests | 180 passed |
 | A customer's way through the built website (`npm run test:journey`) | 20 passed for 0.18.0, and again for 0.18.1 on 25 December at 23:09 |
-| Paying in the real test window of Razorpay (`npm run test:payment`) | 6 passed on 24 December at 20:03. From 20:34 Razorpay answered to that test key as to one that does not exist, so the finished 0.18.0 was never paid with. With a second pair of test keys: 6 passed for 0.18.1 on 25 December at 23:07. The window of the new account offers other banks at the width of a phone than in the wide window, and the test now takes one that each of them shows |
+| Paying in the real test window of Razorpay (`npm run test:payment`) | 6 passed on 24 December at 20:03. From 20:34 Razorpay answered to that test key as to one that does not exist, so the finished 0.18.0 was never paid with. With a second pair of test keys: 6 passed for 0.18.1 on 25 December at 23:07. The window of the new account offers other banks at the width of a phone than in the wide window, and the test now takes IDBI in the wide window and SBI at the width of a phone |
 | Extension unit and component tests | 221 passed |
 | Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed; for 0.18.0 the session and plans: 21 passed; for 0.18.1 all ten files in Chromium, with the new one for the box on the page: 113 passed. Chrome and Edge themselves not again |
 | Windows application, component tests | 60 passed |
@@ -110,7 +110,7 @@ suggestions come by themselves; sound that arrives a little slowly was cut in th
 | Criterion | Evidence |
 |---|---|
 | One backend for everything | Extension, Windows application and meetings use the same account, conversations, routes, keys and budgets: `1-session.mjs`, `2-ask.mjs`, `6-complete.mjs` |
-| Providers | Two integrations (Gemini, and everything with the API of OpenAI, local servers included). Fallback, rate limits, quota, wrong keys: `test_answers.py`. No model name or price is in the program |
+| Providers | Two integrations at that time (Gemini, and everything with the API of OpenAI, local servers included: three adapters). Claude, Grok, Groq and OpenRouter came with the commit after the packages of 0.13.0 (`7887d86`) and are in every version from 0.14.0, seven adapters in all. Fallback, rate limits, quota, wrong keys: `test_answers.py`. No model name or price is in the program |
 | Costs | [Limits here and at the provider](release/costs.md) |
 | Security | [Audit](security/security-audit.md), with a test that calls every address of the API |
 | Privacy | [What goes where](security/privacy.md). New: conversations can be given an end |
@@ -227,8 +227,8 @@ plans said that nobody can pay, so the first page of the admin panel says it now
 | **Make bigger** puts the box in the middle of the window at its largest size, and the same button puts it back | `2-box.mjs` |
 | In a dialog of the page the box is in front, and closing it leaves the dialog open | `2-box.mjs` |
 | Formulas are drawn as formulas, and a price stays a price | `2-box.mjs`: the four formulas of an answer are MathML, and none of the signs they were written with is left. `math.test.ts`, `markdown.test.ts` |
-| In a PDF the box says why a shortcut cannot read the selection, and offers a captured area | `2-box.mjs` with a PDF in Chromium's own viewer: no provider is asked for the message, and the captured area is answered under it. `shared.test.ts` for the popup and the panel |
-| The right-click menu answers text that is selected in a PDF | `2-box.mjs` calls what the menu calls. Chrome does not let a test press the menu itself |
+| In a PDF the box says why a shortcut cannot read the selection, and offers a captured area | `2-box.mjs` with a PDF in Chromium's own viewer: the test calls what Chrome calls for the shortcut, no provider is asked for the message, and the captured area is answered under it. No key is pressed and nothing is selected in the PDF. `shared.test.ts` for the popup and the panel |
+| The right-click menu answers text that is selected in a PDF | Expected, not shown by a test: `2-box.mjs` hands the menu's own listener a text of its own. Chrome does not let a test press the menu itself, and nobody tried it by hand |
 | The panel keeps its place: its tabs stay where they are before the first question, and nothing moves sideways when a scroll bar appears | Measured by hand in the real panel at three sizes, in a hidden browser |
 | Everything else works as before | All ten files of the browser tests in Chromium: 113 passed. The Windows application shares the panel: its 60 component tests and 42 native tests passed. The built Windows program ran with it later that night, with its new colours: 41 passed, 2 left out |
 
@@ -240,16 +240,30 @@ Found and fixed on the way: Chrome refused the script of a page once it containe
 styles off the box also took them off its formulas; the dots at the end of a shortened highlight could not be read; a new test took the notation that KaTeX keeps inside a formula, and Chrome does not show, for visible text.
 
 **Reviewed afterwards** by readers who had not written the changes, with each finding checked against the code by a second one. Found and fixed the same night:
-the scroll keys of the Windows bar looked for a class that the panel no longer has, and its code card no longer took the whole width (both in the black and white version below);
+the scroll keys of the Windows bar looked for a class that the panel no longer has, and code in its wide card no longer used the card's whole width (both in the black and white version below);
 buttons at the edge of an answer and the list of conversations reached 2 pixels outside their column, so the panel could be pushed sideways, and the field changed its height while a stored conversation
 was loading (commit `49a87c0`: in the real side panel at 360 and at 600 pixels, in a hidden browser, nothing can be pushed sideways any more after an answer, after a program or in the list; the 89 tests
-of the panel passed, one of them only when it ran alone; the session of the Windows application reports `2-ask` and `6-bar` on the built program with it: 22 passed, 1 left out); two tables called
+of the panel passed on the working tree as it was then, one fewer than the commit alone defines, because a change of the extension session to one test file was already in the tree, and one of them only when it ran alone; the session of the Windows application reports `2-ask` and `6-bar` on the built program with it: 22 passed, 1 left out); two tables called
 the right-click menu in a PDF tested, and now say what the test does. The packages in `release/0.18.1` were made from that commit.
 
-**Known and open in the packages of 0.18.1**, all in the box on the page: when a page closes a dialog of its own while the box is in it, the box goes with it and its request runs on; with several
-dialogs, or one inside a shadow root, the box can land where it is shown and cannot be pressed; the line under an answer that was cut or stopped is lost when formulas are drawn after it; a formula
-inside a sentence that is wider than the box is cut off; a page's own rules for popovers can reach the box and its backdrop; the box without a known place begins at the middle of the window
-instead of standing in the middle; the main button of the popup can be pressed before it knows the tab, and does nothing then.
+**Found by that review in the packages of 0.18.1** (commit `49a87c0`) and repaired afterwards in `e7979bc`, which is in no package yet. Six were in the box on the page, three of them also in the bar
+for selected text and in the layer for choosing an area, which use the same code, and one was in the popup: when a page closed a dialog of its own while the box was in it, the box went with it and
+its request ran on; with several dialogs, or one inside a shadow root, the box could land where it was shown and could not be pressed; the line under an answer that was cut, stopped or broke off
+part-way, the reason in red too, was lost when formulas were drawn after it; a formula inside a sentence that was wider than the box was cut off; a page's own rules for popovers could colour the
+backdrop that the box has in the top layer; the box without a known place began at the middle of the window instead of standing in the middle; and the main button of the popup could be pressed before it
+knew the tab, and did nothing then. The same commit names two more: the script of the box was loaded again for every picture answered on a page, so that two boxes could stay and the keys reached only
+the newer one, and the page did not get its keyboard focus back after a drawn capture. The extension session reports for that commit: 223 unit tests, and the browser tests `1-session`, `2-box`, `2-page`,
+`4-image`, `5-coding`, `8-plans` and `9-keys` in Chromium on the hidden desktop, 89 passed, with new ones for a dialog that closes and for one box after pictures. `3-text`, `6-complete` and `7-meeting`
+were not run with it. Not tried by running: a dialog that the page removes from the document, a modal dialog inside a shadow root, full screen entered while the box is open, and a page's own rule for
+`::backdrop`.
+
+**Still open**, in the formulas of the box on the page (`apps/extension/src/content/formulas.ts`, unchanged since `8b78273`). The same review found them and a second reader confirmed each in the source
+of KaTeX 0.19.1; none was run in a browser. A short formula with nested definitions can write a million elements and freeze the tab, because the limit counts expansions and not what they
+write; the panel gives the formula library the same limit and no limit of length. An error of the library that is not a parse error stops the whole answer from being drawn, and **Stop** stays although it
+does nothing. Chrome draws only the core of MathML, so the letters of `\mathbb` and of the other letter styles, the box of `\boxed`, the stroke of `\cancel` and the alignment of formulas with several
+rows come out wrong without any error. And four smaller ones: a function name that is a whole index or power stands beside its letter, a plus or minus after dots or a closing bracket loses its
+spaces, a function name inside a power gets no space after it, and a formula with a mistake and one of the letters í, ï, ì or î shows the word "undefined". They were handed to the session of the
+extension on 25 December.
 
 ### Version 0.18.1, later the same night: the Windows application in black and white, opacity down to 20 percent, the whole résumé
 

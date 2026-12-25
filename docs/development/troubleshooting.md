@@ -10,7 +10,7 @@ Every error response has a `request_id`. Search the backend log for it to find t
 | Connection refused on port 5544 | PostgreSQL is not running. Start Docker Desktop, then `npm run db:up` |
 | `password authentication failed` | `.env` was recreated after the database. Restore the old password; or, if the data is disposable, run `docker compose down -v`, which **deletes the database** |
 | `relation "users" does not exist` | Run `npm run db:migrate` |
-| Port already in use | Change `BACKEND_PORT`, `ADMIN_PORT` or `POSTGRES_PORT` in `.env`. For another PostgreSQL port, change `DATABASE_URL` too |
+| Port already in use | Change `BACKEND_PORT` or `POSTGRES_PORT` in `.env`. For another PostgreSQL port, change `DATABASE_URL` too. Nothing follows another backend port by itself: start the admin panel and the website with `QA_BACKEND_URL=http://127.0.0.1:<port>`, and change the server address where the extension and the Windows application sign in. In development no variable moves the admin panel from 5180 (only vite's own `--port` does), and the website is on `QA_WEBSITE_PORT` (5200 at first). Like `QA_BACKEND_URL`, that one is read from the environment of the command, not from `.env`. With another website port, change `WEBSITE_URL` in `.env` too: the links to the prices and the link in the password email use it. `ADMIN_PORT` and `WEBSITE_PORT` move only the containers |
 | Every database call takes two seconds on Windows | Use `127.0.0.1`, not `localhost`, in `DATABASE_URL` |
 
 ## Signing in

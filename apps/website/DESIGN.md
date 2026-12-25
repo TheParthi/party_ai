@@ -30,7 +30,7 @@ normal width for reading. Literata only on paper, because those words are somebo
 | Green     | `#4fcf80` | The one signal: buttons, pressed keys, and amounts in a gauge    |
 | Paper     | `#ebebeb` | Somebody else's page                                             |
 
-Black with green buttons is the owner's decision of 24 December 2026, the same as in the apps. Every grey is neutral, without a tint of green.
+Black with green buttons is the owner's decision of 24 December 2026, the same as in the extension and the admin panel. The Windows application has no green since 25 December. Every grey is neutral, without a tint of green.
 
 Warnings are apricot, problems are coral. Neither is ever used for decoration. The blue of the logo stays in the logo.
 

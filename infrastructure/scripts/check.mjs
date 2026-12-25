@@ -7,14 +7,21 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const only = process.argv[2] // "backend" | "admin" | "website" | "extension" | "desktop" | undefined
+const areas = ['backend', 'admin', 'website', 'extension', 'desktop']
+const only = process.argv[2] // one of the areas, or nothing for every check
+if (only && !areas.includes(only)) {
+  // Without this a mistyped area ran no check at all and still ended as a pass.
+  console.error(`"${only}" is not an area, so nothing was checked. The areas: ${areas.join(', ')}`)
+  process.exit(2)
+}
 const py = (args, env) => ({ command: process.execPath, args: [join(root, 'infrastructure/scripts/py.mjs'), '-m', ...args], env })
 const node = (script, ...args) => ({ command: process.execPath, args: [join(root, 'infrastructure/scripts', script), ...args] })
 const workspace = (name, area) => (script) => ({ command: `npm run --silent ${script} --workspace @quickassist/${name}`, args: [], shell: true, area })
 const admin = workspace('admin-panel', 'admin')
 const website = workspace('website', 'website')
 const extension = workspace('extension', 'extension')
-const assistant = workspace('assistant', 'extension')
+// The side panel and the window of the Windows application are both built from it.
+const assistant = workspace('assistant', ['extension', 'desktop'])
 const desktop = workspace('desktop', 'desktop')
 
 const cargo = join(process.env.CARGO_HOME || join(homedir(), '.cargo'), 'bin', process.platform === 'win32' ? 'cargo.exe' : 'cargo')
@@ -63,7 +70,7 @@ const checks = [
         { name: 'desktop: native lint', ...desktop('lint:native') },
       ]
     : []),
-].filter((check) => (!only || check.area === only))
+].filter((check) => !only || [check.area].flat().includes(only))
 
 if (!existsSync(cargo) && (!only || only === 'desktop')) console.log('LEFT OUT  desktop: native tests and lint (Rust is not installed, see docs/desktop/packaging.md)')
 const failed = []

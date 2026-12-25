@@ -168,7 +168,7 @@ No response ever contains a key. `masked_hint` has its last four characters.
 | `GET /public/site` | Public | Published plans, prices, what can be downloaded, who runs Party and how to reach them, and whether people pay on the website (`online_payment`: `OFF`, `TEST` or `LIVE`) and get links for a forgotten password (`password_links`) |
 | `POST /auth/register` | Public | Makes an ordinary account and signs in. 403 `signup_closed` when an administrator turned it off |
 | `GET /account` | User | Own plans, use and orders |
-| `GET /account/allowance` | User | The limits of the program that asks, see `X-QA-Client` |
+| `GET /account/allowance` | User | The limits of the Windows application for a session that began with `X-QA-Client: desktop`, and those of the extension for every other session. The header counts when the session begins, not on this request; only a session from before 0.16 that has no program yet takes it from its next `POST /auth/refresh` |
 | `POST /account/orders`, `DELETE /account/orders/{id}` | User | Order a plan, and withdraw the order while it waits |
 | `POST /account/orders/{id}/payment` | User | Makes the order at Razorpay, or takes up the one that waits. Returns `key_id`, `order_id`, `amount` in paise and `currency` for its window. 400 `amount_too_small` below one rupee, 409 `no_online_payment` |
 | `POST /account/orders/{id}/payment/verify` | User | The three values that the window hands over. 400 `payment_incomplete` or `payment_not_valid` when the signature is wrong. The order is `PAID` as soon as Razorpay has the money |

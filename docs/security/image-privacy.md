@@ -18,7 +18,7 @@ A screenshot can show more than its owner noticed. These rules keep it under the
 
 ## Protection of the server
 
-- Only signed-in users can send the larger requests that pictures need (up to 40 MB, on two addresses). Everything else stays at 256 KB.
+- Only signed-in users can send the larger requests that pictures need (up to 40 MB, on three addresses: a question about pictures, the same question answered again, and a résumé, which its own address limits to 5 MB). Everything else stays at 256 KB.
 - Pixels are counted before unpacking, and at most two pictures are unpacked at the same time, so a small file that
   unpacks to a huge picture does no harm.
 - Only PNG, JPEG and WebP are decoded, chosen by content. SVG, which can carry scripts, is refused.

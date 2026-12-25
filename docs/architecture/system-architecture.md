@@ -20,7 +20,7 @@ flowchart LR
     ai[AI orchestration]
   end
   db[(PostgreSQL)]
-  providers[Provider APIs<br/>Gemini, OpenAI, compatible servers]
+  providers[Provider APIs<br/>Gemini, OpenAI, Claude, Grok, Groq, OpenRouter, compatible servers]
   admin -->|/api/v1| api
   ext -->|/api/v1| api
   desk -->|/api/v1| api
@@ -80,10 +80,14 @@ deactivation or a logout takes effect at once.
 ```mermaid
 flowchart TB
   orchestrator[Orchestrator] --> registry[Adapter registry]
-  registry --> gemini[Gemini adapter]
-  registry --> openai[OpenAI adapter]
-  registry --> compatible[OpenAI-compatible adapter]
-  gemini & openai & compatible --> contract["Common contract:<br/>verify, list models, generate, stream,<br/>usage, normalized errors"]
+  registry --> gemini[Gemini]
+  registry --> openai[OpenAI]
+  registry --> anthropic[Claude]
+  registry --> grok[Grok]
+  registry --> groq[Groq]
+  registry --> openrouter[OpenRouter]
+  registry --> compatible["Any server with<br/>the API of OpenAI"]
+  gemini & openai & anthropic & grok & groq & openrouter & compatible --> contract["Common contract:<br/>verify, list models, generate, stream,<br/>usage, normalized errors"]
 ```
 
 Adding a provider means writing one adapter class and registering it. The orchestrator, the routes and
