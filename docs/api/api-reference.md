@@ -58,7 +58,7 @@ With `X-QA-Client: website` the cookies are `qa_site_refresh` and `qa_site_csrf`
 | `POST /answer/code`, `/answer/code/debug`, `/answer/code/review`, `/answer/code/test-cases` | User | Problems and code: [coding](../coding-intelligence/coding-engine.md#api) |
 | `GET /speech/stream` | User | WebSocket: sound in, texts and questions out. [Messages](../meetings/speech-engine.md#protocol) |
 | `POST /answer/meeting` | User | Suggests an answer to a question from a meeting. Uses what was said before and the user's note. Stores no conversation |
-| `POST /assistant/resume` | User | `data`: a PDF, .docx or text in Base64, up to 5 MB. One AI request finds `field` and `background` and keeps them in the user's `preferences`. The file is not stored |
+| `POST /assistant/resume` | User | `data`: a PDF, .docx or text in Base64, up to 5 MB. One AI request finds `field` and writes everything the résumé says into `background` (up to 12,000 characters); both go into the user's `preferences`, and a new résumé replaces them. The file is not stored |
 | `POST /conversations/{id}/regenerate` | User | Answers the last question again, as events. The old answer stays if this fails. `kind`, `language` and `response_style` change how it is answered. A question about pictures needs them again in `images` unless they are kept |
 | `GET`, `DELETE /images/{id}` | User | A picture the user has chosen to keep |
 | `DELETE /images` | User | Deletes all of one's own kept pictures |

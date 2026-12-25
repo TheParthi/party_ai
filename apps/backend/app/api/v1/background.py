@@ -27,9 +27,9 @@ async def read_my_resume(
     sessions: SessionsDep,
     orchestrator: OrchestratorDep,
 ) -> UserOut:
-    """Find the user's field and background in a résumé, and keep them as preferences.
+    """Find the user's field in a résumé, and everything it says, and keep them as preferences.
 
-    One AI request. The file and its full text are not stored.
+    One AI request. A new résumé replaces the old one. The file and its full text are not stored.
     """
     await limit(principal, db, sessions)
     try:

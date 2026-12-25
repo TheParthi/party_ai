@@ -71,7 +71,8 @@ def build_prompt(
 ) -> Prompt | None:
     """Keep the newest history that fits. Return ``None`` when even the question alone does not fit."""
     coding = brief.task_type is TaskType.CODING
-    output = settings.coding_max_output_tokens if coding else settings.max_output_tokens
+    long = coding or brief.template.long_answer
+    output = settings.coding_max_output_tokens if long else settings.max_output_tokens
     output = min(output, target.max_output_tokens or output)
     # Images come on top of the limit for text. A large one alone could otherwise use it up.
     image_tokens = sum(estimate_image_tokens(image) for image in brief.turn.images)

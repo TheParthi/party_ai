@@ -45,6 +45,7 @@ export async function startApp(root: HTMLElement) {
   }
   onSaved(refresh)
   watchConnection()
+  document.documentElement.classList.add('desktop')
   if (isPanel()) document.documentElement.classList.add('bar')
   await loadSettings()
   void restoreSession()

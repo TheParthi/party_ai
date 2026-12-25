@@ -18,8 +18,10 @@ from app.schemas.common import ApiInput, ApiModel, Email, Name, NewPassword
 
 CustomInstructions = Annotated[str, StringConstraints(max_length=1_500, strip_whitespace=True)]
 
+MAX_BACKGROUND = 12_000
+"""Room for a whole résumé: every position, project, skill and certificate."""
 Field = Annotated[str, StringConstraints(max_length=120, strip_whitespace=True)]
-Background = Annotated[str, StringConstraints(max_length=4_000, strip_whitespace=True)]
+Background = Annotated[str, StringConstraints(max_length=MAX_BACKGROUND, strip_whitespace=True)]
 
 
 class Preferences(ApiModel):

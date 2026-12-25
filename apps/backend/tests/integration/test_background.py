@@ -63,6 +63,19 @@ async def test_a_resume_puts_answers_into_the_field_of_the_user(
     assert "The user has said who they are" not in system(platform)
 
 
+async def test_a_new_resume_replaces_the_old_one(user: httpx.AsyncClient, platform: Platform) -> None:
+    projects = "\n".join(f"- Project {n}: a pipeline with Spark, Airflow and PostgreSQL" for n in range(120))
+    assert len(projects) > 4_000
+    platform.on(PRIMARY, answer(FORM), answer(f"FIELD: Data engineering\nBACKGROUND:\n{projects}"))
+    assert (await user.post(RESUME, json=upload())).status_code == 200
+    text = "Asha Rao, data engineer: Spark, Airflow and PostgreSQL pipelines. " * 3
+    saved = await user.post(RESUME, json=upload(text))
+    assert saved.status_code == 200, saved.text
+    preferences = (await user.get(ME)).json()["preferences"]
+    assert preferences["field"] == "Data engineering" and preferences["background"] == projects
+    assert "payments service" not in preferences["background"]
+
+
 async def test_what_is_no_resume_changes_nothing(user: httpx.AsyncClient, platform: Platform) -> None:
     await user.patch(ME, json={"preferences": {"field": "Nursing"}})
     platform.on(PRIMARY, answer("NONE"))

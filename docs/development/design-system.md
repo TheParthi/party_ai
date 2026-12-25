@@ -28,6 +28,12 @@ on every ground; nothing else takes its colours.
 "as the system" can be chosen. Greys are neutral, without a tint. Green means "act here" or "money spent". Red and amber are only used for state,
 always with an icon and words. "Working" is green too, so it is never said by its colour alone.
 
+**The Windows application is black, white and grey**, with no green at all, since 25 December 2026: the owner wants the green only on the
+website. Its own values stand in `apps/desktop/src/theme.css` (the window) and `apps/desktop/src/overlay/overlay.css` (the bar) under the
+same token names, so the shared parts follow without a change: what can be pressed is ink on the sheet, black on white in the light theme
+and white on black in the dark one; `success` is ink too, and the words and icons still say the state. Red and amber keep their meaning.
+The extension and the admin panel keep the green of this table.
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `frame` | `#e9e9e8` | `#121212` | Navigation and the area around the work sheet |

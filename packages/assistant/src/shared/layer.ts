@@ -5,7 +5,10 @@ import type { Theme } from '../api/theme'
 export const look = globalThis as { quickassistTheme?: Theme }
 const SCHEMES: Record<Theme, string> = { DARK: 'dark', LIGHT: 'light', SYSTEM: 'light dark' }
 
-/** The tokens of packages/ui/src/theme.css. `!important`, because a page may style everything in it, and so our host. */
+/**
+ * The tokens of packages/ui/src/theme.css. `!important`, because a page may style everything in it, and so our host. The colour of
+ * what can be pressed is the host's choice: the Windows application, which has no green, sets the `--quickassist-*` ones.
+ */
 const TOKENS = Object.entries({
   sheet: 'light-dark(#ffffff, #0d0d0d)',
   sunken: 'light-dark(#f3f3f2, #1c1c1c)',
@@ -14,9 +17,9 @@ const TOKENS = Object.entries({
   rule: 'light-dark(#dcdcda, #2e2e2e)',
   edge: 'light-dark(#dcdcda, #454545)',
   control: 'light-dark(#858583, #7f7f7f)',
-  signal: '#4fcf80',
-  'signal-hover': 'light-dark(#36b869, #74dd9b)',
-  'signal-ink': '#04140b',
+  signal: 'var(--quickassist-signal, #4fcf80)',
+  'signal-hover': 'var(--quickassist-signal-hover, light-dark(#36b869, #74dd9b))',
+  'signal-ink': 'var(--quickassist-signal-ink, #04140b)',
   danger: 'light-dark(#b3261e, #ff9186)',
   'code-text': 'light-dark(#0b5a78, #8fcbe3)',
   'code-value': 'light-dark(#7a4a00, #f0c879)',

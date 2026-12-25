@@ -10,13 +10,13 @@ type Drag = { kind: 'draw' | 'move' | Handle; startX: number; startY: number; fr
 const CSS = `
   .cover { position: fixed; inset: 0; cursor: crosshair; touch-action: none; background: rgb(0 0 0 / .45); outline: none; }
   .cover.chosen { background: transparent; }
-  .area { position: fixed; cursor: move; border: 2px solid #4fcf80; box-shadow: 0 0 0 1px #04140b, 0 0 0 200vmax rgb(0 0 0 / .45); }
-  .area i { position: absolute; width: 12px; height: 12px; margin: -7px; background: #4fcf80; border: 1px solid #04140b; }
+  .area { position: fixed; cursor: move; border: 2px solid var(--signal); box-shadow: 0 0 0 1px var(--signal-ink), 0 0 0 200vmax rgb(0 0 0 / .45); }
+  .area i { position: absolute; width: 12px; height: 12px; margin: -7px; background: var(--signal); border: 1px solid var(--signal-ink); }
   .area i::after { content: ''; position: absolute; inset: -8px; }
   .nw, .n, .ne { top: 0 } .sw, .s, .se { top: 100% } .w, .e { top: 50% }
   .nw, .w, .sw { left: 0 } .n, .s { left: 50% } .ne, .e, .se { left: 100% }
   .nw, .se { cursor: nwse-resize } .ne, .sw { cursor: nesw-resize } .n, .s { cursor: ns-resize } .e, .w { cursor: ew-resize }
-  .offered { position: fixed; border: 2px solid #4fcf80; pointer-events: none; }
+  .offered { position: fixed; border: 2px solid var(--signal); pointer-events: none; }
   .bar, .hint { position: fixed; }
   .hint { top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 14px; pointer-events: none; max-width: calc(100vw - 32px); }
   .size { padding: 0 8px; font-variant-numeric: tabular-nums; }

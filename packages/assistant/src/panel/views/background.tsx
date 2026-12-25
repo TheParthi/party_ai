@@ -64,7 +64,7 @@ export function Background({ labelClass }: { labelClass?: string }) {
       {!busy && (
         <div className="space-y-4">
           <SavedText name="field" label="Your field" labelClass={labelClass} max={120} rows={1} placeholder="For example: backend development with Java" />
-          <SavedText name="background" label="What answers know about you" labelClass={labelClass} max={4_000} rows={7} placeholder="Experience, projects and skills" />
+          <SavedText name="background" label="What answers know about you" labelClass={labelClass} max={12_000} rows={12} placeholder="Everything your resume says: experience, projects, skills, education, certificates" />
         </div>
       )}
       <p className="text-xs text-muted">

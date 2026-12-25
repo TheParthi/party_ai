@@ -90,7 +90,7 @@ function Appearance() {
   )
 }
 
-const SMALLEST = 80
+const SMALLEST = 20
 const PAUSE_MS = 300
 
 function Opacity() {

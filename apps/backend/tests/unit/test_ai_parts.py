@@ -182,6 +182,16 @@ def test_model_limits_apply() -> None:
     )
 
 
+def test_a_long_answer_gets_the_room_of_code_but_not_its_instruction() -> None:
+    settings = RuntimeSettings(
+        max_output_tokens=100, coding_max_output_tokens=900, coding_instruction="Write tests."
+    )
+    reading = Template("t.read", 1, "Read this.", "Copy everything.", is_bare=True, long_answer=True)
+    prompt = build_prompt(target(), settings, [], Brief(reading, reading.instruction, Turn("the résumé")))
+    assert prompt is not None and prompt.request.max_output_tokens == 900
+    assert "Write tests." not in str(prompt.request.system_instruction)
+
+
 # --- Retry -----------------------------------------------------------------------------------
 
 

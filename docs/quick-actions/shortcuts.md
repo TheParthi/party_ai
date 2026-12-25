@@ -52,8 +52,8 @@ Party asks Windows for exactly these combinations (`RegisterHotKey`). It install
 
 ## In the browser (extension)
 
-Turn on **answers beside selected text** first: the panel offers it until it is on, and it is in Settings. Chrome asks for permission. Then select
-text on any page and press a shortcut. Selecting alone shows nothing. The answer opens below the text, in a wider box when it contains a program. Drag it by
+The shortcuts work on every site from installation. Select text on any page and press one. Selecting alone shows nothing. Under Settings,
+**answers beside selected text** can be switched off, or hidden on single sites. The answer opens below the text, in a wider box when it contains a program. Drag it by
 its title. Alt+H hides it, also while it is being written, and brings it back; the cross or Esc closes it.
 
 **Where the box goes.** Its left edge is that of the text. Without enough room below, it goes above the text; beside a text that is as high as the
@@ -73,7 +73,8 @@ same button is in the box whenever nothing was selected, for text that cannot be
 | Explain, Summarize, Translate, Rewrite the selected text | Alt+E, S, T, R |
 | Write a program for the selected problem | Alt+C |
 | Ask about the selected text in the panel | Alt+W |
-| Answer a part of the page as a picture: drag over it, and the answer comes when you let go | Alt+X |
+| Answer the whole page as a picture: what is visible in the tab is captured and answered at once, nothing to draw | Alt+X |
+| Answer a part of the page as a picture: drag over it, and the answer comes when you let go | Alt+Shift+X |
 | Hide or show the answer on the page | Alt+H |
 | Show or hide the panel | Alt+Q |
 | Find the problem in the selected code, Open Code, Explain the captured picture, Stop, New conversation | None |
@@ -110,7 +111,7 @@ without taking the keyboard from the program you work in. Drag it to another pla
 | In the menu | Content |
 |---|---|
 | Home | The four main actions with their keys, and all shortcuts |
-| Settings | Light, dark or as Windows; opacity from 80 to 100 percent; language, kind of question, programming language; an additional prompt of up to 1,500 characters. **More settings**: answer captures at once, length, level, order, style of code, start with Windows, place of the bar |
+| Settings | Light, dark or as Windows; opacity from 20 to 100 percent; language, kind of question, programming language; an additional prompt of up to 1,500 characters. **More settings**: answer captures at once, length, level, order, style of code, start with Windows, place of the bar |
 | Plans | What your plan allows, what you have used of it, and **See plans**, which opens the prices on the website |
 | Profile | Your account, the full window, deleting pictures and conversations, the server, signing out |
 | The button at the right | Ends Party |

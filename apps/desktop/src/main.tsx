@@ -1,4 +1,5 @@
 import '@/index.css'
+import './theme.css'
 import { windowLabel } from './native'
 
 /** A menu with "Reload" and "Print" belongs to a browser. The one for editing and copying text stays. */

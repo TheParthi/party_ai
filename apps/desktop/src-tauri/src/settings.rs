@@ -51,8 +51,8 @@ pub enum BarTheme {
     System,
 }
 
-/// Below this, text on the bar could no longer be read over every background.
-pub const LEAST_OPACITY: u8 = 80;
+/// Below this the glass would be all but gone. How much of the work shows through is the user's choice; the text stays opaque.
+pub const LEAST_OPACITY: u8 = 20;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Shortcut {

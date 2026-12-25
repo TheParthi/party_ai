@@ -11,6 +11,7 @@ import zipfile
 from xml.etree import ElementTree
 
 from app.core.errors import InvalidInputError
+from app.schemas.identity import MAX_BACKGROUND
 
 MAX_BYTES = 5_000_000
 MAX_PAGES = 12
@@ -91,4 +92,4 @@ def split_reply(reply: str) -> tuple[str, str] | None:
     found = re.search(r"FIELD:\W*(.+?)[ *]*\n+\W*BACKGROUND:\**\s*(.+)", reply, re.DOTALL)
     if not found or "\n" in found[1].strip():
         return None
-    return found[1].strip(" .*")[:120], found[2].strip()[:4_000]
+    return found[1].strip(" .*")[:120], found[2].strip()[:MAX_BACKGROUND]

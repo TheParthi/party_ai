@@ -5,6 +5,9 @@ import { native } from './native'
 export async function startLayer() {
   document.documentElement.style.background = 'transparent'
   document.body.style.background = 'transparent'
+  // White, not green: the Windows application is black, white and grey (see theme.css). The layer inherits these from the page.
+  const neutral = { signal: '#ffffff', 'signal-hover': '#d9d9db', 'signal-ink': '#0a0a0a' }
+  for (const [name, value] of Object.entries(neutral)) document.documentElement.style.setProperty(`--quickassist-${name}`, value)
   const atOnce = await native.captureMode()
   const { offer } = pickArea({
     hint: atOnce

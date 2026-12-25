@@ -21,6 +21,8 @@ class Template:
     """The instruction fixes the structure of the answer, so the response style does not apply."""
     is_bare: bool = False
     """The answer is read by the program: no style, no Markdown."""
+    long_answer: bool = False
+    """The answer may be long, so the limit for code applies to its length."""
 
     @property
     def name(self) -> str:

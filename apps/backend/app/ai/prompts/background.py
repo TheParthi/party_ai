@@ -4,16 +4,20 @@ from app.ai.prompts.base import Template, wrap_material
 
 READ_RESUME = Template(
     "background.read",
-    1,
+    2,
     "Read this résumé.",
     "Fill in this form from the résumé and write nothing else:\n"
     "FIELD: the profession or field of study, with its main specialities, in at most ten words\n"
     "BACKGROUND:\n"
-    "at most 14 short lines that begin with a hyphen: experience and what was achieved, each project with its technologies, "
-    "skills, education\n"
+    "everything the résumé says, as short lines that begin with a hyphen, under these headings where the résumé has something "
+    "for them: Summary, Experience, Projects, Skills, Education, Certifications, Achievements, Other. Keep every position with "
+    "its employer, dates and what was done and achieved; every project with its purpose, technologies and results; every "
+    "skill, tool and language; every degree with its institution, year and grade; every certificate, award, publication and "
+    "activity. Leave nothing out and shorten nothing that carries a fact.\n"
     "Copy facts exactly and add none. Leave out the name, address, date of birth and everything else that is only personal. If the text is "
     "no résumé, write only NONE.",
     is_bare=True,
+    long_answer=True,
 )
 
 

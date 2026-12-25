@@ -40,7 +40,7 @@ The 28 checks of `npm run check` for version 0.18.1, 25 December 2026, in parts:
 | Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed; for 0.18.0 the session and plans: 21 passed; for 0.18.1 all ten files in Chromium, with the new one for the box on the page: 113 passed. Chrome and Edge themselves not again |
 | Windows application, component tests | 60 passed |
 | Windows application, native tests in Rust, and lint | 42 passed |
-| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.17.0 all of it again: 62 passed, 2 left out. For 0.18.0 the session and the bar: 30 passed. Not run again for 0.18.1, although the panel that it shares with the extension changed |
+| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.17.0 all of it again: 62 passed, 2 left out. For 0.18.0 the session and the bar: 30 passed. For 0.18.1, with the changed panel and the Windows application in black and white: `1-session`, `2-ask`, `3-capture` and `6-bar`, 41 passed, 2 left out |
 | Installer: install, start, upgrade, uninstall (`test:install`) | 6 passed for 0.13.0, unsigned; not run since: it would replace the program that is installed on the development computer. Phase 9 also with a test certificate |
 | Backend lint, format, types (Ruff, mypy) | Passed |
 | Admin panel and website: lint, types, production build | Passed. Vite warns that the main bundle is over 500 kB |
@@ -230,14 +230,31 @@ plans said that nobody can pay, so the first page of the admin panel says it now
 | In a PDF the box says why a shortcut cannot read the selection, and offers a captured area | `2-box.mjs` with a PDF in Chromium's own viewer: no provider is asked for the message, and the captured area is answered under it. `shared.test.ts` for the popup and the panel |
 | The right-click menu answers text that is selected in a PDF | `2-box.mjs` calls what the menu calls. Chrome does not let a test press the menu itself |
 | The panel keeps its place: its tabs stay where they are before the first question, and nothing moves sideways when a scroll bar appears | Measured by hand in the real panel at three sizes, in a hidden browser |
-| Everything else works as before | All ten files of the browser tests in Chromium: 113 passed. The Windows application shares the panel: its 60 component tests and 42 native tests passed. The built Windows program was not run with the changed panel |
+| Everything else works as before | All ten files of the browser tests in Chromium: 113 passed. The Windows application shares the panel: its 60 component tests and 42 native tests passed. The built Windows program ran with it later that night, with its new colours: 41 passed, 2 left out |
 
 **Not tested:** a page in full screen, which a hidden browser cannot show; LeetCode, HackerRank, Stack Overflow and Google, which turn away a browser that a test controls, so
 pages built like them stood in; text selected inside code editors such as Monaco, Ace and CodeMirror, where an attempt failed for other reasons, so it is open whether a shortcut can read
-it (the button **Capture part of the page** is the way around); Google Chrome and Edge themselves by a test, though the owner tried the box in their Chrome and said that it works; the built Windows program with the changed panel; packages and the installer, which were last made for 0.18.0.
+it (the button **Capture part of the page** is the way around); Google Chrome and Edge themselves by a test, though the owner tried the box in their Chrome and said that it works. The built Windows program, the packages and the installer came later that night, see the next section.
 
 Found and fixed on the way: Chrome refused the script of a page once it contained certain characters of the formula library, so these scripts are now written in plain ASCII; taking the page's
 styles off the box also took them off its formulas; the dots at the end of a shortened highlight could not be read; a new test took the notation that KaTeX keeps inside a formula, and Chrome does not show, for visible text.
+
+### Version 0.18.1, later the same night: the Windows application in black and white, opacity down to 20 percent, the whole résumé
+
+The owner's wishes of 25 December, 22:20 to 22:35: nothing green in the Windows application, which should be "completely dark"; the green stays on the website.
+The chat should hide further than 80 percent opacity allows. A résumé should be read "nook and corner", and a new one should replace the old.
+
+| Criterion | Evidence |
+|---|---|
+| Nothing in the Windows application is green: the bar and its key chips, buttons, switches, meters, ticks, the welcome board and selected text are black, white and grey, in the light theme and in the dark. The website, the extension and the admin panel are unchanged | `apps/desktop/src/theme.css` (the window, under the class `desktop`) and `overlay/overlay.css` (the bar) give the Windows application its own values of the shared tokens, so no shared part changed; `packages/ui/src/theme.css` is untouched. Two parts counted on a third colour and have a rule of their own in the light theme: the thumb of a switch that is on, and the sign on the listening bar. The 60 component tests and `test:app` with the contrast of all visible text measured in `1-session` and `6-bar` passed. Looked at by a person: not yet, the owner sees it after the reinstall |
+| Chat opacity goes down to 20 percent | `LEAST_OPACITY` in `settings.rs` and `SMALLEST` of the slider are 20 instead of 80; the native test that pushes 10 up to the floor passed. `docs/quick-actions/shortcuts.md` says 20 to 100 |
+| A résumé is read whole, and a new one replaces the old | The prompt `background.read@2` asks for everything under headings (summary, experience, projects, skills, education, certifications, achievements, other) and forbids leaving anything out; `background` holds 12,000 characters instead of 4,000, in the schema, the reader and the box under Settings; the request gets the answer room of code (`long_answer` on the template, `test_ai_parts.py`), so a long answer is not cut at the general limit. `test_background.py`: a background longer than 4,000 characters is kept whole, and a second résumé replaces the first. A real résumé through a real provider: not tested |
+
+**Checks:** backend ruff, mypy, and the tests of the résumé and of the prompt parts (50 passed); `check.mjs desktop` (types, lint, 60 component tests, clippy, 42 native tests, 1 ignored);
+`test:app` with `1-session`, `2-ask`, `3-capture` and `6-bar` on the built program: 41 passed, 2 left out (pixels of a capture and pasting need the visible screen and clipboard);
+shared types regenerated without a change. Then `npm run release` for 0.18.1.
+
+**Not tested:** the look by a person, in either theme; a real résumé with the owner's provider; Windows 10; the installer is not signed.
 
 ## Verified by running it
 

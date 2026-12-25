@@ -1,6 +1,6 @@
 /*
  * The bar. Black and slightly see-through, so that it reads as a layer above the user's work and not as one more window.
- * Green is what can be pressed; red means a problem, or listening.
+ * Black, white and grey only: what can be pressed is ink, black on the light glass and white on the dark. Red means a problem, or listening.
  */
 html.bar {
   --glass-rgb: 246 246 245;
@@ -14,9 +14,9 @@ html.bar {
   --cap: rgb(255 255 255 / 0.75);
   --tile: rgb(255 255 255 / 0.8);
   --picked: rgb(255 255 255 / 0.9);
-  --press: rgb(23 104 59 / 0.14);
-  --press-more: rgb(23 104 59 / 0.24);
-  --press-edge: #17683b;
+  --press: rgb(0 0 0 / 0.06);
+  --press-more: rgb(0 0 0 / 0.12);
+  --press-edge: rgb(0 0 0 / 0.55);
   --live: #b3261e;
 
   --sheet: #fafaf9;
@@ -25,8 +25,8 @@ html.bar {
   --muted: #3a3a3d;
   --rule: rgb(0 0 0 / 0.14);
   --control: rgb(0 0 0 / 0.5);
-  --signal: #17683b;
-  --signal-hover: #1f8049;
+  --signal: #161618;
+  --signal-hover: #333336;
   --signal-ink: #ffffff;
   --danger: #9c1f16;
   --radius-control: 9px;
@@ -42,9 +42,9 @@ html.bar.dark {
   --cap: rgb(0 0 0 / 0.55);
   --tile: rgb(255 255 255 / 0.1);
   --picked: rgb(255 255 255 / 0.16);
-  --press: rgb(79 207 128 / 0.2);
-  --press-more: rgb(79 207 128 / 0.32);
-  --press-edge: #4fcf80;
+  --press: rgb(255 255 255 / 0.09);
+  --press-more: rgb(255 255 255 / 0.17);
+  --press-edge: rgb(255 255 255 / 0.62);
   --live: #ff8478;
 
   --sheet: #111111;
@@ -52,9 +52,9 @@ html.bar.dark {
   --muted: #ececef;
   --rule: rgb(255 255 255 / 0.13);
   --control: rgb(255 255 255 / 0.42);
-  --signal: #4fcf80;
-  --signal-hover: #74dd9b;
-  --signal-ink: #04140b;
+  --signal: #f6f6f7;
+  --signal-hover: #d9d9db;
+  --signal-ink: #0a0a0a;
   --danger: #ffb0a6;
 }
 
@@ -535,7 +535,8 @@ html.bar:not(.dark) [role="switch"][data-state="checked"] > span {
   color: var(--muted);
 }
 /* Code uses the whole card, however wide it is made. Lines of prose stay readable. */
-.bar .card .max-w-3xl {
+.bar .card .max-w-3xl,
+.bar .card .scroll-content {
   max-width: none;
 }
 .bar .card .answer > :is(p, ul, ol, blockquote) {

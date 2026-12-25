@@ -1,0 +1,30 @@
+/*
+ * The Windows application's own colours: black, white and grey, nothing green. The owner's decision of 25 December 2026; the
+ * website keeps its green in apps/website/src/theme.css. The names are the tokens of packages/ui/src/theme.css, so every shared
+ * part follows: what can be pressed is ink on the sheet, black on white in the light theme and white on black in the dark one.
+ * The bar has values of its own in overlay/overlay.css. Red and amber stay for a problem, for listening and for a warning.
+ */
+html.desktop {
+  --signal: #1c1c1b;
+  --signal-hover: #3f3f3e;
+  --signal-ink: #ffffff;
+  --board-ink: #f2f2f2;
+  --success: #1c1c1b;
+}
+html.desktop.dark {
+  --signal: #f2f2f2;
+  --signal-hover: #d2d2d2;
+  --signal-ink: #0a0a0a;
+  --board-ink: #f2f2f2;
+  --success: #f2f2f2;
+}
+
+/* Two shared parts counted on the pressed colour being neither black nor white. */
+/* A switch that is on: its thumb sat on the black track in green. */
+html.desktop:not(.dark) [role="switch"][data-state="checked"] > span {
+  background: var(--sheet);
+}
+/* The sign that Party hears something, on the black listening bar. */
+html.desktop:not(.dark) [role="region"][aria-label="Listening"] .text-signal {
+  color: var(--sheet);
+}

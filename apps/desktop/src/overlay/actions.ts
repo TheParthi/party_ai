@@ -71,7 +71,7 @@ export function pause() {
 
 /** The part of the open card that is being read. */
 function scroll(by: number) {
-  const box = document.querySelector(getBar().card === 'listen' ? '[aria-label=Suggestion]' : '[aria-label=Answer] main > .overflow-y-auto')
+  const box = document.querySelector(getBar().card === 'listen' ? '[aria-label=Suggestion]' : '[aria-label=Answer] main > .scroll-column')
   box?.scrollBy({ top: by * box.clientHeight * 0.35 })
 }
 

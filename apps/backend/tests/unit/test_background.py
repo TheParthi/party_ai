@@ -7,6 +7,7 @@ import pytest
 
 from app.ai.prompts.background import background_rule
 from app.core.errors import InvalidInputError
+from app.schemas.identity import MAX_BACKGROUND
 from app.services.background import MAX_CHARS, read_resume, split_reply
 
 LINES = [
@@ -88,6 +89,13 @@ async def test_a_long_text_is_cut() -> None:
 )
 def test_the_form_is_read(reply: str) -> None:
     assert split_reply(reply) == ("Backend development, Java", "- Built a payments service")
+
+
+def test_the_whole_background_is_kept() -> None:
+    lines = "\n".join(f"- Project {n}: built with Java, Spring Boot and PostgreSQL" for n in range(400))
+    assert len(lines) > MAX_BACKGROUND
+    found = split_reply(f"FIELD: Backend development\nBACKGROUND:\n{lines}")
+    assert found is not None and found[1] == lines[:MAX_BACKGROUND]
 
 
 @pytest.mark.parametrize("reply", ["NONE", "", "This is a recipe.", "FIELD: Cooking"])

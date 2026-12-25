@@ -1355,9 +1355,9 @@ export interface paths {
         put?: never;
         /**
          * Read My Resume
-         * @description Find the user's field and background in a résumé, and keep them as preferences.
+         * @description Find the user's field in a résumé, and everything it says, and keep them as preferences.
          *
-         *     One AI request. The file and its full text are not stored.
+         *     One AI request. A new résumé replaces the old one. The file and its full text are not stored.
          */
         post: operations["read_my_resume_api_v1_assistant_resume_post"];
         delete?: never;
