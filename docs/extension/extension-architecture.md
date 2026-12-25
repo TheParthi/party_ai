@@ -34,7 +34,7 @@ flowchart LR
 | Folder in `apps/extension/src` | Responsibility |
 |---|---|
 | `background/` | Service worker: shortcuts, right-click menu, screenshots, registration of the bar on selected text, and the answers shown in a page (`answer.ts`) |
-| `content/` | The scripts that run inside a page: `selection` (bar and shortcuts), `answer` (loaded when the first answer is asked for) and `region`. Each is built into one file |
+| `content/` | The scripts that run inside a page: `selection` (bar and shortcuts), `answer` (loaded when the first answer is asked for), `formulas` (loaded for the first answer that has one) and `region`. Each is built into one file of plain ASCII, because Chrome refuses a script with certain characters. `anchor.ts` decides on which side of the text the box goes |
 | `platform.ts` | What the shared assistant needs from Chrome: storage, session, page text, capture |
 | `popup/` | The small menu behind the toolbar icon |
 | `shared/` | Message and intent types with their checks, storage, page access, geometry |

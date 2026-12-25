@@ -2,7 +2,7 @@
 import type { PageText } from '@/platform'
 import { MAX_SELECTION_CHARS, type SelectedText } from '@/shared/intents'
 import { ownTab } from './panel'
-import { pageTextInPage, selectionInPage } from './page'
+import { NO_TEXT_IN_PDF, pageTextInPage, selectionInPage } from './page'
 
 export const NOT_ALLOWED =
   'Chrome has not given Party access to this page yet. Click the Party icon in the toolbar while the page is open, then try again.'
@@ -41,6 +41,7 @@ async function runInTab<Args extends unknown[], T>(tab: chrome.tabs.Tab, func: (
 
 export async function readSelection(tab: chrome.tabs.Tab): Promise<SelectedText> {
   const found = await runInTab(tab, selectionInPage)
+  if (!found.text && (await runInTab(tab, () => document.contentType)) === 'application/pdf') throw new PageAccessError(NO_TEXT_IN_PDF)
   return { ...found, text: found.text.slice(0, MAX_SELECTION_CHARS) }
 }
 

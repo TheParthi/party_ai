@@ -25,6 +25,13 @@ function counter() {
 
 See [the reference](https://example.com/closures).`
 
+/** The ways models write formulas, and a price that is none. */
+export const FORMULAS = `The roots come from the **quadratic formula**:
+
+$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$
+
+Here $a = 1$ and \\(b = -3\\), and sorting needs $O(n \\log n)$ steps. A book about it costs $5.`
+
 const PROGRAMS = {
   Java: 'class Solution {\n  static int twice(int x) {\n    return x * 2;\n  }\n}',
   Python: 'def twice(x):\n    return x * 2',
@@ -44,6 +51,7 @@ function reply(text) {
   const language = text.match(/^Solve this problem in (.+)\.$/m)?.[1]
   if (language) return program(language)
   if (/closure/i.test(text)) return LONG
+  if (/quadratic/i.test(text)) return FORMULAS
   if (/fail please/i.test(text)) return null
   if (/slowly/i.test(text)) return Array.from({ length: 200 }, (_, i) => `Sentence number ${i + 1}.`).join(' ')
   return `You asked: ${text.split('\n').at(-1).slice(0, 300)}`

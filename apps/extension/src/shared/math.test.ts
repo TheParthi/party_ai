@@ -1,4 +1,4 @@
-import { withFormulas } from '@/panel/conversation/math'
+import { withFormulas } from '@/shared/math'
 
 it('leaves prices and code alone', () => {
   expect(withFormulas('It costs $5 today and $10 tomorrow.')).toBeNull()

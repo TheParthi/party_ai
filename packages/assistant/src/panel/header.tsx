@@ -120,7 +120,7 @@ export function ViewPage({ title, children, fixed }: { title: string; children: 
           {children}
         </main>
       ) : (
-        <main id="content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto bg-sheet px-4 py-4 outline-none">
+        <main id="content" tabIndex={-1} className="scroll-column relative min-h-0 flex-1 bg-sheet px-1.5 py-4 outline-none">
           <div className={wide ? 'mx-auto max-w-[40rem]' : undefined}>{children}</div>
         </main>
       )}

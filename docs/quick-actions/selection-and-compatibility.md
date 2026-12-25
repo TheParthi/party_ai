@@ -40,7 +40,7 @@ documents the interface that is used, but it has not been tried with Party.
 | Word, Outlook | UI Automation | Expected |
 | Excel, PowerPoint | Text while a cell or box is edited; otherwise copying | Expected |
 | Chrome, Edge, Firefox without the extension | UI Automation, else copying | Expected |
-| PDF in Edge or Chrome | Copying. The extension cannot read the browser's PDF viewer | Expected |
+| PDF in Edge or Chrome | Copying. In the extension a shortcut cannot read the browser's PDF viewer; its right-click menu and a captured area can, **tested** in Chromium | Expected |
 | Adobe Acrobat Reader | UI Automation or copying, unless the document forbids it | Expected |
 | VS Code and other Electron programs | Copying. VS Code copies the whole line when nothing is selected | Expected |
 | JetBrains programs | Copying | Expected |

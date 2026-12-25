@@ -3,31 +3,15 @@
  * to web and mail addresses, and pictures are never loaded, because a picture's address can carry data away.
  */
 import { createContext, lazy, memo, Suspense, useContext, useDeferredValue, useRef, type ComponentProps, type ReactElement } from 'react'
-import bash from 'highlight.js/lib/languages/bash'
-import c from 'highlight.js/lib/languages/c'
-import cpp from 'highlight.js/lib/languages/cpp'
-import go from 'highlight.js/lib/languages/go'
-import java from 'highlight.js/lib/languages/java'
-import javascript from 'highlight.js/lib/languages/javascript'
-import json from 'highlight.js/lib/languages/json'
-import python from 'highlight.js/lib/languages/python'
-import sql from 'highlight.js/lib/languages/sql'
-import typescript from 'highlight.js/lib/languages/typescript'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import remarkGfm from 'remark-gfm'
+import { languageName, languages } from '@/shared/languages'
+import { withFormulas } from '@/shared/math'
 import { CopyButton } from './copy-button'
 import { splitBlocks } from './blocks'
-import { withFormulas } from './math'
 
 const MathBlock = lazy(() => import('./math-block'))
-
-const languages = { bash, c, cpp, go, java, javascript, json, python, sql, typescript }
-const LANGUAGE_NAMES: Record<string, string> = {
-  bash: 'Bash', c: 'C', cpp: 'C++', 'c++': 'C++', css: 'CSS', go: 'Go', html: 'HTML', java: 'Java', javascript: 'JavaScript',
-  js: 'JavaScript', json: 'JSON', jsx: 'JSX', py: 'Python', python: 'Python', sh: 'Shell', shell: 'Shell', sql: 'SQL',
-  ts: 'TypeScript', tsx: 'TSX', typescript: 'TypeScript',
-} // prettier-ignore
 
 const safeUrl = (url: string) => (/^(https?:|mailto:)/i.test(url) ? url : '')
 
@@ -51,8 +35,7 @@ function Picture({ src, alt }: ComponentProps<'img'>) {
 function CodeBlock({ children }: ComponentProps<'pre'>) {
   const code = useRef<HTMLPreElement>(null)
   const { className = '' } = (children as ReactElement<{ className?: string }>).props
-  const language = className.match(/language-(\S+)/)?.[1]
-  const name = language ? (LANGUAGE_NAMES[language.toLowerCase()] ?? language) : 'Code'
+  const name = languageName(className.match(/language-(\S+)/)?.[1])
   return (
     <div className="rounded-control bg-sunken">
       <div className="flex items-center justify-between border-b py-0.5 pr-0.5 pl-3 text-xs text-muted">

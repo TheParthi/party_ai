@@ -1,6 +1,6 @@
 # Phase completion report
 
-State on 24 December 2026, version 0.18.0. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
+State on 25 December 2026, version 0.18.1. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -19,14 +19,14 @@ State on 24 December 2026, version 0.18.0. Each phase is a Git tag. A summary of
 | 12. Integration, security, performance and release | COMPLETED for a controlled release. Signing, real providers and real meetings are open, listed below | `phase-12-production-readiness` |
 | 13. The bar of the Windows application | COMPLETED, except for the checks that need the visible screen, listed below | `phase-13-desktop-bar` |
 | 14. Answers at once, and all keys of the bar | COMPLETED, except for the checks that need the visible screen, listed below | `part-2-desktop` |
-| 15. The product: website, plans, orders, tracking of keys, new name | COMPLETED for a controlled release. Real money, a real mail server and hosting are open, listed below | `phase-15-product`, `keys-and-colours`, `paying-and-website` |
+| 15. The product: website, plans, orders, tracking of keys, new name | COMPLETED for a controlled release. Real money, a real mail server and hosting are open, listed below | `phase-15-product`, `keys-and-colours`, `paying-and-website`, `answer-box` |
 
 **One thing to know first:** no automatic test has used Gemini, OpenAI or another paid provider. The owner has had answers from Groq in the extension. The phase 4 criterion "a real configured provider can generate a text response" was met with a real
 model on a local server, through the OpenAI-compatible provider. The same is true of pictures in phase 7 and code in phase 8. See [Not verified](#not-verified).
 
 ## Checks
 
-The 28 checks of `npm run check` for version 0.18.0, 24 December 2026, in parts: all passed.
+The 28 checks of `npm run check` for version 0.18.1, 25 December 2026, in parts: all passed.
 
 | Check | Result |
 |---|---|
@@ -34,13 +34,13 @@ The 28 checks of `npm run check` for version 0.18.0, 24 December 2026, in parts:
 | Backend integration tests, on PostgreSQL | 393 passed |
 | Admin panel tests | 103 passed |
 | Website tests | 180 passed |
-| A customer's way through the built website (`npm run test:journey`) | 20 passed |
-| Paying in the real test window of Razorpay (`npm run test:payment`) | 6 passed on 24 December at 20:03. It could not be repeated for the finished 0.18.0: since 20:34 Razorpay answers to the test key as to one that does not exist. What opens the window and checks a payment is unchanged since then, and the customer's way above pays at a stand-in |
-| Extension unit and component tests | 208 passed |
-| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed; for 0.18.0 the session and plans: 21 passed. Chrome and Edge themselves not again |
+| A customer's way through the built website (`npm run test:journey`) | 20 passed for 0.18.0. Not run again for 0.18.1, where the website is unchanged |
+| Paying in the real test window of Razorpay (`npm run test:payment`) | 6 passed on 24 December at 20:03. It could not be repeated for the finished 0.18.0 or for 0.18.1: since 20:34 Razorpay answers to the test key as to one that does not exist, on 25 December too. What opens the window and checks a payment is unchanged since then, and the customer's way above pays at a stand-in |
+| Extension unit and component tests | 221 passed |
+| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed; for 0.18.0 the session and plans: 21 passed; for 0.18.1 all ten files in Chromium, with the new one for the box on the page: 113 passed. Chrome and Edge themselves not again |
 | Windows application, component tests | 60 passed |
 | Windows application, native tests in Rust, and lint | 42 passed |
-| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.17.0 all of it again: 62 passed, 2 left out. For 0.18.0 the session and the bar: 30 passed |
+| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.17.0 all of it again: 62 passed, 2 left out. For 0.18.0 the session and the bar: 30 passed. Not run again for 0.18.1, although the panel that it shares with the extension changed |
 | Installer: install, start, upgrade, uninstall (`test:install`) | 6 passed for 0.13.0, unsigned; not run since: it would replace the program that is installed on the development computer. Phase 9 also with a test certificate |
 | Backend lint, format, types (Ruff, mypy) | Passed |
 | Admin panel and website: lint, types, production build | Passed. Vite warns that the main bundle is over 500 kB |
@@ -218,6 +218,26 @@ Found and fixed on the way: the window of Razorpay turned the black page around 
 for something else; a sign-in that had ended took the prices off the page; two pages said that we never see how somebody paid, but Razorpay shows it to us; search engines were told that
 every page is the start page; printed headings stood on another page than their text; the secret scan took the name of the next setting for a password; when the test key ended at Razorpay, only the page for
 plans said that nobody can pay, so the first page of the admin panel says it now.
+
+### Version 0.18.1: the answer box on the page
+
+| Criterion | Evidence |
+|---|---|
+| The box begins under the selected text, at its left edge, and leaves the text readable | `anchor.test.ts` for the rule. `2-box.mjs` in the real extension: under a paragraph, in a window that is too low for that, and beside a problem that is as high as the window, where a program gets the room next to it. Looked at on seven public websites in a hidden browser |
+| **Make bigger** puts the box in the middle of the window at its largest size, and the same button puts it back | `2-box.mjs` |
+| In a dialog of the page the box is in front, and closing it leaves the dialog open | `2-box.mjs` |
+| Formulas are drawn as formulas, and a price stays a price | `2-box.mjs`: the four formulas of an answer are MathML, and none of the signs they were written with is left. `math.test.ts`, `markdown.test.ts` |
+| In a PDF the box says why a shortcut cannot read the selection, and offers a captured area | `2-box.mjs` with a PDF in Chromium's own viewer: no provider is asked for the message, and the captured area is answered under it. `shared.test.ts` for the popup and the panel |
+| The right-click menu answers text that is selected in a PDF | `2-box.mjs` calls what the menu calls. Chrome does not let a test press the menu itself |
+| The panel keeps its place: its tabs stay where they are before the first question, and nothing moves sideways when a scroll bar appears | Measured by hand in the real panel at three sizes, in a hidden browser |
+| Everything else works as before | All ten files of the browser tests in Chromium: 113 passed. The Windows application shares the panel: its 60 component tests and 42 native tests passed. The built Windows program was not run with the changed panel |
+
+**Not tested:** a page in full screen, which a hidden browser cannot show; LeetCode, HackerRank, Stack Overflow and Google, which turn away a browser that a test controls, so
+pages built like them stood in; text selected inside code editors such as Monaco, Ace and CodeMirror, where an attempt failed for other reasons, so it is open whether a shortcut can read
+it (the button **Capture part of the page** is the way around); Google Chrome and Edge themselves by a test, though the owner tried the box in their Chrome and said that it works; the built Windows program with the changed panel; packages and the installer, which were last made for 0.18.0.
+
+Found and fixed on the way: Chrome refused the script of a page once it contained certain characters of the formula library, so these scripts are now written in plain ASCII; taking the page's
+styles off the box also took them off its formulas; the dots at the end of a shortened highlight could not be read; a new test took the notation that KaTeX keeps inside a formula, and Chrome does not show, for visible text.
 
 ## Verified by running it
 

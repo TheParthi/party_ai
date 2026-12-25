@@ -14,14 +14,24 @@ if (!/^dist[\w-]*$/.test(outDir)) throw new Error('QA_OUT_DIR must be a folder n
 rmSync(`${root}/${outDir}`, { recursive: true, force: true })
 await build({ root, mode, logLevel: 'warn', build: { outDir, watch, emptyOutDir: false, sourcemap: Boolean(watch) } })
 
+/** Chrome refuses a content script with characters such as U+FFFF, which are allowed in JavaScript and stand in KaTeX. */
+const plainLetters = {
+  name: 'plain-letters',
+  generateBundle(_options, bundle) {
+    const escape = (sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, '0')}`
+    for (const file of Object.values(bundle)) if (file.type === 'chunk') file.code = file.code.replace(/[^\0-\x7f]/g, escape)
+  },
+}
+
 // Chrome injects these as classic scripts, so each one is a single file without imports.
-for (const name of ['selection', 'answer', 'region']) {
+for (const name of ['selection', 'answer', 'formulas', 'region']) {
   await build({
     root,
     mode,
     configFile: false,
     publicDir: false,
     logLevel: 'warn',
+    plugins: [plainLetters],
     resolve: { alias: { '@': `${root}/../../packages/assistant/src`, '~': `${root}/src` } },
     build: {
       watch,

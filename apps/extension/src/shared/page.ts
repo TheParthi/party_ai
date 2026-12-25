@@ -6,6 +6,10 @@
  */
 import type { PageText } from '@/platform'
 
+/** Chrome shows a PDF with a program of its own, which keeps the selection to itself. Its right-click menu still tells the text. */
+export const NO_TEXT_IN_PDF =
+  'Chrome does not let extensions read text that is selected in a PDF. Right-click the selected text and choose Party, or capture the question as a picture.'
+
 export function pageTextInPage(limit: number): PageText {
   const SKIP_TAGS = 'script,style,noscript,template,svg,canvas,iframe,object,nav,footer,aside,button,select,textarea,input,dialog,menu'
   const SKIP_ROLES = '[role=navigation],[role=banner],[role=contentinfo],[role=complementary],[role=search],[role=dialog],[role=alert],[role=menu],[aria-hidden=true],[hidden]'

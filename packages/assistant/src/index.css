@@ -20,6 +20,40 @@
   line-height: 0.98;
 }
 
+/* A column that scrolls. The room for its scroll bar is kept on both sides, so nothing moves sideways when the text becomes
+   longer than the window, and a column in the middle stays under its title. */
+@utility scroll-column {
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+}
+/* What stands in it. With the 10 pixels of the scroll bar it begins and ends where the title above and the field below do. */
+@utility scroll-content {
+  margin-inline: auto;
+  max-width: 46.75rem;
+  padding-inline: 6px;
+}
+
+/* Before the first question all modes are as high as the highest, Code, so the tabs above them stay where they are. */
+@utility first-question {
+  @media (min-height: 36rem) {
+    min-height: 11.5rem;
+  }
+}
+
+/* Slim, as in the boxes on web pages, see shared/layer.ts. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: var(--control) padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 /* Chrome adds a font and a size of its own to extension pages. Styles in a layer, as in theme.css, lose to it. */
 body {
   font-family: var(--font-sans);

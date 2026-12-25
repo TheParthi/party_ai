@@ -27,7 +27,7 @@ const NEARLY_FULL = 500
 /** The question field shared by all modes. The text stays when the mode changes. */
 export function Composer({ label, placeholder, limit, build, above, tools, attached, onPaste }: ComposerProps) {
   const { draft, focusQuestion } = useWorkspace()
-  const { activity } = useChat()
+  const { activity, messages } = useChat()
   const field = useRef<HTMLTextAreaElement>(null)
   const busy = activity === 'waiting' || activity === 'streaming'
   const outgoing = build(draft.trim())
@@ -49,10 +49,10 @@ export function Composer({ label, placeholder, limit, build, above, tools, attac
 
   return (
     // Only what is attached scrolls, so the field and Send stay in sight. The height leaves out the padding of the dock.
-    <div className="flex max-h-[calc(60dvh-1rem)] flex-col gap-2">
+    <div className={cn('flex max-h-[calc(60dvh-1rem)] flex-col gap-2', messages.length === 0 && 'first-question')}>
       {/* The padding keeps focus rings from being cut off. */}
       <div className="-m-1 min-h-0 space-y-2 overflow-y-auto p-1 empty:hidden">{above}</div>
-      <div className="shrink-0 rounded-control border border-control bg-sheet has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-ink">
+      <div className="flex shrink-0 grow flex-col rounded-control border border-control bg-sheet has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-ink">
         <textarea
           ref={field}
           rows={2}
@@ -63,7 +63,7 @@ export function Composer({ label, placeholder, limit, build, above, tools, attac
           onChange={(event) => update({ draft: event.target.value })}
           onKeyDown={keyDown}
           onPaste={onPaste}
-          className="block field-sizing-content max-h-[35dvh] min-h-14 w-full resize-none bg-transparent px-3 pt-2 text-sm outline-none placeholder:text-muted"
+          className="block field-sizing-content max-h-[35dvh] min-h-14 w-full grow resize-none bg-transparent px-3 pt-2 text-sm outline-none placeholder:text-muted"
         />
         <div className="flex items-end gap-1 p-1.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center">{tools}</div>

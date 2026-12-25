@@ -2,11 +2,14 @@
  * The answer in a box under the selected text. The box grows for programs. Closing it stops an answer that is being
  * written; hiding it does not, and the same keys bring it back.
  */
-import { button, CLOSE_ICON, createLayer, icon, MARK_ICON } from '@/shared/layer'
+import { button, CLOSE_ICON, createLayer, icon, MARK_ICON, raise } from '@/shared/layer'
 import type { Rect } from '@/shared/geometry'
 import type { SelectedText, SelectionAction } from '@/shared/intents'
+import { withFormulas } from '@/shared/math'
 import { ANSWER_PORT, type AnswerEvent, type ContentMessage, type Reply } from '~/shared/messages'
-import { place, type Anchor } from './anchor'
+import { NO_TEXT_IN_PDF } from '~/shared/page'
+import { GAP, LEAST_HEIGHT, place, type Anchor } from './anchor'
+import type { Formulas } from './formulas'
 import { drawMarkdown } from './markdown'
 
 type Action = Exclude<SelectionAction, 'ASK'>
@@ -22,25 +25,30 @@ const TITLES: Record<Action, string> = {
 const COPY_ICON = icon('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>')
 const PANEL_ICON = icon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>')
 const STOP_ICON = icon('<rect x="6" y="6" width="12" height="12" rx="1"/>')
+const BIGGER_ICON = icon('<path d="M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7"/>')
+const SMALLER_ICON = icon('<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>')
+const CROP_ICON = icon('<path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/>')
 /** Milliseconds. Chrome puts a service worker to sleep after 30 seconds without news. */
 const KEEP_AWAKE = 20_000
-/** Pixels an answer needs at least. The side of the text with that much room is chosen before anything is written. */
-const USUAL_HEIGHT = 300
+/** Pixels that show enough of an answer. The side of the text with that much room is chosen before anything is written. */
+const USUAL_HEIGHT = { text: 260, program: 420 }
 
 const CSS = `
-  .box { position: fixed; display: flex; flex-direction: column; width: min(460px, calc(100vw - 16px)); max-height: min(440px, var(--room), calc(100vh - 16px));
+  .box { position: fixed; display: flex; flex-direction: column; width: min(460px, var(--across, 100vw), calc(100vw - 16px)); max-height: min(560px, var(--room), calc(100vh - 16px));
     border-radius: 14px; background: var(--sheet); color: var(--ink); border: 1px solid var(--edge);
     box-shadow: 0 1px 2px rgb(0 0 0 / .1), 0 16px 40px -8px rgb(0 0 0 / .4); animation: in .14s ease-out; }
-  .box.big { width: min(760px, calc(100vw - 16px)); max-height: min(720px, var(--room), calc(100vh - 16px)); }
-  .head, .foot { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; flex: none; }
+  .box.big { width: min(760px, var(--across, 100vw), calc(100vw - 16px)); max-height: min(720px, var(--room), calc(100vh - 16px)); }
+  .box.full { width: min(760px, calc(100vw - 32px)); max-height: min(var(--room), calc(100vh - 32px)); }
+  .box.big.full { width: min(1080px, calc(100vw - 32px)); }
+  .head, .foot { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 14px; flex: none; }
   .head { border-bottom: 1px solid var(--rule); cursor: grab; touch-action: none; user-select: none; }
   .head:active { cursor: grabbing; }
   .head h2 { flex: 1; margin: 0; font-weight: 600; }
   .foot { padding: 6px; border-top: 1px solid var(--rule); }
   .foot:empty { display: none; }
   .foot button { font-weight: 500; }
-  .body { overflow: auto; padding: 12px 14px; overscroll-behavior: contain; outline-offset: -2px; }
-  .body, .body * { font-weight: 400; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; user-select: text; }
+  .body { overflow: hidden auto; scrollbar-gutter: stable; padding: 12px 4px 12px 14px; overscroll-behavior: contain; outline-offset: -2px; }
+  .body, .body :where(:not(math, math *)) { font-weight: 400; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; user-select: text; }
   .body > * + *, li > * + *, blockquote > * + * { margin-top: 10px; }
   .body :is(p, h3, h4, ul, ol, li, blockquote, pre, table) { margin-block: 0; }
   .body > * + :is(p, h3, h4, ul, ol, blockquote) { margin-top: 10px; }
@@ -61,7 +69,10 @@ const CSS = `
   .code pre * { white-space: pre; overflow-wrap: normal; }
   .table { overflow-x: auto; }
   .table table { border-collapse: collapse; }
+  .table * { overflow-wrap: break-word; }
   .table :is(th, td) { padding: 5px 10px; border: 1px solid var(--edge); text-align: left; }
+  .formula { overflow: auto hidden; padding: 2px 0; }
+  .body .katex { font-size: 16.5px; }
   .hljs-comment { color: var(--muted); font-style: italic; }
   :is(.hljs-keyword, .hljs-built_in, .hljs-type) { font-weight: 600 !important; }
   :is(.hljs-string, .hljs-regexp) { color: var(--code-text); }
@@ -80,7 +91,8 @@ let open: Open | null = null
 type Request = { action: Action; selection: SelectedText } | 'picture'
 
 export function showAnswer(action: Action, selection: SelectedText, anchor: Anchor) {
-  show({ action, selection }, anchor, selection.text ? '' : 'Select some text on the page first.')
+  const nothing = document.contentType === 'application/pdf' ? NO_TEXT_IN_PDF : 'Select some text on the page first.'
+  show({ action, selection }, anchor, selection.text ? '' : nothing)
 }
 
 function show(request: Request, anchor: Anchor, problem: string) {
@@ -109,10 +121,17 @@ function show(request: Request, anchor: Anchor, problem: string) {
   let frame = 0
   let moved = false
   let hidden = false
+  let isFull = false
+  let hasAskedForFormulas = false
   let port: chrome.runtime.Port | null = null
   let timer = 0
+  const isProgram = action === 'SOLVE' || action === 'DEBUG'
   const position = () => {
-    if (!moved && !hidden) place(box, anchor, USUAL_HEIGHT)
+    if (moved || hidden) return
+    if (!isFull) return place(box, anchor, isProgram ? USUAL_HEIGHT.program : USUAL_HEIGHT.text)
+    box.style.setProperty('--room', '100vh')
+    box.style.left = `${(innerWidth - box.offsetWidth) / 2}px`
+    box.style.top = `${(innerHeight - box.offsetHeight) / 2}px`
   }
   const say = (words: string, className: string) => {
     const line = document.createElement('p')
@@ -135,9 +154,13 @@ function show(request: Request, anchor: Anchor, problem: string) {
   const paint = () => {
     frame = 0
     // A program needs room for its lines.
-    if (action === 'SOLVE' || action === 'DEBUG' || text.includes('```')) box.classList.add('big')
-    body.replaceChildren(...drawMarkdown(text, (code) => copyButton(() => code, 'Copy the code')))
+    if (isProgram || text.includes('```')) box.classList.add('big')
+    const { quickassistFormulas: formulas } = globalThis as { quickassistFormulas?: Formulas }
+    body.replaceChildren(...drawMarkdown(text, { copy: (code) => copyButton(() => code, 'Copy the code'), formulas }))
     position()
+    if (formulas || hasAskedForFormulas || !withFormulas(text)) return
+    hasAskedForFormulas = true
+    void tell({ type: 'load-formulas' }).then(() => open === me && text && paint())
   }
   const disconnect = () => {
     clearInterval(timer)
@@ -148,6 +171,10 @@ function show(request: Request, anchor: Anchor, problem: string) {
   const toPanel = () => {
     void tell(isPicture ? { type: 'open-picture' } : message)
     close()
+  }
+  const capture = () => {
+    close()
+    void tell({ type: 'command', command: 'capture-region' })
   }
 
   /** The answer is complete, was stopped, or failed. */
@@ -195,7 +222,12 @@ function show(request: Request, anchor: Anchor, problem: string) {
     text = ''
     body.replaceChildren(say(isPicture ? 'Reading the picture' : 'Writing', 'note wait'))
     foot.replaceChildren(button(`${STOP_ICON}Stop`, { onClick: stop }))
-    if (problem) return finish(say(problem, 'note'), null, false)
+    if (problem) {
+      finish(say(problem, 'note'), null, false)
+      // What cannot be selected can still be shown: a PDF, a picture, the text in an editor.
+      if (!isPicture) foot.append(button(`${CROP_ICON}Capture part of the page`, { onClick: capture }))
+      return
+    }
     try {
       port = chrome.runtime.connect({ name: ANSWER_PORT })
     } catch {
@@ -230,7 +262,20 @@ function show(request: Request, anchor: Anchor, problem: string) {
   const mark = document.createElement('span')
   mark.innerHTML = MARK_ICON
   mark.style.display = 'flex'
-  head.append(mark, title, button(CLOSE_ICON, { label: 'Close', className: 'icon', onClick: close }))
+  const size = button(BIGGER_ICON, {
+    label: 'Make bigger',
+    className: 'icon',
+    onClick: () => {
+      isFull = !isFull
+      moved = false
+      box.classList.toggle('full', isFull)
+      size.innerHTML = isFull ? SMALLER_ICON : BIGGER_ICON
+      size.title = isFull ? 'Make smaller' : 'Make bigger'
+      size.setAttribute('aria-label', size.title)
+      position()
+    },
+  })
+  head.append(mark, title, size, button(CLOSE_ICON, { label: 'Close', className: 'icon', onClick: close }))
   head.addEventListener('pointerdown', (event) => {
     if ((event.target as Element).closest('button')) return
     const { left, top } = box.getBoundingClientRect()
@@ -238,8 +283,11 @@ function show(request: Request, anchor: Anchor, problem: string) {
     head.setPointerCapture(event.pointerId)
     const move = ({ clientX, clientY }: PointerEvent) => {
       moved = true
-      box.style.left = `${Math.min(Math.max(8 - box.offsetWidth / 2, clientX - x), innerWidth - box.offsetWidth / 2)}px`
-      box.style.top = `${Math.min(Math.max(8, clientY - y), innerHeight - 48)}px`
+      const down = Math.min(Math.max(GAP, clientY - y), innerHeight - 48)
+      box.style.left = `${Math.min(Math.max(GAP - box.offsetWidth / 2, clientX - x), innerWidth - box.offsetWidth / 2)}px`
+      box.style.top = `${down}px`
+      // Moved up, it gets the room that it did not have under the text.
+      box.style.setProperty('--room', `${Math.max(LEAST_HEIGHT, innerHeight - down - GAP)}px`)
     }
     head.addEventListener('pointermove', move)
     head.addEventListener('lostpointercapture', () => head.removeEventListener('pointermove', move), { once: true })
@@ -250,7 +298,7 @@ function show(request: Request, anchor: Anchor, problem: string) {
   document.addEventListener('scroll', position, { passive: true, capture: true })
   window.addEventListener('resize', position)
   open = me
-  document.documentElement.append(host)
+  raise(host)
   ask()
   position()
 }

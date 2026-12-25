@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
 import { ErrorState, Notice } from '@ui/states'
+import { useChat } from '../chat'
 import { MODES, modeOf, preloadModes } from '../modes/registry'
 import { useConfig } from '../query'
 import { stopChoosing, update, useWorkspace } from '../workspace'
@@ -83,6 +84,7 @@ function ModeTabs() {
 
 function CurrentMode() {
   const { mode, choosing } = useWorkspace()
+  const isFirst = useChat().messages.length === 0
   const config = useConfig()
   const { task, missing, Component } = modeOf(mode)
   const { data } = config
@@ -95,7 +97,7 @@ function CurrentMode() {
 
   if (ready) {
     return (
-      <Suspense fallback={<div className="h-28" />}>
+      <Suspense fallback={<div className={cn('h-28', isFirst && 'first-question')} />}>
         <Component limit={data?.max_message_chars ?? Infinity} />
       </Suspense>
     )
@@ -116,7 +118,7 @@ function CurrentMode() {
       />
     )
   }
-  if (!data) return <div className="h-28" />
+  if (!data) return <div className={cn('h-28', isFirst && 'first-question')} />
   if (!data.ai_enabled) {
     return (
       <Closed title="AI is switched off" action={recheck}>

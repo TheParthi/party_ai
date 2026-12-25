@@ -20,7 +20,7 @@ Image mode takes up to four pictures: captured, chosen as files, pasted or dropp
 
 Every template tells the model to report only what is visible and to name what it cannot read.
 
-Formulas in an answer are drawn with KaTeX, which is loaded only when an answer contains one.
+Formulas in an answer are drawn with KaTeX, which is loaded only when an answer contains one. In the box on a web page they are MathML, which Chrome draws by itself, so the page needs none of KaTeX's fonts and styles.
 
 **Follow-up questions.** Providers do not remember pictures. The picture therefore stays attached in Image mode and is sent
 again with each further question, which the panel says. Remove it when you are done. Questions in the other modes see

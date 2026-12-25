@@ -3,7 +3,7 @@
  * off until the user turns it on, appears only for text that is worth asking about, and sends nothing by itself.
  */
 import type { SelectionAction } from '@/shared/intents'
-import { button, CLOSE_ICON, createLayer, icon, look, MARK_ICON } from '@/shared/layer'
+import { button, CLOSE_ICON, createLayer, icon, look, MARK_ICON, raise } from '@/shared/layer'
 import { ON_SELECTION, type Command } from '~/shared/commands'
 import { SETUP_CHANGED, STOP_ANSWER, TOGGLE_ANSWER, type ContentMessage, type FrameSelection, type PageSetup, type Place } from '~/shared/messages'
 import { selectionInPage } from '~/shared/page'
@@ -72,6 +72,9 @@ const ICONS = {
   summarize: icon('<path d="M4 6h16M4 12h10M4 18h13"/>'),
   code: icon('<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>'),
   more: icon('<circle cx="12" cy="5" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="12" cy="19" r=".6"/>'),
+  translate: icon('<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>'),
+  rewrite: icon('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  problem: icon('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17v.01"/>'),
 }
 const CSS = `
   .bar { position: fixed; border-radius: 20px; animation: in .12s ease-out; }
@@ -106,7 +109,7 @@ function show(selection: Selection) {
     more,
   )
   layer.root.append(bar)
-  document.documentElement.append(layer.host)
+  raise(layer.host)
   place(bar, anchor)
 }
 
@@ -120,9 +123,9 @@ function toggleMenu(more: HTMLButtonElement) {
   menu.setAttribute('aria-label', 'More')
   const entry = (label: string, action: SelectionAction) => button(label, { onClick: () => void run(action) })
   menu.append(
-    entry('Translate', 'TRANSLATE'),
-    entry('Rewrite', 'REWRITE'),
-    entry('Find the problem in this code', 'DEBUG'),
+    entry(`${ICONS.translate}Translate`, 'TRANSLATE'),
+    entry(`${ICONS.rewrite}Rewrite`, 'REWRITE'),
+    entry(`${ICONS.problem}Find the problem in this code`, 'DEBUG'),
     button(`${CLOSE_ICON}Hide until this page is reloaded`, {
       onClick: () => {
         dismissed = true
@@ -131,8 +134,9 @@ function toggleMenu(more: HTMLButtonElement) {
     }),
   )
   layer.root.append(menu)
-  const box = more.getBoundingClientRect()
-  place(menu, () => box)
+  // Its right edge is that of the bar.
+  const { top, bottom, right } = more.parentElement!.getBoundingClientRect()
+  place(menu, () => ({ top, bottom, left: right - menu.offsetWidth, right }))
 }
 
 function update() {

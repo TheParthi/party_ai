@@ -38,7 +38,7 @@ export function Transcript({ onAgain }: { onAgain: () => void }) {
           </>
         )}
       </header>
-      <div ref={box} tabIndex={0} role="log" aria-live="off" aria-label="Transcript" className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 focus-visible:-outline-offset-2">
+      <div ref={box} tabIndex={0} role="log" aria-live="off" aria-label="Transcript" className="min-h-0 flex-1 overflow-y-auto pb-4 pl-2 [scrollbar-gutter:stable] focus-visible:-outline-offset-2">
         <div ref={content}>
           {lines.length === 0 && <Nothing />}
           <ol>

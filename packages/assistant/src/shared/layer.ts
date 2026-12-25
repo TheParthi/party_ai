@@ -13,6 +13,7 @@ const TOKENS = Object.entries({
   muted: 'light-dark(#5c5c5a, #b0b0b0)',
   rule: 'light-dark(#dcdcda, #2e2e2e)',
   edge: 'light-dark(#dcdcda, #454545)',
+  control: 'light-dark(#858583, #7f7f7f)',
   signal: '#4fcf80',
   'signal-hover': 'light-dark(#36b869, #74dd9b)',
   'signal-ink': '#04140b',
@@ -30,7 +31,8 @@ export function createLayer(css: string) {
   const style = document.createElement('style')
   style.textContent = `
     :host { color-scheme: ${SCHEMES[look.quickassistTheme ?? 'DARK']} !important; ${TOKENS.join(' ')} }
-    * { box-sizing: border-box; font: 500 14px/20px "Segoe UI", system-ui, sans-serif; }
+    /* Formulas keep the sizes and the font that the browser has for them. */
+    :where(:not(math, math *)) { box-sizing: border-box; font: 500 14px/20px "Segoe UI", system-ui, sans-serif; }
     .bar { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; background: var(--sheet);
       color: var(--ink); border: 1px solid var(--edge); box-shadow: 0 1px 2px rgb(0 0 0 / .1), 0 10px 28px -8px rgb(0 0 0 / .35); }
     button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; min-width: 32px;
@@ -41,11 +43,23 @@ export function createLayer(css: string) {
     button.main:hover { background: var(--signal-hover); }
     button.icon { padding: 0; }
     button:disabled { cursor: not-allowed; opacity: .5; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: var(--control) padding-box; }
+    ::-webkit-scrollbar-corner { background: transparent; }
     svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     @media (pointer: coarse) { button { min-height: 44px; min-width: 44px; } }
     ${css}`
   root.append(style)
   return { host, root }
+}
+
+/** Puts it above everything in the page, also above its open dialogs and above what fills the whole screen. */
+export function raise(host: HTMLElement) {
+  // Everything outside a modal dialog is out of reach for the mouse, so it goes into the dialog in front.
+  const dialog = [...document.querySelectorAll('dialog[open]')].findLast((one) => one.matches(':modal'))
+  ;(dialog ?? document.documentElement).append(host)
+  host.popover = 'manual'
+  host.showPopover()
 }
 
 export const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`

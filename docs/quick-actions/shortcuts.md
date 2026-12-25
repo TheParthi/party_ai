@@ -56,6 +56,15 @@ Turn on **answers beside selected text** first: the panel offers it until it is 
 text on any page and press a shortcut. Selecting alone shows nothing. The answer opens below the text, in a wider box when it contains a program. Drag it by
 its title. Alt+H hides it, also while it is being written, and brings it back; the cross or Esc closes it.
 
+**Where the box goes.** Its left edge is that of the text. Without enough room below, it goes above the text; beside a text that is as high as the
+window, such as a problem next to an editor, it takes the room beside it. It covers the text only when the text fills the window. **Make bigger** in
+its title puts it in the middle of the window at its largest size, and the same button puts it back. In a dialog of the page it is in front, and it
+stays in front of menus and banners of the page. Formulas are drawn as formulas.
+
+**In a PDF** Chrome does not tell an extension which text is selected, and the keys of Party are not heard while the PDF has the keyboard. The
+right-click menu of the selected text answers it, and so does a captured area: the box that says this has a button **Capture part of the page**. The
+same button is in the box whenever nothing was selected, for text that cannot be selected, such as a picture or the code in some editors.
+
 **Show a bar when I select text**, in Settings, adds a bar with **Answer**, **Explain**, **Summarize** and **Code** under every selection. It is off at first.
 
 | Action | Keys at first |

@@ -150,6 +150,8 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
       }
     case 'load-answer':
       return void (await chrome.scripting.executeScript({ target: { tabId: tab.id! }, files: ['content/answer.js'] }))
+    case 'load-formulas':
+      return void (await chrome.scripting.executeScript({ target: { tabId: tab.id! }, files: ['content/formulas.js'] }))
     case 'selection':
       return sendIntent(tab.id!, { kind: 'selection', action: message.action, selection: message.selection })
     case 'frame-selection': {

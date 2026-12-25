@@ -39,8 +39,8 @@ function Thread({ state }: { state: ChatState }) {
 
   return (
     <>
-      <div ref={box} className="relative h-full overflow-y-auto [overflow-anchor:none]">
-        <div ref={content} className="mx-auto flex max-w-3xl flex-col px-4 py-4">
+      <div ref={box} className="scroll-column relative h-full [overflow-anchor:none]">
+        <div ref={content} className="scroll-content flex flex-col py-4">
           {activity === 'loading' && <Loading />}
           {hasOlder && (
             <Button size="sm" className="mb-4 self-center" pending={older.isPending} onClick={() => older.mutate()}>

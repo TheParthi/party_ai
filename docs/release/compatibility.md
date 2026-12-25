@@ -19,7 +19,7 @@
 | Display scaling of Windows | Capturing **tested** at 125%. Others only by calculation |
 | Several monitors | Calculation tested. Not tried with real ones |
 | Panel from 320 pixels, window from 380 pixels | **Tested** by looking at pictures of them, light and dark |
-| PDF viewers of Chrome and Edge | The extension cannot read them. In the Windows application: select, then the shortcut. Expected |
+| PDF viewers of Chrome and Edge | A shortcut of the extension cannot read the text selected there, and the box says so. The right-click menu of the selection and a captured area answer: **tested** in Chromium. In the Windows application: select, then the shortcut. Expected |
 | Google Meet in the browser | Address and title recognized. **No real call tested** |
 | Microsoft Teams in the browser | The same |
 | Teams, Zoom and other programs | Through the sound of the computer in the Windows application. No real call tested |

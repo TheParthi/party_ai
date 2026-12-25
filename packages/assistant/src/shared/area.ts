@@ -1,6 +1,6 @@
 /** Lets the user draw, adjust and confirm an area. The extension puts it over a page, the Windows application over a screen. */
 import { clamp, type Rect } from './geometry'
-import { button, createLayer } from './layer'
+import { button, createLayer, raise } from './layer'
 
 const MIN_SIZE = 8
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const
@@ -197,10 +197,7 @@ export function pickArea({ hint: words, onCancel, onConfirm, confirmOnRelease = 
   cover.addEventListener('wheel', stopScroll, { passive: false })
   window.addEventListener('keydown', onKey, true)
   window.addEventListener('resize', onResize)
-  document.documentElement.append(host)
-  // The top layer lies above open dialogs of the page.
-  host.popover = 'manual'
-  host.showPopover()
+  raise(host)
   cover.focus({ preventScroll: true })
   return { remove: finish, offer: (areas: Rect[]) => void (offers = areas) }
 }

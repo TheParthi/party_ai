@@ -39,7 +39,7 @@ the website is public should begin there.
 
 ## Dependencies
 
-1,134 packages compared with the OSV database, last on 24 December 2026 for version 0.18.0. `npm audit`: 0.
+1,134 packages compared with the OSV database, last on 25 December 2026 for version 0.18.1. `npm audit`: 0.
 
 | Package | Finding | Judgement |
 |---|---|---|

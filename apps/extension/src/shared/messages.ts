@@ -18,6 +18,8 @@ export type ContentMessage =
   | { type: 'command'; command: Command }
   /** Bring the script that shows answers into this page. */
   | { type: 'load-answer' }
+  /** Bring the script that draws formulas in them. */
+  | { type: 'load-formulas' }
   | { type: 'open-conversation'; conversation: string }
   /** Show the prices on the website in a new tab. */
   | { type: 'open-plans' }
@@ -90,6 +92,7 @@ function fromContentScript(value: Record<string, unknown>): ContentMessage | nul
     case 'region-cancelled':
     case 'page-setup':
     case 'load-answer':
+    case 'load-formulas':
     case 'picture':
     case 'open-picture':
     case 'open-plans':

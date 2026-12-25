@@ -188,6 +188,8 @@ export async function pageOverlay(page) {
       const [left, top, right, , , bottom] = model.border
       return { left, top, right, bottom, width: right - left, height: bottom - top }
     },
+    /** How many elements with this name our interface has on the page. */
+    count: async (name) => (await nodes((node) => node.nodeName.toLowerCase() === name)).length,
     names: async () => {
       const shown = []
       for (const { name } of await buttons()) if (await box(name)) shown.push(name)

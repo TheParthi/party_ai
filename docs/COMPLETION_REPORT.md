@@ -1,6 +1,6 @@
 # Party: completion report
 
-Version 0.18.0, 24 December 2026. Phases 0 to 15 are implemented, tested and tagged. Evidence for each phase is in the
+Version 0.18.1, 25 December 2026. Phases 0 to 15 are implemented, tested and tagged. Evidence for each phase is in the
 [phase report](PHASE_COMPLETION_REPORT.md).
 
 **Ready for a controlled release: people you know, on a server you run.** Before a public one, six things are missing:
@@ -29,6 +29,9 @@ Then the clients: open `release/0.18.0/Party_0.18.0_x64-setup.exe`, and load the
 `party-extension-chrome-0.18.0.zip` at `chrome://extensions`. Once, for meetings: `npm run speech:install`.
 The first administrator: `npm run admin:create -- --email you@example.com --name "Your Name"`.
 
+These packages are those of 0.18.0. Until `npm run release` makes new ones, the extension of 0.18.1 is made with `npm run build:extension` and loaded
+unpacked from `apps/extension/dist`.
+
 ## 1. Features by phase
 
 | Phase | Result |
@@ -41,7 +44,7 @@ The first administrator: `npm run admin:create -- --email you@example.com --name
 | 12 | Edge, security audit, retention, measurements, release packages, release guides |
 | 13 | [The bar](quick-actions/shortcuts.md#the-bar) of the Windows application with its menu, four main shortcuts, themes and opacity; language of answers, kind of question and an additional prompt |
 | 14 | A captured area is answered at once, in the card under the bar; keys to scroll, to go through answers, to move the bar and to answer what was just said; a wide card for code. 0.14.1: one press takes the whole screen, a stumble no longer hides a question, and a sentence ends 0.1 s sooner |
-| 15 | [The website](plans/website.md) with accounts, prices, orders and downloads; [plans and limits](plans/plans-and-limits.md) for each product; [tracking of keys and people](plans/key-tracking.md); the name Party and its logo. 0.17.0: a key that somebody chooses does only what Party does with it, on the page, in the browser and in frames; black with green buttons everywhere. 0.18.0: people pay [with Razorpay](plans/plans-and-limits.md#paying-on-the-website) and the plan runs at once; the website has terms, privacy, refunds, contact and receipts; people replace a forgotten password and delete their account themselves |
+| 15 | [The website](plans/website.md) with accounts, prices, orders and downloads; [plans and limits](plans/plans-and-limits.md) for each product; [tracking of keys and people](plans/key-tracking.md); the name Party and its logo. 0.17.0: a key that somebody chooses does only what Party does with it, on the page, in the browser and in frames; black with green buttons everywhere. 0.18.0: people pay [with Razorpay](plans/plans-and-limits.md#paying-on-the-website) and the plan runs at once; the website has terms, privacy, refunds, contact and receipts; people replace a forgotten password and delete their account themselves. 0.18.1: [the answer box](quick-actions/shortcuts.md#in-the-browser-extension) of the extension stands under the selected text without covering it, takes the room beside a problem, draws formulas, and says in a PDF what works there |
 
 ## 2. Architecture changes since phase 8
 
@@ -117,11 +120,11 @@ Keys and models can change without new clients.
 
 | Tests | Result |
 |---|---|
-| `npm run check`: 28 checks, with 307 + 393 backend, 103 admin, 180 website, 208 extension, 60 + 42 desktop tests | All passed |
-| Extension in Chromium, Chrome 159, Edge 159 | 89 passed in each for 0.13.0. For 0.14.0 the tests of text, pictures and meetings again, in Chromium: 42 passed. For 0.17.0 all of them in Chromium, now 107 with the three display scales. For 0.18.0 those of the session and of plans: 21 passed. Chrome and Edge themselves not again |
-| Website in Chromium with the real backend, as a customer goes through it | 20 passed |
-| Paying in the real test window of Razorpay | 6 passed on 24 December at 20:03. It could not be repeated for the finished 0.18.0: since 20:34 Razorpay answers to the test key as to one that does not exist. What opens the window and checks a payment is unchanged since then, and the customer's way above pays at a stand-in |
-| Windows application with the real backend | 62 passed, 2 left out: pixels of a capture and pasting need the visible screen and clipboard. Both passed in phase 9. For 0.18.0 those of the session and of the bar: 30 passed. Not tested: chosen keys pressed by hand while other programs are in front |
+| `npm run check`: 28 checks, with 307 + 393 backend, 103 admin, 180 website, 221 extension, 60 + 42 desktop tests | All passed |
+| Extension in Chromium, Chrome 159, Edge 159 | 89 passed in each for 0.13.0. For 0.14.0 the tests of text, pictures and meetings again, in Chromium: 42 passed. For 0.17.0 all of them in Chromium, now 107 with the three display scales. For 0.18.0 those of the session and of plans: 21 passed. For 0.18.1 all ten files in Chromium, with the new one for the box on the page: 113 passed. Chrome and Edge themselves not again |
+| Website in Chromium with the real backend, as a customer goes through it | 20 passed for 0.18.0. Not run again for 0.18.1, where the website is unchanged |
+| Paying in the real test window of Razorpay | 6 passed on 24 December at 20:03. It could not be repeated for the finished 0.18.0 or for 0.18.1: since 20:34 Razorpay answers to the test key as to one that does not exist, on 25 December too. What opens the window and checks a payment is unchanged since then, and the customer's way above pays at a stand-in |
+| Windows application with the real backend | 62 passed, 2 left out: pixels of a capture and pasting need the visible screen and clipboard. Both passed in phase 9. For 0.18.0 those of the session and of the bar: 30 passed. Not run again for 0.18.1, although the shared panel changed. Not tested: chosen keys pressed by hand while other programs are in front |
 | Installer | 6 passed for 0.13.0. Not run since: it refuses to replace a program that is installed already |
 | Speech with a computer voice | 5 passed |
 | Paid providers | **Not run** |
@@ -149,5 +152,5 @@ No open weakness of high severity was found. [Audit and what remains](security/s
 
 ## 25. Git checkpoints
 
-`phase-0-foundation` to `phase-13-desktop-bar`, then `part-1-extension`, `part-2-desktop` (phase 14), `phase-15-product`, `keys-and-colours` (0.17.0) and `paying-and-website` (0.18.0), on `main`. There is no remote, and nothing was pushed.
+`phase-0-foundation` to `phase-13-desktop-bar`, then `part-1-extension`, `part-2-desktop` (phase 14), `phase-15-product`, `keys-and-colours` (0.17.0), `paying-and-website` (0.18.0) and `answer-box` (0.18.1), on `main`. There is no remote, and nothing was pushed.
 Go back to one with `git switch --detach <tag>`, and return with `git switch main`.

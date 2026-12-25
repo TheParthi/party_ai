@@ -2,7 +2,8 @@ import { chromeMock, EXTENSION_ID, TAB } from '~/test/chrome'
 import { cropArea } from '@/shared/geometry'
 import { receiveIntents, sendIntent } from './intents'
 import { readMessage } from './messages'
-import { accessProblem, NOT_ALLOWED, PROTECTED_PAGE } from './tabs'
+import { NO_TEXT_IN_PDF } from './page'
+import { accessProblem, NOT_ALLOWED, PROTECTED_PAGE, readSelection } from './tabs'
 
 const visual = { offsetLeft: 0, offsetTop: 0, scale: 1, width: 1000, height: 500 }
 const viewport = { width: 1000, height: 500, ratio: 1, visual }
@@ -98,4 +99,13 @@ it('hands each intent to the panel of its window once', async () => {
 it('explains why a page cannot be read', () => {
   expect(accessProblem('chrome://settings').message).toBe(PROTECTED_PAGE)
   expect(accessProblem(undefined).message).toBe(NOT_ALLOWED)
+})
+
+it('says what to do in a PDF, whose selected text Chrome keeps to itself', async () => {
+  const nothing = { text: '', title: 'A paper', url: TAB.url, surrounding: '' }
+  const { executeScript } = chromeMock().scripting
+  executeScript.mockResolvedValueOnce([{ result: nothing }]).mockResolvedValueOnce([{ result: 'application/pdf' }])
+  await expect(readSelection(TAB)).rejects.toThrow(NO_TEXT_IN_PDF)
+  executeScript.mockResolvedValueOnce([{ result: nothing }]).mockResolvedValueOnce([{ result: 'text/html' }])
+  await expect(readSelection(TAB)).resolves.toMatchObject({ text: '' })
 })
