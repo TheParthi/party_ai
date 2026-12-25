@@ -63,7 +63,7 @@ after a change. The secret stays on the server. **Plans & Prices, Paying on the 
 
 With test keys, order a plan on the website and press **Pay**. The window asks for a mobile number first; use your own. Then either
 
-- **Netbanking**, any bank: a page with the buttons **Success** and **Failure** opens. This is the quickest way.
+- **Netbanking**, any bank that the window does not mark as facing issues: a page with the buttons **Success** and **Failure** opens. This is the quickest way.
 - **Card** [4100 2800 0000 1007](https://razorpay.com/docs/payments/payments/test-card-details/), any CVV, any later date, and any 4 to 10 digits as the code.
 
 `npm run test:payment` does the same by itself, in a browser that nobody sees and with a database of its own.

@@ -52,12 +52,21 @@ async function waysToPay() {
   return banks
 }
 
-/** `answer` is the button on the page of the made-up bank: Success or Failure. */
+/**
+ * `answer` is the button on the page of the made-up bank: Success or Failure. The wide window lists every bank, the
+ * narrow one shows a few under short names: IDBI is only in the first, SBI only in the second.
+ */
 async function payAtBank(answer) {
   await (await waysToPay()).click()
-  const opened = context.waitForEvent('page')
-  await sheet.getByText('IDBI', { exact: true }).first().click()
-  const bank = await opened
+  // Both are waited for together, and the click gives up first: a bank that is not offered fails this one test and
+  // is named in what it prints, instead of ending the whole run.
+  const [bank] = await Promise.all([
+    context.waitForEvent('page', { timeout: 45_000 }),
+    sheet
+      .getByText(/^(IDBI|SBI)$/)
+      .first()
+      .click(),
+  ])
   await bank.waitForLoadState()
   await look('bank', bank)
   await bank.getByRole('button', { name: answer }).click()

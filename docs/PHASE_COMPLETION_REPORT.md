@@ -34,8 +34,8 @@ The 28 checks of `npm run check` for version 0.18.1, 25 December 2026, in parts:
 | Backend integration tests, on PostgreSQL | 393 passed |
 | Admin panel tests | 103 passed |
 | Website tests | 180 passed |
-| A customer's way through the built website (`npm run test:journey`) | 20 passed for 0.18.0. Not run again for 0.18.1, where the website is unchanged |
-| Paying in the real test window of Razorpay (`npm run test:payment`) | 6 passed on 24 December at 20:03. It could not be repeated for the finished 0.18.0 or for 0.18.1: since 20:34 Razorpay answers to the test key as to one that does not exist, on 25 December too. What opens the window and checks a payment is unchanged since then, and the customer's way above pays at a stand-in |
+| A customer's way through the built website (`npm run test:journey`) | 20 passed for 0.18.0, and again for 0.18.1 on 25 December at 23:09 |
+| Paying in the real test window of Razorpay (`npm run test:payment`) | 6 passed on 24 December at 20:03. From 20:34 Razorpay answered to that test key as to one that does not exist, so the finished 0.18.0 was never paid with. With a second pair of test keys: 6 passed for 0.18.1 on 25 December at 23:07. The window of the new account offers other banks at the width of a phone than in the wide window, and the test now takes one that each of them shows |
 | Extension unit and component tests | 221 passed |
 | Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed; for 0.18.0 the session and plans: 21 passed; for 0.18.1 all ten files in Chromium, with the new one for the box on the page: 113 passed. Chrome and Edge themselves not again |
 | Windows application, component tests | 60 passed |
@@ -211,7 +211,7 @@ one test only passed when it ran alone.
 | Search engines find one address for each page, and stay away from a website without a public address | `search-engines.test.ts`, `app.test.tsx`, and a real build in a browser |
 | Every page and state can be read on a computer and on a phone | Pictures of all of them at 1280 and 375 pixels were looked at, and a reviewer who had not written them went through them. The receipt and the pages with rules were also printed |
 
-**Not tested:** paying at Razorpay with the finished version, because the test key ended there [on the way](#checks); real money and live keys; UPI, which shows only a QR code in the test window; a real mail server (only that the one of Gmail answers, with
+**Not tested:** paying at Razorpay with the finished 0.18.0, because the test key ended there on the way; 0.18.1 was paid with a day later, through new test keys ([Checks](#checks)); real money and live keys; UPI, which shows only a QR code in the test window; a real mail server (only that the one of Gmail answers, with
 encryption); the containers with the new settings, for which this computer had too little free memory.
 
 Found and fixed on the way: the window of Razorpay turned the black page around it white; Razorpay's list of orders fails at times although people can pay, so the admin panel now asks
@@ -238,6 +238,18 @@ it (the button **Capture part of the page** is the way around); Google Chrome an
 
 Found and fixed on the way: Chrome refused the script of a page once it contained certain characters of the formula library, so these scripts are now written in plain ASCII; taking the page's
 styles off the box also took them off its formulas; the dots at the end of a shortened highlight could not be read; a new test took the notation that KaTeX keeps inside a formula, and Chrome does not show, for visible text.
+
+**Reviewed afterwards** by readers who had not written the changes, with each finding checked against the code by a second one. Found and fixed the same night:
+the scroll keys of the Windows bar looked for a class that the panel no longer has, and its code card no longer took the whole width (both in the black and white version below);
+buttons at the edge of an answer and the list of conversations reached 2 pixels outside their column, so the panel could be pushed sideways, and the field changed its height while a stored conversation
+was loading (commit `49a87c0`: in the real side panel at 360 and at 600 pixels, in a hidden browser, nothing can be pushed sideways any more after an answer, after a program or in the list; the 89 tests
+of the panel passed, one of them only when it ran alone; the session of the Windows application reports `2-ask` and `6-bar` on the built program with it: 22 passed, 1 left out); two tables called
+the right-click menu in a PDF tested, and now say what the test does. The packages in `release/0.18.1` were made from that commit.
+
+**Known and open in the packages of 0.18.1**, all in the box on the page: when a page closes a dialog of its own while the box is in it, the box goes with it and its request runs on; with several
+dialogs, or one inside a shadow root, the box can land where it is shown and cannot be pressed; the line under an answer that was cut or stopped is lost when formulas are drawn after it; a formula
+inside a sentence that is wider than the box is cut off; a page's own rules for popovers can reach the box and its backdrop; the box without a known place begins at the middle of the window
+instead of standing in the middle; the main button of the popup can be pressed before it knows the tab, and does nothing then.
 
 ### Version 0.18.1, later the same night: the Windows application in black and white, opacity down to 20 percent, the whole résumé
 
