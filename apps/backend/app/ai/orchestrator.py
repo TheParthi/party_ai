@@ -44,7 +44,7 @@ from app.ai.errors import (
 from app.ai.normalizer import AnswerBuilder
 from app.ai.pricing import CostEstimator
 from app.ai.prompts import HISTORY_CATEGORY, Ask, Brief, Turn, request_line, write_brief
-from app.ai.retry import RestingModels, RetryManager
+from app.ai.retry import BusyModel, RestingModels, RetryManager
 from app.ai.router import ModelRouter
 from app.ai.streaming import StreamEvent, run_to_completion
 from app.ai.types import AiRequest, RoutePlan, Target
@@ -304,11 +304,22 @@ class Orchestrator:
         failed_providers: set[uuid.UUID] = set()
         last_error: ProviderError | None = None
         no_credit: ProviderError | None = None
+        busy: BusyModel | None = None
+        has_waited = False
         price_missing = False
         brief = run.brief
         assert brief is not None  # noqa: S101  (written by _prepare)
-        order = self._resting.in_order(plan.targets)
-        for place, target in enumerate(order, start=1):
+        left = self._resting.in_order(plan.targets)
+        while left or (busy and not has_waited):
+            if not left:
+                # Nobody else could answer. One that is free again soon is better than no answer.
+                assert busy is not None  # noqa: S101  (the condition of the loop)
+                has_waited = True
+                if busy.target.provider_id in failed_providers or not busy.is_free_soon(run.seconds_left):
+                    break
+                await asyncio.sleep(busy.seconds)
+                left = [busy.target]
+            target = left.pop(0)
             if target.provider_id in failed_providers:
                 continue
             prompt = build_prompt(target, run.settings, run.history, brief, run.summary)
@@ -328,7 +339,7 @@ class Orchestrator:
                 run.settings,
                 timedelta(seconds=MAX_REQUEST_SECONDS + 60),
             )
-            others_left = any(other.provider_id not in failed_providers for other in order[place:])
+            others_left = any(other.provider_id not in failed_providers for other in left)
             tries = plan.retries_before_fallback if others_left else plan.max_retries
             retries = RetryManager(tries, another_model_left=others_left)
             patience = plan.first_text_seconds if others_left else None
@@ -352,14 +363,18 @@ class Orchestrator:
                 self._resting.failed(target, error)
                 if error.category is ErrorCategory.QUOTA_EXHAUSTED:
                     no_credit = no_credit or error
-            if error is None or not retries.may_fall_back(error) or run.seconds_left <= 1:
+                elif error.category is ErrorCategory.RATE_LIMITED and not has_waited:
+                    busy = BusyModel.first(busy, BusyModel(target, error))
+            if error and not retries.may_fall_back(error):
+                raise GenerationFailedError(error)
+            if error is None or run.seconds_left <= 1:
                 break
             if retries.affects_whole_provider(error):
                 failed_providers.add(target.provider_id)
         if last_error is None:
             raise UnpricedModelError if price_missing else MessageTooLongError
-        # Of several reasons, this is the one somebody can do something about.
-        raise GenerationFailedError(no_credit or last_error)
+        # Of several reasons, the one that says what to do: try again in a moment, or add credit.
+        raise GenerationFailedError((busy and busy.error) or no_credit or last_error)
 
     async def _call(
         self, run: Run, target: Target, prompt: Prompt, plan: RoutePlan, patience: float | None

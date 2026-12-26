@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import time
 from decimal import Decimal
 
 import httpx
@@ -123,6 +124,36 @@ async def test_missing_credit_is_the_reason_that_is_told(user: httpx.AsyncClient
     platform.on(BACKUP, failure(404, "model_not_found"))
     error = (await user.post(ASK, json=QUESTION)).json()["error"]
     assert error["code"] == "ai_no_credit" and "no credit" in error["message"]
+
+
+async def test_a_busy_model_is_asked_again_when_no_other_one_can_answer(
+    user: httpx.AsyncClient, platform: Platform
+) -> None:
+    primary = platform.on(
+        PRIMARY, failure(429, "rate_limit_exceeded", retry_after="0.3"), answer("after a moment")
+    )
+    backup = platform.on(BACKUP, failure(400, "invalid_request_error"))
+    started = time.perf_counter()
+    body = (await user.post(ASK, json=QUESTION)).json()
+    assert body["answer"] == "after a moment" and time.perf_counter() - started >= 0.3
+    assert (primary.call_count, backup.call_count) == (2, 1)
+    usage = await platform.last_usage()
+    assert [a["error"] for a in usage.attempts] == ["RATE_LIMITED", "INVALID_REQUEST", None]
+
+
+@pytest.mark.parametrize(("wait", "calls"), [("0.1", 2), ("120", 1), (None, 1)])
+async def test_a_busy_model_is_the_reason_before_missing_credit(
+    user: httpx.AsyncClient, platform: Platform, wait: str | None, calls: int
+) -> None:
+    """Trying again helps the person who asks. Only an administrator can add credit."""
+    headers = {"retry_after": wait} if wait else {}
+    primary = platform.on(PRIMARY, failure(429, "rate_limit_exceeded", **headers))
+    platform.on(BACKUP, failure(402, "insufficient_quota"))
+    async with platform.sessions.begin() as session:
+        await session.execute(update(ModelRoute).values(max_retries=0))
+    response = await user.post(ASK, json=QUESTION)
+    assert (response.status_code, response.json()["error"]["code"]) == (503, "ai_busy")
+    assert primary.call_count == calls
 
 
 async def test_timeout_counts_the_whole_reservation_because_it_may_be_billed(
