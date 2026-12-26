@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { startGoogle } from './google.mjs'
 import { startMail } from './mail.mjs'
 import { startRazorpay } from './razorpay.mjs'
 import { changePlan, startSite } from './site.mjs'
@@ -20,15 +21,24 @@ process.env.DOWNLOADS_DIR = release
 
 const razorpay = await startRazorpay(5301)
 const mail = await startMail(5302)
+const people = {
+  new: { sub: '100200300', email: 'new.person@gmail.com', name: 'New Person' },
+  office: { sub: '100200301', email: 'taken@office.example', name: 'Office Person' },
+}
+const google = await startGoogle(5303, Object.values(people))
 const { website, stack, page, problems, test, finish } = await startSite({
   name: 'journey',
   port: 5298,
   razorpay,
   mail,
+  google,
 })
 await page.route('https://checkout.razorpay.com/**', (route) =>
   route.fulfill({ contentType: 'text/javascript', body: razorpay.script }),
 )
+
+const shots = process.env.QA_SHOTS ?? release
+const shot = (name) => join(shots, `${name}.png`)
 
 const plans = await stack.admin('GET', '/plans')
 const planOf = (product, name) => plans.find((plan) => plan.product === product && plan.name === name)
@@ -318,6 +328,75 @@ await test('whoever deletes their account is gone, and what they paid stays with
   assert.ok(!JSON.stringify(paid).includes(buyer.name) && !JSON.stringify(paid).includes(buyer.email))
 })
 
+const account = async () => (await page.waitForURL(/\/account$/), page.getByText(people.new.email).first().waitFor())
+const withGoogle = (where) => page.locator(where).getByRole('link', { name: 'Continue with Google' })
+/** What a program does: it asks, and leaves the rest to the page. */
+const program = async (path, body) => {
+  const response = await fetch(`${stack.origin}/api/v1/auth/browser${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-QA-Client': 'desktop' },
+    body: body && JSON.stringify(body),
+  })
+  return { status: response.status, ...(await response.json()) }
+}
+
+await test('with Google an account needs no password, and cancelling there is no error', async () => {
+  await page.goto(`${website}/signin`)
+  await withGoogle('main').click()
+  await page.getByRole('link', { name: 'Cancel' }).click()
+  await page.getByText('You did not finish signing in with Google.').waitFor()
+  await withGoogle('main').click()
+  await page.getByRole('link', { name: people.new.email }).click()
+  await account()
+  await page.reload()
+  await account()
+  await page.goto(`${website}/account/settings`)
+  await page.getByRole('button', { name: 'Set password' }).waitFor()
+  await page.screenshot({ path: shot('settings-without-password') })
+})
+
+await test('a program signs in through the website, with the account of the website', async () => {
+  const asked = await program('')
+  assert.equal(new URL(asked.url).origin, website)
+  assert.ok(!asked.url.includes(asked.secret))
+  await page.goto(asked.url)
+  await page.getByRole('heading', { name: 'Sign in to the Windows app?' }).waitFor()
+  await page.getByText(asked.code).waitFor()
+  await page.screenshot({ path: shot('connect') })
+  assert.equal((await program('/finish', { secret: asked.secret })).status, 409)
+  await page.getByRole('button', { name: 'Yes, sign in' }).click()
+  await page.waitForURL(/\/connect\/done$/)
+  const session = await program('/finish', { secret: asked.secret })
+  assert.equal(session.status, 200)
+  assert.equal(session.user.email, people.new.email)
+  assert.equal((await program('/finish', { secret: asked.secret })).status, 410)
+})
+
+await test('somebody who is signed out comes back from Google to the question of the program', async () => {
+  await page.context().clearCookies()
+  const asked = await program('')
+  await page.goto(asked.url)
+  await page.getByRole('link', { name: people.new.email }).click()
+  await page.getByRole('button', { name: 'No', exact: true }).click()
+  await page.getByRole('heading', { name: 'Nobody was signed in' }).waitFor()
+  assert.equal((await program('/finish', { secret: asked.secret })).status, 410)
+})
+
+await test('an account with a password is not given to an address that Google only knows', async () => {
+  await stack.admin('POST', '/users', {
+    email: people.office.email,
+    full_name: 'First Person',
+    password: person.password,
+    role: 'USER',
+  })
+  await page.context().clearCookies()
+  await page.goto(`${website}/signup`)
+  await withGoogle('main').click()
+  await page.getByRole('link', { name: people.office.email }).click()
+  await page.getByText('There is already an account with this email address.').waitFor()
+  await page.screenshot({ path: shot('signin-problem') })
+})
+
 await test('a website that was not built for a public address asks search engines to stay away', async () => {
   assert.match(await (await fetch(`${website}/robots.txt`)).text(), /^Disallow: \/$/m)
 })
@@ -344,10 +423,11 @@ await test('every stop of the keyboard is visible, and no page is too wide for a
   await page.setViewportSize({ width: 375, height: 800 })
   for (const path of [
     ...['/', '/pricing', '/download', '/help', '/about', '/contact', '/terms', '/privacy', '/refunds'],
-    ...['/signup', '/signin', '/forgot-password', '/new-password', '/nowhere'],
+    ...['/signup', '/signin', '/forgot-password', '/new-password', '/connect/done', '/nowhere'],
   ]) {
     await page.goto(website + path)
     await page.getByRole('heading', { level: 1 }).waitFor()
+    if (path === '/signin') await page.screenshot({ path: shot('signin-phone') })
     assert.ok(
       (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0,
       `${path} is too wide`,
@@ -360,4 +440,5 @@ await test('no page threw an error', () => assert.deepEqual(problems, []))
 await finish()
 razorpay.close()
 mail.close()
+google.close()
 rmSync(release, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })

@@ -200,6 +200,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Begin With Google
+         * @description Opened by the website as a page, not called: it leads to Google and back to `next` on the website.
+         */
+        get: operations["begin_with_google_api_v1_auth_google_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return From Google
+         * @description Where Google leads back to. Signs in to the website, or says on its sign-in page what went wrong.
+         */
+        get: operations["return_from_google_api_v1_auth_google_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin In Browser
+         * @description For the extension and the Windows app: a page to open, where the person signs in and agrees.
+         */
+        post: operations["begin_in_browser_api_v1_auth_browser_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish In Browser
+         * @description 409 `not_confirmed` until the person has agreed, 410 `sign_in_over` when nobody will any more.
+         */
+        post: operations["finish_in_browser_api_v1_auth_browser_finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/{sign_in_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Browser Sign In */
+        get: operations["read_browser_sign_in_api_v1_auth_browser__sign_in_id__get"];
+        put?: never;
+        post?: never;
+        /** Refuse Browser Sign In */
+        delete: operations["refuse_browser_sign_in_api_v1_auth_browser__sign_in_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/{sign_in_id}/agree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Agree To Browser Sign In
+         * @description The program that waits gets a session of this person.
+         */
+        post: operations["agree_to_browser_sign_in_api_v1_auth_browser__sign_in_id__agree_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -1696,7 +1814,7 @@ export interface components {
         /** AccountDeletion */
         AccountDeletion: {
             /** Password */
-            password: string;
+            password?: string | null;
         };
         /** AdminOrder */
         AdminOrder: {
@@ -1867,7 +1985,7 @@ export interface components {
          * AuditAction
          * @enum {string}
          */
-        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "auth.password_link" | "auth.password_reset" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "user.password_set" | "settings.updated" | "provider.created" | "provider.updated" | "provider.enabled" | "provider.disabled" | "credential.added" | "credential.replaced" | "credential.rotated" | "credential.revoked" | "credential.tested" | "model.created" | "model.updated" | "model.validated" | "route.updated" | "budget.updated" | "ai.enabled" | "ai.disabled" | "user.registered" | "user.deleted" | "plan.created" | "plan.updated" | "plan.deleted" | "order.placed" | "order.settled" | "access.given" | "access.ended";
+        AuditAction: "auth.login" | "auth.logout" | "auth.refresh_token_reuse" | "auth.password_changed" | "auth.google_connected" | "auth.password_link" | "auth.password_reset" | "user.created" | "user.activated" | "user.deactivated" | "user.role_changed" | "user.sessions_revoked" | "user.password_set" | "settings.updated" | "provider.created" | "provider.updated" | "provider.enabled" | "provider.disabled" | "credential.added" | "credential.replaced" | "credential.rotated" | "credential.revoked" | "credential.tested" | "model.created" | "model.updated" | "model.validated" | "route.updated" | "budget.updated" | "ai.enabled" | "ai.disabled" | "user.registered" | "user.deleted" | "plan.created" | "plan.updated" | "plan.deleted" | "order.placed" | "order.settled" | "access.given" | "access.ended";
         /** AuditEntry */
         AuditEntry: {
             /**
@@ -1943,6 +2061,34 @@ export interface components {
             max_output_tokens: number | null;
             /** Already Added */
             already_added: boolean;
+        };
+        /**
+         * BrowserSignInAsked
+         * @description What the page shows before somebody agrees.
+         */
+        BrowserSignInAsked: {
+            client: components["schemas"]["Client"];
+            /** Code */
+            code: string;
+        };
+        /**
+         * BrowserSignInOut
+         * @description A program signs in through the website.
+         */
+        BrowserSignInOut: {
+            /** Secret */
+            secret: string;
+            /** Url */
+            url: string;
+            /** Code */
+            code: string;
+            /** Expires In */
+            expires_in: number;
+        };
+        /** BrowserSignInSecret */
+        BrowserSignInSecret: {
+            /** Secret */
+            secret: string;
         };
         /** BudgetLimitInput */
         BudgetLimitInput: {
@@ -3166,7 +3312,7 @@ export interface components {
         /** PasswordChange */
         PasswordChange: {
             /** Current Password */
-            current_password: string;
+            current_password?: string | null;
             /** New Password */
             new_password: string;
         };
@@ -3656,6 +3802,8 @@ export interface components {
             signup_enabled: boolean;
             /** Password Links */
             password_links: boolean;
+            /** Google Sign In */
+            google_sign_in: boolean;
             online_payment: components["schemas"]["OnlinePayment"];
             /** Website Url */
             website_url: string;
@@ -4344,7 +4492,7 @@ export interface components {
             environment: components["schemas"]["Environment"];
             /**
              * Version
-             * @default 0.18.2
+             * @default 0.18.3
              */
             version: string;
             /**
@@ -4694,6 +4842,11 @@ export interface components {
             created_at: string;
             theme: components["schemas"]["Theme"];
             preferences: components["schemas"]["Preferences"];
+            /**
+             * Has Password
+             * @default true
+             */
+            has_password: boolean;
         };
         /**
          * UserStatus
@@ -4709,7 +4862,7 @@ export interface components {
             name: string;
             /**
              * Version
-             * @default 0.18.2
+             * @default 0.18.3
              */
             version: string;
             /**
@@ -5154,6 +5307,288 @@ export interface operations {
                 "application/json": components["schemas"]["AccountDeletion"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    begin_with_google_api_v1_auth_google_get: {
+        parameters: {
+            query?: {
+                next?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    return_from_google_api_v1_auth_google_callback_get: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                qa_google?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    begin_in_browser_api_v1_auth_browser_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The program that signs in. `web` is the admin panel. */
+                "X-QA-Client"?: components["schemas"]["Client"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserSignInOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finish_in_browser_api_v1_auth_browser_finish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The program that signs in. `web` is the admin panel. */
+                "X-QA-Client"?: components["schemas"]["Client"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrowserSignInSecret"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_browser_sign_in_api_v1_auth_browser__sign_in_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sign_in_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserSignInAsked"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refuse_browser_sign_in_api_v1_auth_browser__sign_in_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sign_in_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    agree_to_browser_sign_in_api_v1_auth_browser__sign_in_id__agree_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sign_in_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

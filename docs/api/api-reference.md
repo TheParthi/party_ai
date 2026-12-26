@@ -38,10 +38,15 @@ and the rules that a schema cannot express.
 | `POST /auth/refresh` | Cookie | Send the value of `qa_csrf` as `X-CSRF-Token`. 409 `refresh_in_progress`: another tab just did it, try again |
 | `POST /auth/logout` | Cookie or token | Ends the session |
 | `GET`, `PATCH /auth/me` | User | Own profile; change name, theme and `preferences` |
-| `POST /auth/change-password` | User | Signs out the account's other sessions |
+| `POST /auth/change-password` | User | `new_password`, and `current_password` if the account has one. Signs out the account's other sessions. 403 `sign_in_again`: an account without a password has to have signed in within 15 minutes |
+| `GET /auth/google` | Public | `next`: a page of the website. Leads to Google, or to `/signin?problem=google_off` when Google is not set up |
+| `GET /auth/google/callback` | Google | Checks Google's answer, begins a session of the website and leads to `next`, or to `/signin?problem=…` |
+| `POST /auth/browser` | Extension, Windows app | Begins a sign-in through the website. 201 with `secret`, `url`, `code` and `expires_in` |
+| `POST /auth/browser/finish` | Whoever has the `secret` | The session, once. 409 `not_confirmed`: not agreed yet, 410 `sign_in_over` |
+| `GET`, `DELETE /auth/browser/{id}`, `POST /auth/browser/{id}/agree` | `GET` public. Agreeing and refusing need a session, agreeing one of the website | Which program asks, and the answer |
 | `POST /auth/forgot-password` | Public | `email`. Always 204, whether or not there is an account; the email with the link follows. 409 `no_mail`: the server has no mail server |
 | `POST /auth/reset-password` | Public | `token` from the link and `new_password`. Signs the account out everywhere. 400 `link_not_valid`: used, too old, or made up |
-| `POST /auth/delete-account` | User | `password`. Deletes the own account for good. 400 `wrong_password`, 403 `administrator_account` |
+| `POST /auth/delete-account` | User | `password`, if the account has one. Deletes the own account for good. 400 `wrong_password`, 403 `administrator_account`, `sign_in_again` |
 
 With `X-QA-Client: extension` or `desktop`, login, refresh and logout use the cookie `qa_ext_refresh` or `qa_desktop_refresh`, and the CSRF token comes in the
 body as `csrf_token`. See [the extension's sign-in](../extension/authentication.md).
@@ -165,7 +170,7 @@ No response ever contains a key. `masked_hint` has its last four characters.
 
 | Endpoint | Access | Notes |
 |---|---|---|
-| `GET /public/site` | Public | Published plans, prices, what can be downloaded, who runs Party and how to reach them, and whether people pay on the website (`online_payment`: `OFF`, `TEST` or `LIVE`) and get links for a forgotten password (`password_links`) |
+| `GET /public/site` | Public | Published plans, prices, what can be downloaded, who runs Party and how to reach them, and whether people pay on the website (`online_payment`: `OFF`, `TEST` or `LIVE`) and get links for a forgotten password (`password_links`) or sign in with Google (`google_sign_in`) |
 | `POST /auth/register` | Public | Makes an ordinary account and signs in. 403 `signup_closed` when an administrator turned it off |
 | `GET /account` | User | Own plans, use and orders |
 | `GET /account/allowance` | User | The limits of the Windows application for a session that began with `X-QA-Client: desktop`, and those of the extension for every other session. The header counts when the session begins, not on this request; only a session from before 0.16 that has no program yet takes it from its next `POST /auth/refresh` |

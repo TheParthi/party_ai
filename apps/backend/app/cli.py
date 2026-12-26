@@ -72,6 +72,46 @@ def create_admin(args: argparse.Namespace) -> None:
     print(f"Created super administrator {admin.email}.")
 
 
+class Person(BaseModel):
+    email: Email
+
+
+async def lift_limits_of(email: str) -> bool:
+    """True when the account had to be made."""
+    from sqlalchemy import select
+
+    from app.db.session import create_engine, create_session_factory
+    from app.models import User
+    from app.models.enums import Product, RoleName
+    from app.schemas.plans import GrantInput
+    from app.services.audit import Actor
+    from app.services.plans import give, user_access
+    from app.services.users import create_user
+
+    engine = create_engine(get_settings())
+    async with create_session_factory(engine)() as session:
+        user = await session.scalar(select(User).where(User.email == email))
+        is_new = user is None
+        if user is None:
+            # Without a password: whoever signs in to this address with Google gets it.
+            name = email.partition("@")[0]
+            user = await create_user(session, email=email, full_name=name, password=None, role=RoleName.USER)
+            await session.commit()
+        given = {one.product for one in (await user_access(session, user.id)).grants if one.is_unlimited}
+        for product in {*Product} - given:
+            values = GrantInput(product=product, is_unlimited=True, note="Given on the server")
+            await give(session, Actor(), user.id, values)
+    await engine.dispose()
+    return is_new
+
+
+def lift_limits(args: argparse.Namespace) -> None:
+    """Give one person both products without limits, as "Give extra" in the admin panel does."""
+    is_new = asyncio.run(lift_limits_of(Person(email=args.email).email))
+    found = "Made the account, to be used with Google" if is_new else "The account exists"
+    print(f"{found}. Nothing is limited for it in the extension and the Windows app.")
+
+
 def rewrap_credentials(_: argparse.Namespace) -> None:
     """After adding a new first key to CREDENTIAL_ENCRYPTION_KEYS, move stored credentials to it."""
 
@@ -124,6 +164,10 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("--email", required=True)
     command.add_argument("--name", required=True)
     command.set_defaults(run=create_admin)
+
+    command = commands.add_parser("lift-limits", help="let one person use both products without limits")
+    command.add_argument("--email", required=True)
+    command.set_defaults(run=lift_limits)
 
     command = commands.add_parser(
         "rewrap-credentials", help="move stored credentials to the current encryption key"

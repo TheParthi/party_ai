@@ -43,6 +43,11 @@ agrees, the zone gets its addresses; if not, delete the zone.
 5. The first administrator: `docker exec -it quickassist-backend-1 python -m app.cli create-admin --email … --name …`
 6. **Keep a copy of `/opt/party/shared/.env` away from the server.** Without `CREDENTIAL_ENCRYPTION_KEYS` the saved AI keys cannot be read from a backup.
 
+## Settings that are added later
+
+`first-install.sh` writes `shared/.env` only once and never changes it. Add lines such as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` there, then use the last
+command under [Restore](#restore), which starts what has changed.
+
 ## Update
 
 Put the new packages into `packages/` (nothing else may be in it) and run `first-install.sh` again. It keeps the settings, backs up the database first, and

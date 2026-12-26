@@ -99,6 +99,12 @@ export async function signIn(credentials: Schema<'LoginInput'>) {
   show(await platform.session.getAuth())
 }
 
+/** Google, or whatever else the website offers. */
+export async function signInWithBrowser(onCode: (code: string) => void, signal: AbortSignal) {
+  await platform.session.signInWithBrowser?.(onCode, signal)
+  show(await platform.session.getAuth())
+}
+
 export async function signOut() {
   await platform.session.signOut(accessToken)
   await end('signed-out')

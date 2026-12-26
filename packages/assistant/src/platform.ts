@@ -56,6 +56,11 @@ export type Platform = {
     getAuth: () => Promise<Auth | null>
     setAuth: (auth: Auth) => Promise<void>
     signIn: (credentials: Schema<'LoginInput'>) => Promise<void>
+    /**
+     * Opens the website in the browser and waits until the person has agreed there. `onCode` gets what both places show.
+     * Resolves when the session is kept, so that `getAuth` answers. Rejects with an ApiError. `signal` ends the waiting.
+     */
+    signInWithBrowser?: (onCode: (code: string) => void, signal: AbortSignal) => Promise<void>
     renew: () => Promise<Reply>
     signOut: (accessToken: string | null) => Promise<void>
     forget: () => Promise<void>

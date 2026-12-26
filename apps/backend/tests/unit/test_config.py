@@ -70,6 +70,13 @@ def test_valid_production_configuration() -> None:
         ({"mail_from": "help@example.com"}, "MAIL_HOST and MAIL_FROM belong together"),
         ({"mail_user": "help@example.com"}, "MAIL_USER and MAIL_PASSWORD belong together"),
         ({"mail_from": "Party <help@example.com>"}, "MAIL_FROM must be an email address"),
+        ({"google_client_id": "1-a.apps.googleusercontent.com"}, "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"),
+        ({"google_client_secret": "s"}, "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"),
+        (
+            {"google_client_id": "GOCSPX-secret", "google_client_secret": "s"},
+            "GOOGLE_CLIENT_ID must end with",
+        ),
+        ({"google_token_url": "http://localhost:1/token"}, "GOOGLE_TOKEN_URL must use https"),
     ],
 )
 def test_unsafe_production_configuration_is_rejected(overrides: dict[str, object], expected: str) -> None:
@@ -98,4 +105,7 @@ def test_errors_and_repr_do_not_reveal_secrets() -> None:
     assert "hidden-value" not in repr(build(**writing, mail_password="hidden-value"))
     with pytest.raises(ValidationError) as caught:  # the two lines were mixed up
         build(razorpay_key_id="hidden-value", razorpay_key_secret="rzp_live_1")
+    assert "hidden-value" not in str(caught.value)
+    with pytest.raises(ValidationError) as caught:
+        build(google_client_id="hidden-value", google_client_secret="1-a.apps.googleusercontent.com")
     assert "hidden-value" not in str(caught.value)

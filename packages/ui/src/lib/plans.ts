@@ -1,5 +1,8 @@
-import { countOf, formatMoney, formatNumber, listOf, type Amount } from '@quickassist/ui/lib/format'
-import type { Plan } from '@/features/site/api'
+/** Plans in words, for the website and for both programs. */
+import type { Schema } from '@quickassist/shared-types'
+import { countOf, formatMoney, formatNumber, listOf, type Amount } from './format'
+
+export type Plan = Schema<'PlanOut'>
 
 /** "₹199", and "₹199.50" when there are paise. */
 export const formatPrice = (price: Amount) => formatMoney(price).replace(/\.00$/, '')

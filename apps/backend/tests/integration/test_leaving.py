@@ -111,9 +111,10 @@ async def test_whoever_leaves_is_forgotten(
 
 async def test_the_password_is_asked_for_again(user: httpx.AsyncClient, sessions: SessionFactory) -> None:
     before = await everything_stored(sessions)
-    codes = [(await leave(user, "a wrong password")).json()["error"]["code"] for _ in range(6)]
-    assert codes == ["wrong_password"] * 5 + ["too_many_requests"]
-    assert (await user.post(LEAVE, json={})).status_code == 422
+    without = await user.post(LEAVE, json={})
+    assert (without.status_code, without.json()["error"]["code"]) == (400, "wrong_password")
+    codes = [(await leave(user, "a wrong password")).json()["error"]["code"] for _ in range(5)]
+    assert codes == ["wrong_password"] * 4 + ["too_many_requests"]
     assert await everything_stored(sessions) == before
 
 

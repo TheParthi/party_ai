@@ -106,6 +106,13 @@ const read = (site: PublicSite): Reading => {
         content: (
           <Text>
             <Cases>
+              {site.google_sign_in && (
+                <li>
+                  Google, if you sign in with it: that you sign in to Party, and when. Google tells us your name, your
+                  email address and the number of your account there, and nothing else. We never get your password at
+                  Google, or anything you keep there.
+                </li>
+              )}
               {site.online_payment !== 'OFF' && (
                 <li>
                   Razorpay, when you pay: your name, your email address, the plan and its price. It asks you for a
@@ -131,8 +138,10 @@ const read = (site: PublicSite): Reading => {
           <Text>
             <p>
               There are two, and only after you have signed in. They keep you signed in and end when you sign out, or
-              after 14 days without a visit. This website shows no advertising, counts no visits and loads nothing from
-              other companies
+              after 14 days without a visit.
+              {site.google_sign_in &&
+                ' While you sign in with Google there is a third one, for ten minutes at most.'}{' '}
+              This website shows no advertising, counts no visits and loads nothing from other companies
               {site.online_payment !== 'OFF' && ', except the window of Razorpay when you pay'}.
             </p>
           </Text>
@@ -216,7 +225,11 @@ const read = (site: PublicSite): Reading => {
 
 function Kept({ site: { conversation_days: days, image_days } }: { site: PublicSite }) {
   const rows: [what: ReactNode, why: string, time: string][] = [
-    ['Name, email address and password', 'So that you can sign in', 'Until you delete your account'],
+    [
+      'Name, email address and password, and the number of your Google account if you sign in with it',
+      'So that you can sign in',
+      'Until you delete your account',
+    ],
     [
       'Settings, your field and what Party knows about you, also from your resume',
       'So that answers fit you',

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, RotateCw, Square, TriangleAlert } from 'luci
 import { Button } from '@ui/button'
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@ui/dropdown-menu'
 import { cn } from '@ui/lib/utils'
+import { PlansWhenUsedUp } from '../allowance'
 import { Choice } from '../conversation/answer-form'
 import { CopyButton } from '../conversation/copy-button'
 import { useConfig } from '../query'
@@ -120,6 +121,7 @@ function Words(suggestion: Suggestion) {
           {problem ?? 'Stopped before the end'}
         </p>
       )}
+      {problem && <PlansWhenUsedUp kind="TEXT" />}
     </div>
   )
 }

@@ -18,6 +18,7 @@ from app.models.enums import Product, RoleName
 from app.services import auth
 from app.services.access import product_of
 from app.services.audit import Actor
+from app.services.google import Google
 from app.services.mail import Mail
 from app.services.payments import Payments
 from app.services.providers import ProviderService
@@ -55,6 +56,12 @@ def get_mail(request: Request) -> Mail:
     return mail
 
 
+def get_google(request: Request) -> Google:
+    google: Google = request.app.state.google
+    return google
+
+
+GoogleDep = Annotated[Google, Depends(get_google)]
 MailDep = Annotated[Mail, Depends(get_mail)]
 PaymentsDep = Annotated[Payments, Depends(get_payments)]
 ProvidersDep = Annotated[ProviderService, Depends(get_provider_service)]

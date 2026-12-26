@@ -12,6 +12,7 @@ from app.api.deps import (
     AdminPrincipal,
     CurrentPrincipal,
     DbDep,
+    GoogleDep,
     MailDep,
     PaymentsDep,
     ProvidersDep,
@@ -57,7 +58,12 @@ DOWNLOADS = rate_limit.Limit("downloads", 30, 3_600)
 
 @router.get("/public/site")
 async def public_site(
-    db: DbDep, settings: SettingsDep, payments: PaymentsDep, mail: MailDep, providers: ProvidersDep
+    db: DbDep,
+    settings: SettingsDep,
+    payments: PaymentsDep,
+    mail: MailDep,
+    google: GoogleDep,
+    providers: ProvidersDep,
 ) -> PublicSite:
     """Prices, free limits, what can be downloaded, and who runs Party. Anybody may read this."""
     runtime = await RuntimeSettings.load(db)
@@ -70,6 +76,7 @@ async def public_site(
     return PublicSite(
         signup_enabled=runtime.signup_enabled,
         password_links=mail.is_set_up,
+        google_sign_in=google.is_set_up,
         online_payment=payments.offered(runtime),
         website_url=settings.website_url,
         business_name=runtime.business_name,

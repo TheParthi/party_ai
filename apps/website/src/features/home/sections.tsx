@@ -2,7 +2,7 @@
 import { Link } from 'react-router'
 import { Keys } from '@/components/keys'
 import { Lead, Question } from '@/components/question'
-import { limitsInWords, periodOf } from '@/features/plans/format'
+import { limitsInWords, periodOf } from '@quickassist/ui/lib/plans'
 import { PriceList } from '@/features/plans/price-list'
 import { useSite } from '@/features/site/api'
 import { Compare } from './compare'

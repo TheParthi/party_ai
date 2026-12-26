@@ -47,6 +47,19 @@ export function describeLeft(allowances: Allowance[]) {
     .join(', ')
 }
 
+const SHORT: Record<Allowance['kind'], string> = { TEXT: 'text', IMAGE: 'pictures', AUDIO: 'minutes' }
+/** "14 of 20 text, 3 of 5 pictures, 9 of 15 minutes": what is left of what there was. Null where nothing is limited. */
+export function describeTracker(allowances: Allowance[]) {
+  const limited = allowances.filter(({ limit }) => limit !== null)
+  if (limited.length === 0) return null
+  return limited
+    .map(({ kind, used, limit }) => {
+      const inUnit = (value: number) => (kind === 'AUDIO' ? Math.floor(value / 60) : value)
+      return `${formatNumber(inUnit(Math.max(limit! - used, 0)))} of ${formatNumber(inUnit(limit!))} ${SHORT[kind]}`
+    })
+    .join(', ')
+}
+
 export const isUsedUp = ({ used, limit }: Allowance) => limit !== null && used >= limit
 
 /** From this share on it is worth a warning. */

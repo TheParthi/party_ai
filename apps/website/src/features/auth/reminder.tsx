@@ -1,7 +1,7 @@
 /** Beside the form: why somebody is here, from the address they came with. */
 import type { ReactNode } from 'react'
 import { Keys } from '@/components/keys'
-import { formatPrice, limitsInWords, periodOf } from '../plans/format'
+import { formatPrice, limitsInWords, periodOf } from '@quickassist/ui/lib/plans'
 import { PRODUCTS, useSite, type PublicSite } from '../site/api'
 
 function planIn(next: string, site?: PublicSite) {

@@ -12,7 +12,7 @@ import { PaymentError } from '@/lib/razorpay'
 import { reasonOf } from '@/lib/reason'
 import { useAccount, useOrderPlan, type Order } from '../account/api'
 import { PRODUCTS, type Plan } from '../site/api'
-import { formatPrice, limitsOf } from './format'
+import { formatPrice, limitsOf } from '@quickassist/ui/lib/plans'
 import { PaymentDialog } from './payment-dialog'
 import { usePayment, type Payment } from './use-payment'
 

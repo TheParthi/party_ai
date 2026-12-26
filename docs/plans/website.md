@@ -17,6 +17,7 @@ npm run test:payment    # paying in the real test window of Razorpay, with the t
 | `WEBSITE_URL` | Its address. Both programs open the prices there, and links in emails lead there. Building the website reads it too: [search engines](#search-engines-and-shared-links) |
 | `DOWNLOADS_DIR` | The folder with one folder for each version, as `npm run release` makes it. Without this setting: `release` |
 | `MAIL_HOST` and the four after it | The mail server: [emails](#emails) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | [Signing in with Google](google-sign-in.md) |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | [Paying on the website](plans-and-limits.md#paying-on-the-website) |
 
 ## What only you can enter
@@ -62,13 +63,14 @@ counts visits.
 `POST /auth/register` makes an ordinary user and signs in. Passwords have at least 12 characters. One internet address can make ten accounts in an hour. The website keeps its session in
 a cookie of its own, apart from the admin panel, so signing in to one does not sign in to the other.
 
+- **With Google:** one button on the pages for signing in and signing up, and in both programs, which open the website for it. [Set it up](google-sign-in.md).
 - **Forgotten password:** a link by email. It works once and for 30 minutes, and the new password signs the account out everywhere. The page says the same whether or not
   there is an account. Without a mail server it says whom to write to, and an administrator sets a new password: Users, the person, **New password**.
-- **Leaving:** people delete their account in its settings, with their password. Conversations, pictures, settings, sessions, plans and extras go at once.
+- **Leaving:** people delete their account in its settings, with their password. Whoever has none signs in with Google again first. Conversations, pictures, settings, sessions, plans and extras go at once.
   Orders and usage figures stay without a name, because your books and budgets need them. The email address is free again. Administrators cannot delete themselves.
 - **Receipts:** every paid order has one, to print or to save as PDF. It is no tax invoice.
 
-**Not there yet:** confirming the email address of a new account.
+**Not there yet:** confirming the email address of an account that was made with a password.
 
 ## Emails
 
@@ -137,6 +139,7 @@ From the website it can only be loaded in developer mode.
 2. `FORWARDED_ALLOW_IPS` names the proxy. Otherwise everybody shares one address, and the limit on new accounts stops real people.
 3. Everything [only you can enter](#what-only-you-can-enter), and [your pages](#pages-in-your-name) read and checked.
 4. A mail server, and one link for a forgotten password tried out.
-5. [Live keys of Razorpay](plans-and-limits.md#go-live), and one real payment tried out and sent back.
-6. A [signed installer](../desktop/packaging.md#signing), and the extension in the Chrome Web Store.
-7. Enough [budget](../release/costs.md) in the admin panel and at the AI companies.
+5. [Signing in with Google](google-sign-in.md), if you want to offer it.
+6. [Live keys of Razorpay](plans-and-limits.md#go-live), and one real payment tried out and sent back.
+7. A [signed installer](../desktop/packaging.md#signing), and the extension in the Chrome Web Store.
+8. Enough [budget](../release/costs.md) in the admin panel and at the AI companies.

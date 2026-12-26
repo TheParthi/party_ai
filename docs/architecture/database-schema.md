@@ -12,6 +12,7 @@ erDiagram
   roles ||--o{ user_roles : grants
   users ||--o{ user_sessions : opens
   user_sessions ||--o{ refresh_tokens : rotates
+  users |o--o{ browser_sign_ins : "agrees to"
   providers ||--o{ provider_credentials : "sealed key history"
   providers ||--o{ ai_models : offers
   model_routes ||--o{ model_route_targets : "ordered by priority"
@@ -40,9 +41,10 @@ erDiagram
 
 | Table | Purpose and notable rules |
 |---|---|
-| `users` | Lower-case unique email (checked), Argon2id hash, status, theme, `preferences` (JSON). `DELETED` is the empty shell of an account that somebody deleted, without name and email address |
+| `users` | Lower-case unique email (checked), Argon2id hash or none for people who use Google, unique `google_id`, status, theme, `preferences` (JSON). `DELETED` is the empty shell of an account that somebody deleted, without name and email address |
 | `roles`, `user_roles` | `SUPER_ADMIN`, `ADMIN`, `USER`; seeded by the migration |
 | `user_sessions` | One per sign-in; revoking it ends every token issued from it |
+| `browser_sign_ins` | A program that waits for somebody to agree on the website, for 10 minutes. SHA-256 digest of its secret, the program, who agreed |
 | `refresh_tokens` | SHA-256 digest only; `used_at` detects reuse |
 | `providers` | Adapter type, optional base URL, enabled state, latest connection test |
 | `provider_credentials` | Envelope-encrypted key. A partial unique index allows one active credential per provider. A check constraint requires sealed data while active and none afterwards |
@@ -86,12 +88,13 @@ erDiagram
 | `0006` | Plans, orders, subscriptions, extras and counters; limits and credit of provider keys; the product of usage records and the program of sessions. Adds a free plan for each product and drafts for paid ones |
 | `0007` | Payments with Razorpay: three columns of `plan_orders` |
 | `0008` | The status `DELETED` of users, and the one change that the trigger of the audit log allows |
+| `0009` | Signing in with Google and through the website: `users.google_id`, accounts without a password, `browser_sign_ins` |
 
 ## Working with migrations
 
 ```sh
 npm run db:migrate
-node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0009 -m "short name"
+node infrastructure/scripts/py.mjs -m alembic revision --autogenerate --rev-id 0010 -m "short name"
 ```
 
 Review generated migrations before committing them: autogenerate does not see triggers or seed data.

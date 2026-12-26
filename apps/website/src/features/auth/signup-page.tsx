@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Button } from '@quickassist/ui/button'
 import { Field, FormError } from '@quickassist/ui/field'
 import { Input, PasswordInput } from '@quickassist/ui/input'
-import { MailTo, ToNewTab } from '@/components/links'
+import { MailTo } from '@/components/links'
 import { ApiError } from '@/lib/api'
 import { showProblems } from '@/lib/forms'
 import { entrance } from '@/lib/return-path'
@@ -14,13 +14,14 @@ import { usePage } from '@/lib/use-page'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSite } from '../site/api'
 import { Entrance, useNext } from './entrance'
+import { Agreement, WithGoogle } from './google'
 import { emailSchema, nameSchema, newPasswordSchema, passwordHint } from './schemas'
 
 const schema = z.object({ full_name: nameSchema, email: emailSchema, password: newPasswordSchema })
 
 export function Component() {
   usePage('Sign up', 'Make a free Party account. It gives you both downloads and the free plan of each product.')
-  const { given } = useNext()
+  const { next, given } = useNext()
   const site = useSite().data
   const signInLink = (
     <Link to={entrance('/signin', given)} className="link touch-link">
@@ -30,6 +31,7 @@ export function Component() {
   if (site?.signup_enabled === false) return <Closed email={site.support_email}>{signInLink}</Closed>
   return (
     <Entrance title="Sign up" other={<>You have an account? {signInLink}</>}>
+      <WithGoogle next={next} />
       <SignupForm />
     </Entrance>
   )
@@ -75,10 +77,7 @@ function SignupForm() {
       <Button type="submit" variant="primary" pending={isSubmitting} className="h-13 w-full text-base">
         Make my account
       </Button>
-      <p className="text-muted">
-        With an account you agree to the <ToNewTab to="/terms">terms</ToNewTab> and say that you are 18 or older. See{' '}
-        <ToNewTab to="/privacy">what happens to your data</ToNewTab>.
-      </p>
+      <Agreement />
     </form>
   )
 }

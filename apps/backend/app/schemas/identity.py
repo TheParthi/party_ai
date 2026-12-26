@@ -89,6 +89,8 @@ class UserOut(PersonOut):
 
     theme: Theme
     preferences: Preferences
+    has_password: bool = True
+    """False for people who sign in with Google and never chose one."""
 
 
 class LoginInput(ApiInput):
@@ -151,8 +153,12 @@ class ProfileUpdate(ApiInput):
     preferences: PreferencesUpdate | None = None
 
 
+OwnPassword = Annotated[str, StringConstraints(min_length=1, max_length=128, strip_whitespace=False)]
+
+
 class AccountDeletion(ApiInput):
-    password: Annotated[str, StringConstraints(min_length=1, max_length=128, strip_whitespace=False)]
+    password: OwnPassword | None = None
+    """Left out by accounts without one. They must have signed in within the last 15 minutes."""
 
 
 class ForgottenPassword(ApiInput):
@@ -166,5 +172,29 @@ class NewPasswordInput(ApiInput):
 
 
 class PasswordChange(ApiInput):
-    current_password: Annotated[str, StringConstraints(min_length=1, max_length=128, strip_whitespace=False)]
+    current_password: OwnPassword | None = None
+    """Left out by accounts without one, as when an account is deleted."""
     new_password: NewPassword
+
+
+class BrowserSignInOut(ApiModel):
+    """A program signs in through the website."""
+
+    secret: str
+    """For the program alone: it picks up the session with it."""
+    url: str
+    """The page to open in the browser."""
+    code: str
+    """To show meanwhile. The page shows the same."""
+    expires_in: int
+
+
+class BrowserSignInAsked(ApiModel):
+    """What the page shows before somebody agrees."""
+
+    client: Client
+    code: str
+
+
+class BrowserSignInSecret(ApiInput):
+    secret: Annotated[str, StringConstraints(min_length=1, max_length=200)]

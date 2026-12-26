@@ -8,7 +8,7 @@ import { formatDate } from '@quickassist/ui/lib/format'
 import { MailTo } from '@/components/links'
 import { useAccount, type Order } from '../account/api'
 import { PRODUCTS, useSite } from '../site/api'
-import { formatPrice } from './format'
+import { formatPrice } from '@quickassist/ui/lib/plans'
 import type { Payment } from './use-payment'
 
 type PaymentDialogProps = {

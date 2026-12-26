@@ -1,5 +1,5 @@
 from app.models.conversations import Conversation, ConversationMessage, MessageImage
-from app.models.identity import RefreshToken, Role, User, UserRole, UserSession
+from app.models.identity import BrowserSignIn, RefreshToken, Role, User, UserRole, UserSession
 from app.models.plans import AllowanceGrant, AllowanceUsage, Plan, PlanOrder, Subscription
 from app.models.providers import (
     AiModel,
@@ -17,6 +17,7 @@ __all__ = [
     "AllowanceGrant",
     "AllowanceUsage",
     "AuditLog",
+    "BrowserSignIn",
     "BudgetLimit",
     "BudgetReservation",
     "Conversation",
