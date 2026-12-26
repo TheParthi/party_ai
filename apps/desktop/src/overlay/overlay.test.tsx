@@ -506,6 +506,30 @@ test('while it listens, one key answers what was just said, and others go throug
   await tell('listen')
 })
 
+test('what was said in one breath before the question goes with it', async () => {
+  const say = hears()
+  const sent = answers('/answer/meeting')
+  await start()
+  await pill()
+  await tell('listen')
+  await screen.findByRole('heading', { name: 'Do the others know?' })
+  await tell('listen')
+  await waitFor(() => expect(rust.called('listen_start')).toHaveLength(1))
+  await say({ type: 'ready' })
+  const line = 'I have a table of employees with id and salary. How do I find the highest salary?'
+  await say({ type: 'final', source: 'MEETING', number: 0, text: line, start: 0, end: 6 })
+  await say({ type: 'question', source: 'MEETING', number: 0, text: 'How do I find the highest salary?', category: 'CODING', start: 0 })
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ question: 'How do I find the highest salary?', transcript: [{ source: 'MEETING', text: line }] })
+  // A line that is the question itself is not sent twice.
+  await waitFor(() => expect(meeting.get().questions[0]!.suggestion!.status).toBe('complete'))
+  await say({ type: 'final', source: 'MEETING', number: 1, text: 'What is a join?', start: 7, end: 8 })
+  await say({ type: 'question', source: 'MEETING', number: 1, text: 'What is a join?', category: 'TECHNICAL', start: 7 })
+  await waitFor(() => expect(sent).toHaveLength(2))
+  expect(sent[1]).toMatchObject({ transcript: [{ source: 'MEETING', text: line }] })
+  await tell('listen')
+})
+
 test('earlier and later answers are one key apart', async () => {
   const opened: string[] = []
   const item = (id: string) => ({ id, title: `Question ${id}`, created_at: '2026-12-24T08:00:00Z', updated_at: '2026-12-24T08:00:00Z' })

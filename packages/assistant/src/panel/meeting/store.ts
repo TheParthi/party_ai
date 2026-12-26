@@ -274,7 +274,9 @@ export class Meeting {
     const previous = question.suggestion?.text ? question.suggestion : null
     const fresh: Suggestion = { text: previous?.text ?? '', status: 'waiting', model: previous?.model ?? null, problem: null }
     this.set({ questions: this.state.questions.map((one) => (one.key === key ? { ...one, suggestion: fresh } : one)) })
-    const before = this.state.lines.filter((line) => line.isFinal && line.start <= question.start && line.key !== question.line)
+    // "I have a table of employees. How do I find the highest salary?" is one line, and only its end is the question.
+    const isOnlyTheQuestion = (line: Line) => line.key === question.line && line.text === question.text
+    const before = this.state.lines.filter((line) => line.isFinal && line.start <= question.start && !isOnlyTheQuestion(line))
     const body: Schema<'MeetingQuestion'> = {
       question: question.text.slice(0, 2_000),
       category: question.category,
