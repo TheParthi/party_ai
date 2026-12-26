@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -23,7 +24,7 @@ from app.ai.adapters.base import (
 from app.ai.adapters.gemini import GeminiAdapter
 from app.ai.adapters.hosted import GrokAdapter, GroqAdapter, OpenRouterAdapter
 from app.ai.adapters.openai import OpenAIAdapter, OpenAICompatibleAdapter
-from app.models.enums import ErrorCategory
+from app.models.enums import ErrorCategory, Thinking
 
 KEY = "sk-test-not-a-real-key"
 REQUEST = GenerationRequest(
@@ -268,6 +269,46 @@ async def test_compatible_servers_get_only_common_fields() -> None:
     result = await OpenAICompatibleAdapter().generate(server.context(), REQUEST)
     assert result.usage is None  # not reported, so not invented
     assert set(server.sent) == {"model", "messages", "max_tokens"}
+
+
+THINKING = replace(REQUEST, thinking=Thinking.LOW)
+THINKS = {"reasoning_effort": "low", "include_reasoning": False}
+
+
+async def test_only_groq_is_asked_to_think() -> None:
+    choice = {"message": {"content": "ok"}, "finish_reason": "stop"}
+    for adapter in (OpenAIAdapter(), OpenAICompatibleAdapter(), OpenRouterAdapter(), GroqAdapter()):
+        for request, is_asked in ((REQUEST, False), (THINKING, isinstance(adapter, GroqAdapter))):
+            server = Server(body={"choices": [choice]})
+            await adapter.generate(server.context(), request)
+            assert (THINKS.items() <= server.sent.items()) is is_asked
+            assert is_asked or not THINKS.keys() & server.sent.keys()
+
+
+async def test_a_model_that_cannot_think_is_asked_again_without_it() -> None:
+    bodies: list[dict[str, Any]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        if "reasoning_effort" in bodies[-1]:
+            return httpx.Response(400, json={"error": {"type": "invalid_request_error"}})
+        choice = {"message": {"content": "ok"}, "delta": {"content": "ok"}, "finish_reason": "stop"}
+        if bodies[-1].get("stream"):
+            return httpx.Response(200, content=sse({"choices": [choice]}, "[DONE]"))
+        return httpx.Response(200, json={"choices": [choice]})
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+    context = ProviderContext(http, KEY, "https://llm.test/v1", httpx.Timeout(5))
+    assert (await GroqAdapter().generate(context, THINKING)).text == "ok"
+    assert "".join([c.text async for c in GroqAdapter().stream(context, THINKING)]) == "ok"
+    assert ["reasoning_effort" in body for body in bodies] == [True, False, True, False]
+
+
+async def test_other_failures_of_a_thinking_model_are_not_repeated() -> None:
+    server = Server(429, {"error": {"code": "rate_limit_exceeded"}})
+    with pytest.raises(ProviderError) as caught:
+        await GroqAdapter().generate(server.context(), THINKING)
+    assert caught.value.category is ErrorCategory.RATE_LIMITED and "reasoning_effort" in server.sent
 
 
 async def test_openai_stream() -> None:

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from app.ai.adapters.base import ChatMessage, GenerationRequest, MessageRole
 from app.ai.prompts import Brief, PreparedImage, Turn, material_rule, wrap_material
 from app.ai.types import Target
-from app.models.enums import TaskType
+from app.models.enums import TaskType, Thinking
 from app.services.settings import RuntimeSettings
 
 _TOKENS_PER_MESSAGE = 4
@@ -113,5 +113,6 @@ def build_prompt(
         messages=[*reversed(kept), ask],
         max_output_tokens=output,
         system_instruction=system,
+        thinking=settings.image_thinking if brief.template.is_solved else Thinking.AUTOMATIC,
     )
     return Prompt(request, used, shortened, len(kept))

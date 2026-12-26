@@ -8,6 +8,10 @@ _SEEING = (
     "word that you cannot read: name it as unreadable and say which part of the image it is in. Mark readings you "
     "are unsure about."
 )
+_EXACT = (
+    "Read code and values character by character. Quotation marks, signs, brackets and points change the meaning: a "
+    "number in quotation marks is text."
+)
 _WORK_FIRST = (
     "When the answer has to be calculated, compared or followed step by step, write that working first and do not name "
     "any result or option before it. Check it silently, and never write a correction of yourself. Then give the "
@@ -16,10 +20,12 @@ _WORK_FIRST = (
 """A model writes from left to right: a result that comes before the working is a guess."""
 
 IMAGE_TEMPLATES: dict[str, Template] = {
-    ImageAction.ASK: Template("image.ask", 1, "", f"Answer the user's question about the image. {_SEEING}"),
+    ImageAction.ASK: Template(
+        "image.ask", 1, "", f"Answer the user's question about the image. {_SEEING}", is_solved=True
+    ),
     ImageAction.QUESTION: Template(
         "image.question",
-        3,
+        4,
         "Answer the question in this image.",
         "Find the question or exercise in the image and answer it. The image may be a whole screen: then answer the "
         "question the person is looking at, and never describe or mention menus, advertisements, other windows or the "
@@ -31,8 +37,9 @@ IMAGE_TEMPLATES: dict[str, Template] = {
         "Mathematics: every step. A programming problem: the approach, a complete program, its complexity and edge "
         "cases. An error message or broken code: two or three sentences on the cause, then only the corrected lines. A "
         "question about a diagram, chart or table: read the values it needs first. If there are several questions, "
-        f"answer each under its number. If there is none, say so and explain the image briefly. {_SEEING}",
+        f"answer each under its number. If there is none, say so and explain the image briefly. {_EXACT} {_SEEING}",
         has_own_format=True,
+        is_solved=True,
     ),
     ImageAction.DESCRIBE: Template(
         "image.describe",
@@ -66,22 +73,24 @@ IMAGE_TEMPLATES: dict[str, Template] = {
         "comes once, in bold, at the end. Use "
         f"$...$ and $$...$$ for formulas. If a symbol is unreadable, do not solve for a guess: ask. {_SEEING}",
         has_own_format=True,
+        is_solved=True,
     ),
     ImageAction.CODE: Template(
         "image.code",
-        1,
+        2,
         "Explain the code in this image.",
         "Copy the visible code into a code block with its language, exactly as shown. Name the language and how sure "
         "you are. Explain what the code does, point out visible errors and suggest corrections. Say when the code "
-        f"is cut off at an edge. {_SEEING}",
+        f"is cut off at an edge. {_EXACT} {_SEEING}",
     ),
     ImageAction.ERROR: Template(
         "image.error",
-        1,
+        2,
         "Explain the error in this image.",
         "Quote the error message exactly. Say in plain words what went wrong, the likely causes with the most likely "
         "first, and the steps to fix it. If the image does not show enough, name what is missing instead of guessing. "
-        f"{_SEEING}",
+        f"{_EXACT} {_SEEING}",
+        is_solved=True,
     ),
     ImageAction.EXTRACT_TEXT: Template(
         "image.extract_text",

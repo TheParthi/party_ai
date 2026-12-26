@@ -173,6 +173,15 @@ class MessageStatus(StrEnum):
     """The answer was cut short, usually because the caller disconnected."""
 
 
+class Thinking(StrEnum):
+    """How long a model may think before it answers."""
+
+    AUTOMATIC = "AUTOMATIC"
+    """Nothing is asked for: the model does what it does by itself."""
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+
+
 class UnpricedPolicy(StrEnum):
     """What to do with a model whose price is not known."""
 

@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import SystemSetting
-from app.models.enums import Currency, UnpricedPolicy
+from app.models.enums import Currency, Thinking, UnpricedPolicy
 from app.schemas.asks import ProgrammingLanguage
 from app.services.audit import Actor, AuditAction, record
 
@@ -45,6 +45,8 @@ class RuntimeSettings(BaseModel):
     max_image_megapixels: int = Field(default=40, ge=1, le=80)
     max_image_side: int = Field(default=2_560, ge=512, le=8_192)
     """Pixels. A larger image is scaled down, which costs detail but saves tokens."""
+    image_thinking: Thinking = Thinking.LOW
+    """Before a question in a picture is answered. Only sent to Groq; other providers do not get it."""
     image_retention_days: int = Field(default=7, ge=1, le=365)
     """How long an image stays when its owner has chosen to keep images."""
 

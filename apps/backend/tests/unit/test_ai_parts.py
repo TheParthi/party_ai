@@ -24,6 +24,7 @@ from app.models.enums import (
     CostStatus,
     Currency,
     ErrorCategory,
+    Thinking,
     TokenSource,
     UnpricedPolicy,
 )
@@ -197,6 +198,20 @@ def test_a_long_answer_gets_the_room_of_code_but_not_its_instruction() -> None:
 def test_questions_that_need_a_long_answer_get_the_room_for_it() -> None:
     long = {kind for kind, template in KIND_TEMPLATES.items() if template.long_answer}
     assert long == {QuestionKind.TEN_MARK, QuestionKind.MATH, QuestionKind.LOGIC}
+
+
+def test_only_what_is_solved_gets_the_setting_for_thinking() -> None:
+    settings = RuntimeSettings(image_thinking=Thinking.MEDIUM)
+    asked = {
+        action: prompt.request.thinking
+        for action in (ImageAction.QUESTION, ImageAction.EXTRACT_TEXT)
+        if (template := IMAGE_TEMPLATES[action])
+        and (prompt := build_prompt(target(), settings, [], Brief(template, "", Turn("Answer"))))
+    }
+    assert asked == {
+        ImageAction.QUESTION: Thinking.MEDIUM,
+        ImageAction.EXTRACT_TEXT: Thinking.AUTOMATIC,
+    }
 
 
 def test_nothing_asks_for_a_result_before_its_working() -> None:

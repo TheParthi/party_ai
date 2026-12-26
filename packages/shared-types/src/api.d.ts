@@ -3891,6 +3891,8 @@ export interface components {
              * @default 2560
              */
             max_image_side: number;
+            /** @default LOW */
+            image_thinking: components["schemas"]["Thinking"];
             /**
              * Image Retention Days
              * @default 7
@@ -4410,6 +4412,12 @@ export interface components {
          * @enum {string}
          */
         Theme: "SYSTEM" | "LIGHT" | "DARK";
+        /**
+         * Thinking
+         * @description How long a model may think before it answers.
+         * @enum {string}
+         */
+        Thinking: "AUTOMATIC" | "LOW" | "MEDIUM";
         /**
          * TokenCounts
          * @description Null when the provider did not report them and they cannot be estimated.

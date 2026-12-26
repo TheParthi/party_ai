@@ -4,7 +4,7 @@ Reference: https://developers.openai.com/api/reference/resources/chat
 """
 
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from typing import Any
 
 import httpx
@@ -179,7 +179,7 @@ class OpenAIAdapter(ProviderAdapter):
 
     async def stream(
         self, context: ProviderContext, request: GenerationRequest
-    ) -> AsyncIterator[StreamChunk]:
+    ) -> AsyncGenerator[StreamChunk]:
         body = self._body(request) | {"stream": True, "stream_options": {"include_usage": True}}
         async with open_event_stream(
             context,

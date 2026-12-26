@@ -1,5 +1,8 @@
 """Services with OpenAI's API, an address of their own, and small differences."""
 
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -8,13 +11,16 @@ from app.ai.adapters.base import (
     TEXT_AND_IMAGE,
     AdapterInfo,
     DiscoveredModel,
+    GenerationRequest,
+    GenerationResult,
     ProviderContext,
     ProviderError,
+    StreamChunk,
     TokenUsage,
 )
 from app.ai.adapters.http import request_json
 from app.ai.adapters.openai import OpenAICompatibleAdapter
-from app.models.enums import ErrorCategory
+from app.models.enums import ErrorCategory, Thinking
 
 
 class GrokAdapter(OpenAICompatibleAdapter):
@@ -65,6 +71,42 @@ class GroqAdapter(OpenAICompatibleAdapter):
 
     def check_key_format(self, api_key: str) -> str | None:
         return None if api_key.startswith("gsk_") else "Groq keys start with gsk_."
+
+    def _body(self, request: GenerationRequest) -> dict[str, Any]:
+        body = super()._body(request)
+        if request.thinking is Thinking.AUTOMATIC:
+            return body
+        # The thoughts are left out: some models otherwise write them into the answer.
+        return body | {"reasoning_effort": request.thinking.lower(), "include_reasoning": False}
+
+    @staticmethod
+    def _without_thinking(request: GenerationRequest, error: ProviderError) -> GenerationRequest:
+        """Models that cannot think refuse the field, and their list does not say which ones can."""
+        if request.thinking is Thinking.AUTOMATIC or error.category is not ErrorCategory.INVALID_REQUEST:
+            raise error
+        return replace(request, thinking=Thinking.AUTOMATIC)
+
+    async def generate(self, context: ProviderContext, request: GenerationRequest) -> GenerationResult:
+        try:
+            return await super().generate(context, request)
+        except ProviderError as error:
+            request = self._without_thinking(request, error)
+        return await super().generate(context, request)
+
+    async def stream(
+        self, context: ProviderContext, request: GenerationRequest
+    ) -> AsyncGenerator[StreamChunk]:
+        # A request is refused before the first piece, so nothing is said twice.
+        try:
+            async with aclosing(super().stream(context, request)) as chunks:
+                async for chunk in chunks:
+                    yield chunk
+            return
+        except ProviderError as error:
+            request = self._without_thinking(request, error)
+        async with aclosing(super().stream(context, request)) as chunks:
+            async for chunk in chunks:
+                yield chunk
 
     def describe(self, model: dict[str, Any]) -> DiscoveredModel:
         name = str(model["id"])

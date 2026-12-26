@@ -60,6 +60,7 @@ An administrator changes them under System Configuration, Pictures:
 | `max_images_per_message` | 4 | 1 to 4 |
 | `max_image_megapixels` | 40 | 1 to 80 |
 | `max_image_side`, pixels given to the model | 2,560 | 512 to 8,192 |
+| `image_thinking`, before a question is answered | A little (`LOW`) | Automatic, a little, more |
 | `image_retention_days`, for kept pictures | 7 | 1 to 365 |
 
 ## API

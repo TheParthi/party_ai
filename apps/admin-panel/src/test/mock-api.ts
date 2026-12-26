@@ -254,6 +254,7 @@ export const settings = (changes: Partial<Schema<'RuntimeSettings'>> = {}): Sche
   max_images_per_message: 4,
   max_image_megapixels: 40,
   max_image_side: 2560,
+  image_thinking: 'LOW',
   image_retention_days: 7,
   conversation_retention_days: null,
   coding_languages: ['Java', 'Python'],

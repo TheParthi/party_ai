@@ -23,6 +23,8 @@ class Template:
     """The answer is read by the program: no style, no Markdown."""
     long_answer: bool = False
     """The answer may be long, so the limit for code applies to its length."""
+    is_solved: bool = False
+    """The answer has to be worked out, so the administrator's setting for thinking applies."""
 
     @property
     def name(self) -> str:

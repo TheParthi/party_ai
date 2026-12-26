@@ -9,7 +9,7 @@ from enum import StrEnum
 
 import httpx
 
-from app.models.enums import Capability, ErrorCategory
+from app.models.enums import Capability, ErrorCategory, Thinking
 
 
 class MessageRole(StrEnum):
@@ -49,6 +49,8 @@ class GenerationRequest:
     messages: list[ChatMessage]
     max_output_tokens: int
     system_instruction: str | None = None
+    thinking: Thinking = Thinking.AUTOMATIC
+    """A wish. An adapter that has no such field leaves it out."""
 
 
 @dataclass(frozen=True)

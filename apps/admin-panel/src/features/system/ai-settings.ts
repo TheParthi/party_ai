@@ -84,6 +84,17 @@ export const AI_SETTINGS: SettingsGroup[] = [
         suffix: 'pixels',
       },
       {
+        kind: 'choice',
+        name: 'image_thinking',
+        label: 'Thinking before an answer',
+        hint: 'For questions in pictures. Only models at Groq that can think use it.',
+        options: [
+          { value: 'AUTOMATIC', label: 'Automatic', description: 'The model does what it does by itself.' },
+          { value: 'LOW', label: 'A little', description: 'More answers are right, usually a second or two later.' },
+          { value: 'MEDIUM', label: 'More', description: 'For hard questions. Slower, and it uses more tokens.' },
+        ],
+      },
+      {
         kind: 'number',
         name: 'image_retention_days',
         label: 'Delete kept pictures after',
