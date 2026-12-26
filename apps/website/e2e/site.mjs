@@ -49,7 +49,8 @@ export async function startSite({ name, port, razorpay, mail, google }) {
     timezoneId: 'Asia/Kolkata',
   })
   await context.route(
-    (url) => url.origin === website,
+    // Not the way to Google and back: `route.fetch` would follow it here, and the browser would stay where it was.
+    (url) => url.origin === website && !url.pathname.startsWith('/api/'),
     async (route) => {
       if (route.request().resourceType() !== 'document') return route.fallback()
       const response = await route.fetch()

@@ -328,7 +328,10 @@ await test('whoever deletes their account is gone, and what they paid stays with
   assert.ok(!JSON.stringify(paid).includes(buyer.name) && !JSON.stringify(paid).includes(buyer.email))
 })
 
-const account = async () => (await page.waitForURL(/\/account$/), page.getByText(people.new.email).first().waitFor())
+const account = async () => (
+  await page.waitForURL(/\/account$/),
+  page.getByRole('link', { name: 'Your account' }).first().waitFor()
+)
 const withGoogle = (where) => page.locator(where).getByRole('link', { name: 'Continue with Google' })
 /** What a program does: it asks, and leaves the rest to the page. */
 const program = async (path, body) => {
