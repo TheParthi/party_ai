@@ -1,0 +1,34 @@
+{
+	admin off
+}
+
+(party) {
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	@files not path /api/*
+	encode @files gzip
+	# The free address at Cloudflare (front/_worker.js) names the visitor and proves itself with a key.
+	# From everybody else the connection's own address counts: the limits for each visitor depend on it.
+	@front header X-Party-Front {$FRONT_KEY}
+	handle @front {
+		reverse_proxy 127.0.0.1:{args[0]} {
+			header_up X-Forwarded-For {http.request.header.X-Party-Client}
+			header_up -X-Party-Front
+			header_up -X-Party-Client
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:{args[0]} {
+			header_up -X-Party-Front
+			header_up -X-Party-Client
+		}
+	}
+}
+
+{$WEBSITE_HOST} {
+	import party 5200
+}
+
+{$ADMIN_HOST} {
+	import party 5180
+}

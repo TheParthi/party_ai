@@ -67,6 +67,9 @@ The installer is [not signed](../desktop/packaging.md#signing).
 
 ## Deployment
 
+The first server runs on AWS and is updated through Systems Manager, without SSH: [Party on AWS](../release/aws.md). The rest of this part is for a server
+with SSH.
+
 **There is no server yet, so [`deploy.yml`](../../.github/workflows/deploy.yml) has never reached one.** What it starts on the server,
 [`update-server.sh`](../../infrastructure/deploy/update-server.sh), runs in CI for every change.
 

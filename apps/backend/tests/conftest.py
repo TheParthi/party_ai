@@ -140,6 +140,8 @@ async def app(shared_app: FastAPI) -> FastAPI:
 
     The application keeps no state between requests outside the database, so one instance is shared.
     """
+    # Notes about a long conversation may still be on their way. They must not arrive in the next test.
+    await shared_app.state.orchestrator.stop_background_work()
     async with shared_app.state.engine.begin() as connection:
         await _reset(connection)
     return shared_app

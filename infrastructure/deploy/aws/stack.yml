@@ -1,0 +1,122 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Party on one small server - Docker with all parts, a fixed address, and a private bucket for backups.
+# No secrets and no email addresses in here: the settings are made on the server. The guide: docs/release/aws.md
+
+Parameters:
+  VpcId: { Type: 'AWS::EC2::VPC::Id' }
+  SubnetId: { Type: 'AWS::EC2::Subnet::Id' }
+  ImageId:
+    Type: AWS::EC2::Image::Id
+    Description: Ubuntu 24.04 arm64. Never change it on a stack that exists - that makes a new, empty server.
+  InstanceType: { Type: String, Default: t4g.small }
+  DiskGb: { Type: Number, Default: 20, MinValue: 16, MaxValue: 60 }
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }]
+      LifecycleConfiguration:
+        Rules:
+          - { Id: backups, Status: Enabled, Prefix: backups/, ExpirationInDays: 30 }
+          - { Id: packages, Status: Enabled, Prefix: packages/, ExpirationInDays: 30 }
+          - { Id: handover, Status: Enabled, Prefix: handover/, ExpirationInDays: 1 }
+          - { Id: unfinished, Status: Enabled, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 2 } }
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt Bucket.Arn, !Sub '${Bucket.Arn}/*']
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } }
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: 'sts:AssumeRole' }]
+      # Commands reach the server through Systems Manager. There is no SSH port and no key.
+      ManagedPolicyArns: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore']
+      Policies:
+        - PolicyName: bucket
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - { Effect: Allow, Action: 's3:ListBucket', Resource: !GetAtt Bucket.Arn, Condition: { StringLike: { 's3:prefix': 'packages/*' } } }
+              - { Effect: Allow, Action: 's3:GetObject', Resource: !Sub '${Bucket.Arn}/packages/*' }
+              - { Effect: Allow, Action: 's3:PutObject', Resource: [!Sub '${Bucket.Arn}/backups/*', !Sub '${Bucket.Arn}/handover/*'] }
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref Role] }
+
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Party - web only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: https }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: certificate check and redirect }
+
+  Server:
+    Type: AWS::EC2::Instance
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      SubnetId: !Ref SubnetId
+      SecurityGroupIds: [!Ref Firewall]
+      IamInstanceProfile: !Ref Profile
+      DisableApiTermination: true
+      PropagateTagsToVolumeOnCreation: true
+      # When it is busy for long it becomes slower, not more expensive.
+      CreditSpecification: { CPUCredits: standard }
+      # The hop limit keeps the containers away from the server's own rights.
+      MetadataOptions: { HttpEndpoint: enabled, HttpTokens: required, HttpPutResponseHopLimit: 1 }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeType: gp3, VolumeSize: !Ref DiskGb, Encrypted: true, DeleteOnTermination: false }
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          # Once, at the first start.
+          set -eu
+          exec > /var/log/party-bootstrap.log 2>&1
+          export DEBIAN_FRONTEND=noninteractive PATH=$PATH:/snap/bin
+          try() { for n in 1 2 3 4 5 6 7 8; do "$@" && return 0; sleep 15; done; echo "gave up: $*"; return 1; }
+          fallocate -l 3G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+          echo '/swapfile none swap sw 0 0' >> /etc/fstab
+          echo 'vm.swappiness=10' > /etc/sysctl.d/60-party.conf && sysctl -p /etc/sysctl.d/60-party.conf
+          try apt-get -o DPkg::Lock::Timeout=300 update -y
+          try apt-get -o DPkg::Lock::Timeout=300 install -y docker.io docker-compose-v2 docker-buildx unzip curl cron unattended-upgrades
+          systemctl enable --now docker
+          snap wait system seed.loaded
+          try snap install aws-cli --classic
+          install -d -m 700 /opt/party
+          echo "bootstrap finished" | tee /opt/party/.bootstrapped
+      Tags: [{ Key: Name, Value: !Ref 'AWS::StackName' }]
+
+  # The addresses of the server are made from it, so it must never change.
+  Address:
+    Type: AWS::EC2::EIP
+    DeletionPolicy: Retain
+    Properties: { Domain: vpc }
+  AddressOnServer:
+    Type: AWS::EC2::EIPAssociation
+    Properties: { AllocationId: !GetAtt Address.AllocationId, InstanceId: !Ref Server }
+
+Outputs:
+  InstanceId: { Value: !Ref Server }
+  PublicIp: { Value: !GetAtt Address.PublicIp }
+  Bucket: { Value: !Ref Bucket }

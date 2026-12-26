@@ -1,0 +1,17 @@
+# https in front of the website and the admin panel. A project of its own, so an update of Party does not touch it.
+# Started by aws/first-install.sh, with its settings in the .env beside this file on the server.
+name: party-https
+services:
+  caddy:
+    image: caddy:2-alpine
+    # On the host's network, so that it sees the visitors' real addresses.
+    network_mode: host
+    env_file: [.env]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+volumes:
+  certificates:

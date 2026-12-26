@@ -189,6 +189,21 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:5200/api/v1/public/site | grep -o 'party-extension-chrome-[0-9.]*zip'
           curl --fail --silent --show-error http://127.0.0.1:5200/robots.txt | grep -x 'Sitemap: https://www.example.com/sitemap.xml'
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:5200/api/v1/downloads/CHROME)" = 401
+      - name: https in front of it. Only the front with the key may name the visitor
+        run: |
+          cd infrastructure/deploy/https
+          printf 'WEBSITE_HOST=http://web.localhost:8081\nADMIN_HOST=http://admin.localhost:8081\nFRONT_KEY=only-for-this-test\n' > .env
+          docker compose up -d
+          page() { curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors "$@"; }
+          page http://web.localhost:8081/api/v1/public/site > /dev/null
+          page http://admin.localhost:8081/ > /dev/null
+          page -H 'X-Party-Front: only-for-this-test' -H 'X-Party-Client: 203.0.113.7' 'http://web.localhost:8081/?visit=front' > /dev/null
+          page -H 'X-Party-Front: wrong' -H 'X-Party-Client: 203.0.113.8' -H 'X-Forwarded-For: 203.0.113.9' 'http://web.localhost:8081/?visit=stranger' > /dev/null
+          sleep 1
+          docker logs quickassist-website-1 2>&1 | grep 'visit=front' | grep '"203.0.113.7"'
+          if docker logs quickassist-website-1 2>&1 | grep 'visit=stranger' | grep '203.0.113'; then exit 1; fi
+          docker compose down
+          rm .env
       - name: Update it. The database is backed up first, and nothing is lost
         run: |
           bash infrastructure/deploy/update-server.sh release/* "$RUNNER_TEMP/party"
