@@ -87,7 +87,7 @@ export default async function ({ test, stack, restart }) {
       assert.ok(read.includes('Spring Boot') && !read.includes('asha@example.com'), 'contact details stay on the server')
       await account('POST', '/answer/text', { message: 'What are the ACID properties?' })
       assert.match(JSON.stringify(stack.provider.requests.at(-1)), /Field: Backend development with Java/)
-      await button('Remove').click()
+      await button('Clear both fields').click()
       await button('Upload your resume').waitFor()
       const saved = async () => (await account('GET', '/auth/me')).preferences
       await until(async () => (await saved()).field + (await saved()).background === '', 'both to be removed on the server')
