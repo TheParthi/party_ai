@@ -65,6 +65,18 @@ export default async function ({ test, stack, browser, site }) {
     await close()
   })
 
+  await test('formulas that Chrome or KaTeX cannot draw alone are drawn or shown as written, and the answer goes on', async () => {
+    await open(site.test, { width: 1000, height: 900 })
+    await select('#h', 60)
+    await answer()
+    await until(async () => (await overlay.count('math')) === 6, 'the six formulas')
+    const words = await overlay.text()
+    assert.ok(words.includes('ℝ') && words.includes('𝐛'), words)
+    assert.ok(words.includes('\\begin{array}{{c}}1\\end{array}') && words.includes('That was the last line'), words)
+    await shot('box-hard-formulas')
+    await close()
+  })
+
   await test('in a low window it goes where the text stays readable, and "Make bigger" puts it in the middle', async () => {
     await open(site.test, { width: 1000, height: 520 })
     await select('#p', 236)

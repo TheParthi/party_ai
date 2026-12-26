@@ -32,7 +32,7 @@ const FRAME = `<!doctype html><meta charset="utf-8"><title>A frame</title>${SPY}
 const TEST = `<!doctype html><meta charset="utf-8"><title>Online test</title>
 <style>body{margin:0;font:16px/1.6 serif}main{max-width:640px;margin:auto;padding:40px 0 1500px}</style>
 <main><p id="m">What are the roots of the quadratic equation x² − 3x + 2 = 0?</p><p>${'Words of this page that nobody selects. '.repeat(24)}</p>
-<p id="p">${PARAGRAPH}</p><dialog id="g"><p id="q">Which protocol is faster, TCP or UDP?</p><button>Next question</button></dialog></main>`
+<p id="p">${PARAGRAPH}</p><dialog id="g"><p id="q">Which protocol is faster, TCP or UDP?</p><button>Next question</button></dialog><p id="h">Answer with the hard formulas.</p></main>`
 
 /** A problem beside an editor, as coding sites show it. The problem is as high as the window. */
 const PROBLEM = `<!doctype html><meta charset="utf-8"><title>Two Sum</title>

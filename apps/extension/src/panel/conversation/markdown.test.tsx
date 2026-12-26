@@ -52,3 +52,11 @@ it.each([
   expect(blocks).toHaveLength(parts)
   expect(blocks.join('\n')).toBe(text)
 })
+
+it('shows a formula that defines commands or is very long as written, and draws the others', async () => {
+  const long = 'x + '.repeat(600) + 'x'
+  const box = show(`Here $a^2$ and $\\def\\a{x}\\a$ and $${long}$.`)
+  await vi.waitFor(() => expect(box.querySelectorAll('.katex')).toHaveLength(1))
+  expect(box).toHaveTextContent('\\def\\a{x}\\a')
+  expect(box).toHaveTextContent(long)
+})
