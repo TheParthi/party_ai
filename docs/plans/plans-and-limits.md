@@ -32,7 +32,7 @@ When something is used up, the server answers 402 with the code `allowance_used`
 - **Always:** a line under the field for questions. On the free plan it says what is left, on a paid plan what is used and what is left. Pressing it opens **Usage** with all three
   counts and the day on which they start anew.
 - **When something is used up:** the published plans with their prices, in the place of the answer. **Buy** opens the website at that plan. As soon as it is paid, the program
-  notices it and asks the question again by itself. Nobody has to type it twice.
+  notices it and asks the question again by itself. Nobody has to type it twice. When people pay you directly, the button says **Order**.
 
 Without a published paid plan there is nothing to buy, and the program only says when the free answers start anew.
 

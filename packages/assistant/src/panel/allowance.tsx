@@ -104,6 +104,8 @@ export function PlanOffers({ kind, onCovered, className }: { kind?: Allowance['k
 
   const address = site.data?.website_url
   const plans = site.data?.products.find(({ product }) => product === OWN_PRODUCT)?.plans.filter(({ is_free }) => !is_free) ?? []
+  // Without payment on the website somebody starts the plan after the money has arrived.
+  const isOrdered = site.data?.online_payment === 'OFF'
   if (site.isPending) {
     return (
       <div aria-hidden className={cn('space-y-2', className)}>
@@ -119,10 +121,14 @@ export function PlanOffers({ kind, onCovered, className }: { kind?: Allowance['k
         <>
           <ul className="space-y-2">
             {plans.map((plan) => (
-              <Offer key={plan.id} plan={plan} address={address} isMain={plan.is_recommended || plans.length === 1} />
+              <Offer key={plan.id} plan={plan} address={address} isMain={plan.is_recommended || plans.length === 1} action={isOrdered ? 'Order' : 'Buy'} />
             ))}
           </ul>
-          <p className="text-sm text-muted">You pay in your browser. Then come back: Party notices it and goes on here.</p>
+          <p className="text-sm text-muted">
+            {isOrdered
+              ? 'You order in your browser, and see there how to pay. Party goes on here as soon as your plan has started.'
+              : 'You pay in your browser. Then come back: Party notices it and goes on here.'}
+          </p>
         </>
       ) : (
         <p className="text-sm">No plan can be bought at the moment.</p>
@@ -131,7 +137,7 @@ export function PlanOffers({ kind, onCovered, className }: { kind?: Allowance['k
   )
 }
 
-function Offer({ plan, address, isMain }: { plan: Plan; address: string; isMain: boolean }) {
+function Offer({ plan, address, isMain, action }: { plan: Plan; address: string; isMain: boolean; action: 'Buy' | 'Order' }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border p-3">
       <div className="min-w-40 flex-1">
@@ -141,8 +147,8 @@ function Offer({ plan, address, isMain }: { plan: Plan; address: string; isMain:
         <p className="text-sm text-muted">{limitsInWords(plan)}</p>
       </div>
       <Button asChild variant={isMain ? 'primary' : 'secondary'}>
-        <a href={`${address}/pricing?plan=${plan.id}`} target="_blank" rel="noopener noreferrer" aria-label={`Buy ${plan.name}`}>
-          Buy
+        <a href={`${address}/pricing?plan=${plan.id}`} target="_blank" rel="noopener noreferrer" aria-label={`${action} ${plan.name}`}>
+          {action}
           <ExternalLink aria-hidden />
         </a>
       </Button>
