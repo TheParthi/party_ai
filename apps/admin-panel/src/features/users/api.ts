@@ -10,7 +10,7 @@ export type UserFilters = { search: string; role: string; status: string; limit:
 export function useUsers(filters: UserFilters) {
   return useQuery({
     queryKey: ['users', 'list', filters],
-    queryFn: ({ signal }) => api.get<Schema<'Page_UserOut_'>>('/users', { query: filters, signal }),
+    queryFn: ({ signal }) => api.get<Schema<'Page_PersonOut_'>>('/users', { query: filters, signal }),
     placeholderData: keepPreviousData,
   })
 }
