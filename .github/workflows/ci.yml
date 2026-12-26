@@ -107,6 +107,9 @@ jobs:
         run: npm run db:up
       - name: Chromium
         run: npx playwright-core install --with-deps chromium
+      # One of the tests opens it to see that every request is there with its cost.
+      - name: The admin panel
+        run: npm run build --workspace @quickassist/admin-panel
       - name: The built extension in Chromium, with the real backend and a scripted model
         run: npm run -s test:browser
       - name: The built website, from the first visit to a running plan

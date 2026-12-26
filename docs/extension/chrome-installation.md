@@ -27,15 +27,15 @@ Build again, then press the round arrow on the Party card in `chrome://extension
 
 ## Shortcuts
 
-| Action | Windows | Mac, Linux |
+| Action | Windows, Linux | Mac |
 |---|---|---|
-| Open the assistant | Alt+Space | Alt+Shift+Space on Mac, Alt+Space on Linux |
+| Open the assistant | Alt+Space | Alt+Shift+Space |
 | Ask about the selected text | Alt+Shift+Q | Alt+Shift+Q |
 | Capture part of the page | Alt+Shift+S | Alt+Shift+A |
 | Open the Code tab | Alt+Shift+K | Alt+Shift+C |
 | Close a menu, a capture or the panel | Escape | Escape |
 
-Chrome on Windows refuses Alt+Shift+A and Alt+Shift+C for extensions, so Windows gets other keys. A shortcut also stays
+Chrome on Windows and Linux refuses Alt+Shift+A and Alt+Shift+C for extensions, so these get other keys. A shortcut also stays
 unset when another extension uses its keys, and a program such as PowerToys may take Alt+Space first. Settings in the
 panel shows which shortcuts are set; change them at `chrome://extensions/shortcuts`.
 
