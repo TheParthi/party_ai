@@ -205,7 +205,7 @@ async def test_budget_administration(
 async def test_failed_requests_give_the_money_back(
     admin: httpx.AsyncClient, user: httpx.AsyncClient, platform: Platform
 ) -> None:
-    platform.on(PRIMARY, failure(400))
+    platform.on(PRIMARY, failure(400, "content_policy_violation"))
     await set_budgets(admin, limit(3))
     for _ in range(3):
         assert (await user.post(ASK, json={"message": "hi"})).status_code == 422

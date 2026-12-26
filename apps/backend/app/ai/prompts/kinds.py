@@ -10,9 +10,18 @@ _ANSWER = (
 )
 
 
+_LONG = {QuestionKind.TEN_MARK, QuestionKind.MATH, QuestionKind.LOGIC}
+"""These need more room than a normal answer, also because models that think count their thoughts as output."""
+
+
 def _kind(kind: QuestionKind, instruction: str) -> Template:
     return Template(
-        f"answer.{kind.lower()}", 1, "Answer this question.", f"{instruction} {_ANSWER}", has_own_format=True
+        f"answer.{kind.lower()}",
+        1,
+        "Answer this question.",
+        f"{instruction} {_ANSWER}",
+        has_own_format=True,
+        long_answer=kind in _LONG,
     )
 
 

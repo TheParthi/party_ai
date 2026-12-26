@@ -64,7 +64,8 @@ without a schema change.
 | `TIMEOUT` | No, it may have been billed | Yes |
 | `INVALID_CREDENTIAL`, `QUOTA_EXHAUSTED` | No | Yes, but not to another model of the same provider |
 | `UNAUTHORIZED`, `UNSUPPORTED_MODEL`, `UNKNOWN` | No | Yes |
-| `INVALID_REQUEST`, `CONTENT_BLOCKED` | No | No. Another model would only be a way around the refusal |
+| `INVALID_REQUEST` | No | Yes. It may only be too long for a free limit there, or have a picture that this model cannot read |
+| `CONTENT_BLOCKED` | No | No. Another model would only be a way around the refusal |
 
 Delays start between 0.25 and 0.5 seconds and double. A provider's `Retry-After` is followed up to 8
 seconds; a longer one ends the tries with this model.

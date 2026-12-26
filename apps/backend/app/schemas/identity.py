@@ -72,16 +72,23 @@ class ResumeInput(ApiInput):
     """A PDF, a Word document (.docx) or a text file, in Base64."""
 
 
-class UserOut(ApiModel):
+class PersonOut(ApiModel):
+    """What administrators see of a user. Nothing of what the user has told Party, such as a résumé."""
+
     id: uuid.UUID
     email: str
     full_name: str
     role: RoleName
     status: UserStatus
-    theme: Theme
-    preferences: Preferences
     last_login_at: datetime | None
     created_at: datetime
+
+
+class UserOut(PersonOut):
+    """What the users see of themselves."""
+
+    theme: Theme
+    preferences: Preferences
 
 
 class LoginInput(ApiInput):
@@ -115,7 +122,7 @@ class SessionOut(ApiModel):
     expires_at: datetime
 
 
-class UserDetail(UserOut):
+class UserDetail(PersonOut):
     active_sessions: list[SessionOut]
 
 

@@ -3141,10 +3141,10 @@ export interface components {
             /** Offset */
             offset: number;
         };
-        /** Page[UsageOut] */
-        Page_UsageOut_: {
+        /** Page[PersonOut] */
+        Page_PersonOut_: {
             /** Items */
-            items: components["schemas"]["UsageOut"][];
+            items: components["schemas"]["PersonOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -3152,10 +3152,10 @@ export interface components {
             /** Offset */
             offset: number;
         };
-        /** Page[UserOut] */
-        Page_UserOut_: {
+        /** Page[UsageOut] */
+        Page_UsageOut_: {
             /** Items */
-            items: components["schemas"]["UserOut"][];
+            items: components["schemas"]["UsageOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -3219,6 +3219,30 @@ export interface components {
         PaymentStatus: {
             mode: components["schemas"]["OnlinePayment"];
             problem: components["schemas"]["PaymentProblem"] | null;
+        };
+        /**
+         * PersonOut
+         * @description What administrators see of a user. Nothing of what the user has told Party, such as a résumé.
+         */
+        PersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            role: components["schemas"]["RoleName"];
+            status: components["schemas"]["UserStatus"];
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * PlanCreate
@@ -4627,8 +4651,6 @@ export interface components {
             full_name: string;
             role: components["schemas"]["RoleName"];
             status: components["schemas"]["UserStatus"];
-            theme: components["schemas"]["Theme"];
-            preferences: components["schemas"]["Preferences"];
             /** Last Login At */
             last_login_at: string | null;
             /**
@@ -4639,7 +4661,10 @@ export interface components {
             /** Active Sessions */
             active_sessions: components["schemas"]["SessionOut"][];
         };
-        /** UserOut */
+        /**
+         * UserOut
+         * @description What the users see of themselves.
+         */
         UserOut: {
             /**
              * Id
@@ -4652,8 +4677,6 @@ export interface components {
             full_name: string;
             role: components["schemas"]["RoleName"];
             status: components["schemas"]["UserStatus"];
-            theme: components["schemas"]["Theme"];
-            preferences: components["schemas"]["Preferences"];
             /** Last Login At */
             last_login_at: string | null;
             /**
@@ -4661,6 +4684,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            theme: components["schemas"]["Theme"];
+            preferences: components["schemas"]["Preferences"];
         };
         /**
          * UserStatus
@@ -5171,7 +5196,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_UserOut_"];
+                    "application/json": components["schemas"]["Page_PersonOut_"];
                 };
             };
             /** @description Client Error */
@@ -5213,7 +5238,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["PersonOut"];
                 };
             };
             /** @description Client Error */
@@ -5293,7 +5318,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["PersonOut"];
                 };
             };
             /** @description Client Error */
@@ -5333,7 +5358,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["PersonOut"];
                 };
             };
             /** @description Client Error */
@@ -5377,7 +5402,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["PersonOut"];
                 };
             };
             /** @description Client Error */

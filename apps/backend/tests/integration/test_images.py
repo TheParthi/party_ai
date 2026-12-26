@@ -235,7 +235,7 @@ async def test_images_are_not_kept_or_logged(
     user: httpx.AsyncClient, admin: httpx.AsyncClient, vision: Platform, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
-    vision.on(PRIMARY, answer("Done."), failure(400))
+    vision.on(PRIMARY, answer("Done."), failure(400, "content_policy_violation"))
     data = picture()
     reply = (await user.post(IMAGE, json={"images": [{"data": data}]})).json()
     await user.post(IMAGE, json={"images": [{"data": data}]})

@@ -64,4 +64,4 @@ The answers of these models have not been compared by this project.
 
 How the order is followed, and how fast: [retry and fallback](../architecture/ai-orchestration.md#retry-and-fallback).
 
-Models that think count their thoughts as output. If answers of such a model stop early, raise the maximum answer length under System Configuration.
+Models that think count their thoughts as output. Questions for a long answer (ten marks, mathematics and reasoning) therefore get the maximum length for code. If answers of such a model stop early, raise the maximum answer length under System Configuration.

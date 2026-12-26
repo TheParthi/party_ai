@@ -11,7 +11,6 @@ from app.ai.types import Target
 from app.models.enums import ErrorCategory
 
 _TEMPORARY = {ErrorCategory.NETWORK, ErrorCategory.PROVIDER_UNAVAILABLE, ErrorCategory.RATE_LIMITED}
-_CALLERS_FAULT = {ErrorCategory.INVALID_REQUEST, ErrorCategory.CONTENT_BLOCKED}
 _WHOLE_PROVIDER = {ErrorCategory.INVALID_CREDENTIAL, ErrorCategory.QUOTA_EXHAUSTED}
 _REST_SECONDS = {
     ErrorCategory.NETWORK: 30.0,
@@ -42,8 +41,12 @@ class RetryManager:
 
     @staticmethod
     def may_fall_back(error: ProviderError) -> bool:
-        """Another model would refuse the same content, so do not pay to find out."""
-        return error.category not in _CALLERS_FAULT
+        """Another model would block the same content, so do not pay to find out.
+
+        A request that one provider does not accept is different: it may be too long for a free limit there,
+        or have a picture that this model cannot read.
+        """
+        return error.category is not ErrorCategory.CONTENT_BLOCKED
 
     @staticmethod
     def affects_whole_provider(error: ProviderError) -> bool:

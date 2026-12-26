@@ -103,7 +103,7 @@ async def test_routing_and_usage_need_an_administrator(user: httpx.AsyncClient) 
 async def test_usage_can_be_filtered_and_summarized(
     admin: httpx.AsyncClient, user: httpx.AsyncClient, platform: Platform
 ) -> None:
-    platform.on(PRIMARY, answer(), answer(), failure(400))
+    platform.on(PRIMARY, answer(), answer(), failure(400, "content_policy_violation"))
     platform.on(BACKUP, answer())
     for http in (user, admin, user):
         await http.post(ASK, json={"message": "hi"})

@@ -12,6 +12,7 @@ from app.ai.errors import UnpricedModelError
 from app.ai.pricing import CostEstimator
 from app.ai.prompts import Brief, Turn
 from app.ai.prompts.base import MATERIAL_RULE, Template
+from app.ai.prompts.kinds import KIND_TEMPLATES
 from app.ai.retry import RetryManager
 from app.ai.types import Prices, Target
 from app.ai.usage import CostLedger
@@ -25,7 +26,7 @@ from app.models.enums import (
     TokenSource,
     UnpricedPolicy,
 )
-from app.schemas.asks import Source, SourceKind
+from app.schemas.asks import QuestionKind, Source, SourceKind
 from app.services.settings import RuntimeSettings
 
 INR = Prices(Decimal(100), Decimal(300), Currency.INR, verified=True)
@@ -192,6 +193,11 @@ def test_a_long_answer_gets_the_room_of_code_but_not_its_instruction() -> None:
     assert "Write tests." not in str(prompt.request.system_instruction)
 
 
+def test_questions_that_need_a_long_answer_get_the_room_for_it() -> None:
+    long = {kind for kind, template in KIND_TEMPLATES.items() if template.long_answer}
+    assert long == {QuestionKind.TEN_MARK, QuestionKind.MATH, QuestionKind.LOGIC}
+
+
 # --- Retry -----------------------------------------------------------------------------------
 
 
@@ -223,7 +229,7 @@ def test_a_busy_model_is_not_waited_for_when_another_is_left() -> None:
 
 def test_fallback_rules() -> None:
     refused = {c for c in ErrorCategory if not RetryManager.may_fall_back(ProviderError(c))}
-    assert refused == {ErrorCategory.INVALID_REQUEST, ErrorCategory.CONTENT_BLOCKED}
+    assert refused == {ErrorCategory.CONTENT_BLOCKED}
 
 
 # --- Budgets ---------------------------------------------------------------------------------

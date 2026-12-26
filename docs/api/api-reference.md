@@ -150,7 +150,7 @@ No response ever contains a key. `masked_hint` has its last four characters.
 
 | Endpoint | Access | Notes |
 |---|---|---|
-| `GET`, `POST /users` | Admin | *Paged*. Only Super may create administrators |
+| `GET`, `POST /users` | Admin | *Paged*. Without `preferences`: what users told Party is only for them. Only Super may create administrators |
 | `GET /users/{id}` | Admin | |
 | `POST /users/{id}/activate`, `/deactivate`, `/revoke-sessions` | Admin | Deactivating ends all sessions |
 | `PUT /users/{id}/role` | Super | |

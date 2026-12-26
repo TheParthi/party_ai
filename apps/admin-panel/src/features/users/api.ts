@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type { Schema } from '@quickassist/shared-types'
 import { api } from '@/lib/api'
 
-export type User = Schema<'UserOut'>
+export type User = Schema<'PersonOut'>
 export type UserDetail = Schema<'UserDetail'>
 
 export type UserFilters = { search: string; role: string; status: string; limit: number; offset: number }

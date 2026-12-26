@@ -55,6 +55,19 @@ async def test_list_search_and_filter(super_admin: httpx.AsyncClient, make_user:
     assert (page["total"], page["items"][0]["email"]) == (3, "ana@example.com")
 
 
+async def test_administrators_do_not_see_what_users_told_party(
+    admin: httpx.AsyncClient, user: httpx.AsyncClient
+) -> None:
+    told = {"preferences": {"background": "Worked at a bank for nine years."}}
+    me = (await user.patch("/api/v1/auth/me", json=told)).json()
+    assert me["preferences"]["background"] == told["preferences"]["background"]
+    everybody = await admin.get("/api/v1/users")
+    one = await admin.get(f"/api/v1/users/{me['id']}")
+    assert me["id"] in everybody.text and one.json()["id"] == me["id"]
+    assert "bank" not in everybody.text and "bank" not in one.text
+    assert "preferences" not in one.json()
+
+
 async def test_create_user_and_reject_duplicates(admin: httpx.AsyncClient, client: httpx.AsyncClient) -> None:
     new = {"email": "New@Example.com", "full_name": "New Person", "password": PASSWORD}
     response = await admin.post(USERS, json=new)

@@ -85,6 +85,9 @@ async def test_a_model_that_just_failed_goes_behind_the_others(
         (failure(429, "rate_limit_exceeded", retry_after="3"), 1, "RATE_LIMITED"),
         (failure(429, "rate_limit_exceeded", retry_after="120"), 1, "RATE_LIMITED"),
         (httpx.ReadTimeout("slow"), 1, "TIMEOUT"),
+        # Groq, when a question is longer than the free limit; and a model that cannot read a picture.
+        (failure(413, "rate_limit_exceeded"), 1, "INVALID_REQUEST"),
+        (failure(400, "invalid_request_error"), 1, "INVALID_REQUEST"),
     ],
 )
 async def test_fallback_answers_when_the_primary_cannot(

@@ -237,7 +237,13 @@ async def test_a_model_that_has_begun_may_take_its_time(
 
 
 async def test_regenerate_replaces_the_last_answer(user: httpx.AsyncClient, platform: Platform) -> None:
-    platform.on(PRIMARY, answer("First."), answer("Second."), Events("Bet", "ter.").response(), failure(400))
+    platform.on(
+        PRIMARY,
+        answer("First."),
+        answer("Second."),
+        Events("Bet", "ter.").response(),
+        failure(400, "content_policy_violation"),
+    )
     one = (await user.post(ASK, json={"message": "One?"})).json()
     conversation = f"/api/v1/conversations/{one['conversation_id']}"
     await user.post(ASK, json={"message": "Two?", "conversation_id": one["conversation_id"]})
