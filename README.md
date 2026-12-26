@@ -111,7 +111,7 @@ except the [optional live tests](docs/development/local-development.md#tests-aga
 | Release | [Packages, server, upgrade](docs/release/release.md), [costs](docs/release/costs.md), [compatibility](docs/release/compatibility.md), [performance](docs/release/performance.md) |
 | Security | [What goes where](docs/security/privacy.md), [audit](docs/security/security-audit.md), [design and limitations](docs/security/security-design.md), [extension](docs/security/extension-security.md), [provider keys](docs/security/provider-credential-management.md) |
 | API | [Reference](docs/api/api-reference.md) |
-| Development | [Local development](docs/development/local-development.md), [troubleshooting](docs/development/troubleshooting.md), [design system](docs/development/design-system.md) |
+| Development | [Local development](docs/development/local-development.md), [branches, checks, releases and deployment](docs/development/git-workflow.md), [troubleshooting](docs/development/troubleshooting.md), [design system](docs/development/design-system.md) |
 | Status | [Completion report](docs/COMPLETION_REPORT.md), [report of each phase](docs/PHASE_COMPLETION_REPORT.md) |
 
 ## Licence

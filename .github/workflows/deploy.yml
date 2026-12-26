@@ -1,0 +1,88 @@
+# Puts a release on the server. Only by hand: Actions, Deploy, "Run workflow", and the tag of the release.
+#
+# It takes the packages from the release (a draft is enough), copies them to the server, and starts
+# infrastructure/deploy/update-server.sh of that release there: backup, build, start, check. CI runs the same script
+# on an empty machine and then once more as an update; only the way to a real server is not tested, because there
+# is none yet.
+#
+# Before the first time, in Settings, Environments, production: docs/development/git-workflow.md
+#   secrets    DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS
+#   variables  DEPLOY_HOST, DEPLOY_USER, and if needed DEPLOY_PORT (22) and DEPLOY_PATH (party)
+# The secrets of Party itself (.env) stay on the server and never come to GitHub.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release, for example v0.19.0
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: production
+    permissions:
+      # Reading a draft release needs the right to write. Nothing is written.
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      HOST: ${{ vars.DEPLOY_HOST }}
+      REMOTE_USER: ${{ vars.DEPLOY_USER }}
+      PORT: ${{ vars.DEPLOY_PORT || '22' }}
+      # Below the home folder of DEPLOY_USER, or a full path.
+      FOLDER: ${{ vars.DEPLOY_PATH || 'party' }}
+    steps:
+      - name: Is there a server, and is this a release?
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          for name in HOST REMOTE_USER SSH_KEY KNOWN_HOSTS; do
+            [ -n "${!name}" ] || stop "No server is set up yet: $name is empty. See docs/development/git-workflow.md, Deployment."
+          done
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "$TAG is not the tag of a release, for example v0.19.0."
+          [[ $HOST =~ ^[A-Za-z0-9.:-]+$ && $REMOTE_USER =~ ^[a-z_][a-z0-9_-]*$ && $PORT =~ ^[0-9]+$ ]] || stop "DEPLOY_HOST, DEPLOY_USER or DEPLOY_PORT has characters that do not belong there."
+          [[ $FOLDER =~ ^[A-Za-z0-9._/-]+$ ]] || stop "DEPLOY_PATH may hold only letters, digits and . _ / -"
+          mkdir -m 700 -p ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/party; printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts)
+          cat > ~/.ssh/config <<END
+          Host party
+            HostName $HOST
+            User $REMOTE_USER
+            Port $PORT
+            IdentityFile ~/.ssh/party
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          END
+      - name: The packages of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir packages
+          (cd packages && sha256sum --check --strict SHA256SUMS.txt)
+          unzip -p packages/party-server-*.zip '*/infrastructure/deploy/update-server.sh' > packages/update-server.sh
+          test -s packages/update-server.sh
+      - name: Copy them to the server
+        run: |
+          # shellcheck disable=SC2029 # The names are filled in here on purpose; the first step checked them.
+          ssh party "rm -rf '$FOLDER/incoming' && mkdir -p '$FOLDER/incoming'"
+          scp -q packages/* "party:$FOLDER/incoming/"
+      - name: Back up, build, start, check
+        run: |
+          # shellcheck disable=SC2029
+          ssh party "bash '$FOLDER/incoming/update-server.sh' '$FOLDER/incoming' '$FOLDER' && rm -rf '$FOLDER/incoming'"
+      - name: Forget the key
+        if: always()
+        run: rm -rf ~/.ssh/party

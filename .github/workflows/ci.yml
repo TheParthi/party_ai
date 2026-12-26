@@ -1,0 +1,221 @@
+# Runs the project's own checks on GitHub's machines: for every push to develop, and for every pull request into it.
+# The last job, "CI passed", is the one that main asks for: main only moves to a commit for which it is green.
+# What runs where and why: docs/development/git-workflow.md
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+  PYTHON_VERSION: '3.12'
+  # The Rust of the computer on which the Windows application is developed. A newer one brings new lint rules,
+  # so it changes here together with that computer, not by itself.
+  RUST_VERSION: '1.100.1'
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: apps/backend/requirements*.lock
+      - name: Node packages
+        run: npm ci
+      - name: A .env with fresh random secrets
+        run: npm run setup:env
+      - name: The backend's Python environment
+        run: npm run setup:backend
+      - name: PostgreSQL
+        run: npm run db:up
+      - name: Tests, lint, format and types of the backend
+        run: node infrastructure/scripts/check.mjs backend
+      - name: The shared types match the backend
+        run: npm run -s types:check
+      - name: Secret scan
+        run: npm run -s secrets:check
+
+  web:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { area: admin, name: Admin panel }
+          - { area: website, name: Website }
+          - { area: extension, name: Extension }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Node packages
+        run: npm ci
+      - name: Tests, lint, types and build
+        run: node infrastructure/scripts/check.mjs ${{ matrix.area }}
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      # Goes on with the later steps of a file after one has failed, so that one run shows everything.
+      QA_ALL: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: apps/backend/requirements*.lock
+      - name: Node packages
+        run: npm ci
+      - name: A .env with fresh random secrets
+        run: npm run setup:env
+      - name: The backend's Python environment
+        run: npm run setup:backend
+      - name: PostgreSQL
+        run: npm run db:up
+      - name: Chromium
+        run: npx playwright-core install --with-deps chromium
+      # One of the tests opens it to see that every request is there with its cost.
+      - name: The admin panel
+        run: npm run build --workspace @quickassist/admin-panel
+      - name: The built extension in Chromium, with the real backend and a scripted model
+        run: npm run -s test:browser
+      - name: The built website, from the first visit to a running plan
+        run: npm run -s test:journey
+
+  desktop:
+    name: Windows application
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component clippy --no-self-update
+          rustup default "$RUST_VERSION"
+          rustc --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop/src-tauri
+          cache-on-failure: true
+      - name: Node packages
+        run: npm ci
+      # The native part is compiled around these pages: without apps/desktop/dist it does not build.
+      - name: The pages of the window and the bar
+        run: npm run build --workspace @quickassist/desktop
+      - name: Tests, lint and types, also of the native part
+        run: node infrastructure/scripts/check.mjs desktop
+
+  server:
+    name: Server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Node packages
+        run: npm ci
+      - name: The packages of a release, without the Windows installer
+        run: |
+          python -m venv apps/backend/.venv
+          npm run release -- --no-desktop
+      - name: The settings of a server, with the rules for production
+        run: |
+          node infrastructure/scripts/setup-env.mjs
+          mkdir -p "$RUNNER_TEMP/party/shared"
+          sed -e 's|^ENVIRONMENT=.*|ENVIRONMENT=production|' \
+              -e 's|^COOKIE_SECURE=.*|COOKIE_SECURE=true|' \
+              -e 's|^LOG_FORMAT=.*|LOG_FORMAT=json|' \
+              -e 's|^CORS_ORIGINS=.*|CORS_ORIGINS=https://admin.example.com|' \
+              -e 's|^WEBSITE_URL=.*|WEBSITE_URL=https://www.example.com|' \
+              .env > "$RUNNER_TEMP/party/shared/.env"
+          echo 'DOCS_ENABLED=false' >> "$RUNNER_TEMP/party/shared/.env"
+          rm .env
+      # The same script that deploy.yml starts on the real server.
+      - name: Install it on an empty server
+        run: bash infrastructure/deploy/update-server.sh release/* "$RUNNER_TEMP/party"
+      - name: The first administrator, and what visitors get
+        run: |
+          set -x
+          docker exec -e QA_ADMIN_PASSWORD="$(openssl rand -hex 12)" quickassist-backend-1 \
+            python -m app.cli create-admin --email ci@example.com --name CI
+          curl --fail --silent --show-error http://127.0.0.1:5200/api/v1/public/site | grep -o 'party-extension-chrome-[0-9.]*zip'
+          curl --fail --silent --show-error http://127.0.0.1:5200/robots.txt | grep -x 'Sitemap: https://www.example.com/sitemap.xml'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:5200/api/v1/downloads/CHROME)" = 401
+      - name: Update it. The database is backed up first, and nothing is lost
+        run: |
+          bash infrastructure/deploy/update-server.sh release/* "$RUNNER_TEMP/party"
+          test "$(find "$RUNNER_TEMP/party/backups" -name '*.dump' -size +10k | wc -l)" = 1
+          test "$(docker exec quickassist-postgres-1 psql -U quickassist -tAc "SELECT count(*) FROM users WHERE email = 'ci@example.com'")" = 1
+      - name: Go back to the backup, as the guide says
+        run: |
+          cd "$RUNNER_TEMP/party/current"
+          docker compose --profile full stop backend admin website
+          docker compose exec -T postgres pg_restore -U quickassist -d quickassist --clean --if-exists < ../../backups/*.dump
+          docker compose --profile full up -d --wait --wait-timeout 300
+          curl --fail --silent --show-error http://127.0.0.1:8200/api/v1/health
+      - name: What the containers wrote, if something failed
+        if: failure()
+        run: docker ps -aq --filter label=com.docker.compose.project=quickassist | xargs -r -n1 docker logs --tail 150
+
+  passed:
+    name: CI passed
+    # Runs also when a job before it failed, so that it can say so: a job that is skipped would count as green.
+    if: always()
+    needs: [backend, web, browser, desktop, server]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job before this one succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null
