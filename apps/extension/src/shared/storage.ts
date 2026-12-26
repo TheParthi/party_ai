@@ -27,7 +27,10 @@ export type LocalData = {
 
 export type SessionData = {
   auth: Auth | null
+  signIn: WaitingSignIn | null
 }
+/** A sign-in that the person has yet to confirm on the website. The secret gets the session, so it is kept like a token. */
+export type WaitingSignIn = { secret: string; server: string; website: string; until: number }
 
 const LOCAL: LocalData = { backendUrl: DEFAULT_BACKEND, csrfToken: null, pagesOn: true, hiddenSites: [], showBar: false, keys: {} }
 
@@ -40,3 +43,8 @@ export async function getAuth(): Promise<SessionData['auth']> {
   return ((await chrome.storage.session.get('auth')) as Partial<SessionData>).auth ?? null
 }
 export const setAuth = (auth: SessionData['auth']) => chrome.storage.session.set({ auth })
+
+export async function getSignIn(): Promise<SessionData['signIn']> {
+  return ((await chrome.storage.session.get('signIn')) as Partial<SessionData>).signIn ?? null
+}
+export const setSignIn = (signIn: SessionData['signIn']) => (signIn ? chrome.storage.session.set({ signIn }) : chrome.storage.session.remove('signIn'))

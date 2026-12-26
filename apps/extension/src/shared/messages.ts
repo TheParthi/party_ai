@@ -21,8 +21,10 @@ export type ContentMessage =
   /** Bring the script that draws formulas in them. */
   | { type: 'load-formulas' }
   | { type: 'open-conversation'; conversation: string }
-  /** Show the prices on the website in a new tab. */
-  | { type: 'open-plans' }
+  /** What can be bought, and whether the plan covers an answer again. The reply is a `PlansReply`. */
+  | { type: 'read-plans'; kind: AnswerKind }
+  /** Show the prices on the website in a new tab, or one plan to buy. */
+  | { type: 'open-plans'; plan?: string }
   /** Answer the picture that was just captured in this tab. */
   | { type: 'picture' }
   /** Take that picture to the panel. */
@@ -31,7 +33,16 @@ export type ContentMessage =
   | { type: 'region-selected'; rect: Rect; viewport: Viewport }
   | { type: 'region-cancelled' }
   | FrameSelection
-export type PageMessage = { type: 'renew-session' } | { type: 'command'; command: Command; tabId: number } | { type: 'start-capture'; tabId: number } | { type: 'cancel-capture'; tabId: number }
+export type PageMessage =
+  | { type: 'renew-session' }
+  /** Open the website to sign in there. `tabId` is the tab of the panel. The reply is a `SignInBegun`. */
+  | { type: 'begin-sign-in'; tabId: number | null }
+  /** Ask whether the person has confirmed. */
+  | { type: 'finish-sign-in' }
+  | { type: 'cancel-sign-in' }
+  | { type: 'command'; command: Command; tabId: number }
+  | { type: 'start-capture'; tabId: number }
+  | { type: 'cancel-capture'; tabId: number }
 /** Text selected inside a frame. The answer comes on the page around it. */
 export type FrameSelection = {
   type: 'frame-selection'
@@ -44,6 +55,13 @@ export type Place = { left: number; right: number; top: number; bottom: number }
 export type Message = ContentMessage | PageMessage
 
 export type PageSetup = { ok: true; on: boolean; bar: boolean; keys: KeyMap; theme: Theme }
+
+/** `code` is what the website shows too, so that the person knows it is their own sign-in. */
+export type SignInBegun = { ok: true; code: string } | Extract<Reply, { ok: false }>
+
+export type AnswerKind = 'TEXT' | 'IMAGE'
+export type PlanOffer = { id: string; name: string; price: string; contents: string; isRecommended: boolean }
+export type PlansReply = { ok: true; isCovered: boolean; verb: 'Buy' | 'Order'; plans: PlanOffer[] }
 
 /** An answer under the selected text goes over a port with this name. The first message is a `selection` or a `picture`. */
 export const ANSWER_PORT = 'answer'
@@ -68,6 +86,7 @@ export const CANCEL_REGION = 'quickassist:cancel-region'
 
 const ACTIONS: readonly string[] = SELECTION_ACTIONS
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
+const isId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value)
 const isText = (value: unknown, max: number) => typeof value === 'string' && value.length <= max
 const areNumbers = (value: unknown, ...names: string[]) =>
   isObject(value) && names.every((name) => Number.isFinite(value[name]) && Math.abs(value[name] as number) < 1e6)
@@ -95,12 +114,16 @@ function fromContentScript(value: Record<string, unknown>): ContentMessage | nul
     case 'load-formulas':
     case 'picture':
     case 'open-picture':
-    case 'open-plans':
       return { type: value.type }
+    case 'read-plans':
+      return value.kind === 'TEXT' || value.kind === 'IMAGE' ? { type: 'read-plans', kind: value.kind } : null
+    case 'open-plans':
+      if (value.plan === undefined) return { type: 'open-plans' }
+      return isId(value.plan) ? { type: 'open-plans', plan: value.plan } : null
     case 'command':
       return isCommand(value.command) ? { type: 'command', command: value.command } : null
     case 'open-conversation':
-      return typeof value.conversation === 'string' && /^[0-9a-f-]{36}$/.test(value.conversation) ? { type: 'open-conversation', conversation: value.conversation } : null
+      return isId(value.conversation) ? { type: 'open-conversation', conversation: value.conversation } : null
     default:
       return null
   }
@@ -114,7 +137,8 @@ function fromFrame(value: Record<string, unknown>): ContentMessage | null {
 }
 
 function fromExtensionPage(value: Record<string, unknown>): PageMessage | null {
-  if (value.type === 'renew-session') return { type: 'renew-session' }
+  if (value.type === 'renew-session' || value.type === 'finish-sign-in' || value.type === 'cancel-sign-in') return { type: value.type }
+  if (value.type === 'begin-sign-in') return value.tabId === null || Number.isInteger(value.tabId) ? (value as PageMessage) : null
   if (value.type === 'command') return isCommand(value.command) && Number.isInteger(value.tabId) ? (value as PageMessage) : null
   const known = value.type === 'start-capture' || value.type === 'cancel-capture'
   return known && Number.isInteger(value.tabId) ? (value as PageMessage) : null

@@ -12,9 +12,9 @@
 import type { Schema } from '@quickassist/shared-types'
 import { ApiError, apiUrl, configureHttp, readJson, send } from '@ui/lib/http'
 import type { Reply } from '~/shared/messages'
-import { getLocal, setAuth, setLocal } from '~/shared/storage'
+import { getLocal, setAuth, setLocal, setSignIn } from '~/shared/storage'
 
-type Tokens = Schema<'TokenResponse'>
+export type Tokens = Schema<'TokenResponse'>
 
 export const CLIENT = { 'X-QA-Client': 'extension' }
 
@@ -26,6 +26,8 @@ export async function csrfHeaders(): Promise<Record<string, string>> {
 export async function keepTokens(tokens: Tokens) {
   await setLocal({ csrfToken: tokens.csrf_token ?? null })
   await setAuth({ accessToken: tokens.access_token, user: tokens.user })
+  // Whoever is signed in now, a sign-in that still waits on the website must not replace them.
+  await setSignIn(null)
 }
 
 export async function forgetTokens() {

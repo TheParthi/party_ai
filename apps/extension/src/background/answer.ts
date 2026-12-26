@@ -3,13 +3,12 @@
  * over a port, and gets the words of the answer back. Closing the port stops the answer.
  */
 import type { Schema } from '@quickassist/shared-types'
-import { ApiError, apiUrl, configureHttp, readJson, send, toApiError } from '@ui/lib/http'
+import { ApiError, apiUrl, configureHttp, send, toApiError } from '@ui/lib/http'
 import { createEventParser, dispatch } from '@/api/events'
 import { CODE_ACTIONS } from '@/shared/code-actions'
 import type { Auth } from '@/platform'
 import type { CapturedImage, SelectedText, SelectionAction } from '@/shared/intents'
 import { logError } from '@/shared/log'
-import type { AssistantConfig } from '@/shared/ready'
 import { renewSession } from '~/api/tokens'
 import { readMessage, type AnswerEvent } from '~/shared/messages'
 import { getAuth, getLocal } from '~/shared/storage'
@@ -54,18 +53,10 @@ async function currentAuth(renew = false): Promise<Auth> {
 }
 
 /** Asks again with a new token when the backend refuses the one in use. */
-async function asUser(ask: (auth: Auth) => Promise<Response>) {
+export async function asUser(ask: (auth: Auth) => Promise<Response>) {
   configureHttp({ origin: (await getLocal()).backendUrl, credentials: 'include' })
   const response = await ask(await currentAuth())
   return response.status === 401 ? ask(await currentAuth(true)) : response
-}
-
-/** The address comes from the backend each time: it is the only one who knows where its website is. */
-export async function openPlans() {
-  const response = await asUser(({ accessToken }) => send(apiUrl('/assistant/config'), { headers: { Authorization: `Bearer ${accessToken}` } }))
-  const { website_url } = await readJson<AssistantConfig>(response)
-  if (!/^https?:\/\//.test(website_url)) throw new Error('The server has no website.')
-  await chrome.tabs.create({ url: `${website_url}/pricing` })
 }
 
 async function write(request: Request, signal: AbortSignal, tell: (event: AnswerEvent) => void) {

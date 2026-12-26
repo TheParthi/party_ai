@@ -4,6 +4,7 @@ import { ASK, config, intent, renderPanel } from '~/test/render-panel'
 import { answerEvents, event, events, json, problem, Server, signedInServer, tokens, USER } from '~/test/server'
 import { chat } from '@/panel/chat'
 
+const PRO = { id: '11111111-0000-4000-8000-000000000001', product: 'EXTENSION', name: 'Pro', description: '', price: '499.00', is_free: false, is_recommended: true, period_days: 30, text_limit: 500, image_limit: 100, audio_minutes: 300 }
 const selection = { text: 'Text from the page', title: 'A page', url: 'https://example.com' }
 const field = () => screen.findByRole('textbox')
 let server: Server
@@ -29,6 +30,21 @@ describe('signing in', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('not correct')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(await field()).toHaveFocus()
+  })
+
+  it('goes to the website for Google, and opens the assistant once the person has agreed there', async () => {
+    const website = 'https://party.example'
+    server
+      .on('GET /public/site', json({ google_sign_in: true, signup_enabled: true, website_url: website }))
+      .on('POST /auth/browser', json({ secret: 'a-secret', url: `${website}/connect/1`, code: 'KX4-9TP', expires_in: 600 }, 201))
+      .on('POST /auth/browser/finish', problem(409, 'not_confirmed'), tokens())
+    const user = await renderPanel(server)
+    await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+    expect(await screen.findByText('KX4-9TP')).toBeInTheDocument()
+    expect(chromeMock().tabs.create).toHaveBeenCalledWith({ url: `${website}/connect/1`, openerTabId: 7 })
+    expect(document.body).not.toHaveTextContent('a-secret')
+    expect(await screen.findByRole('tab', { name: 'Text' }, { timeout: 8_000 })).toBeInTheDocument()
+    expect(await chrome.storage.session.get('signIn')).toEqual({})
   })
 
   it('names an unreachable server and lets the address be changed', async () => {
@@ -301,7 +317,10 @@ describe('around the conversation', () => {
     expect(await screen.findByText(/Code questions are not set up/)).toBeInTheDocument()
   })
 
-  it('shows what the plan allows, and the way to more', async () => {
+  it.each([
+    ['LIVE', 'Buy Pro'],
+    ['OFF', 'Order Pro'],
+  ])('shows what the plan allows, and the way to more: online payment %s, "%s"', async (online_payment, name) => {
     const website = { website_url: 'https://party.example' }
     const allowances = [
       { kind: 'TEXT', used: 20, limit: 20, extra: 0, runs_out_at: null },
@@ -310,11 +329,12 @@ describe('around the conversation', () => {
     server
       .on('GET /account/allowance', json({ product: 'EXTENSION', source: 'FREE', plan_name: 'Free', allowances, renews_at: '2027-01-11T00:00:00Z', ends_at: null }))
       .on('GET /assistant/usage', problem(503, 'unavailable', 'Later.'))
+      .on('GET /public/site', json({ ...website, online_payment, products: [{ product: 'EXTENSION', free_for_all: false, plans: [PRO], downloads: [], store_url: '' }] }))
       .on(ASK, problem(402, 'allowance_used', 'You have used all 20 answers to text of your plan.'))
     const user = await renderPanel(server, { config: config(website) })
     await user.type(await field(), 'One more?{Enter}')
     expect(await screen.findByText('You have used all 20 answers to text of your plan.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', 'https://party.example/pricing')
+    expect(await screen.findByRole('link', { name })).toHaveAttribute('href', `https://party.example/pricing?plan=${PRO.id}`)
     await user.click(screen.getByRole('button', { name: 'Menu' }))
     await user.click(screen.getByRole('menuitem', { name: 'Usage' }))
     const plan = within(await screen.findByRole('region', { name: 'Your plan' }))

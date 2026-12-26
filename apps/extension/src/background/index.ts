@@ -8,16 +8,18 @@ import { MAX_SELECTION_CHARS, type IntentBody, type SelectionAction } from '@/sh
 import { logError } from '@/shared/log'
 import { forgetIntent, sendIntent, type PanelIntent } from '~/shared/intents'
 import { isCommand, ON_SELECTION, readKeys, type Command } from '~/shared/commands'
-import { ANSWER_PORT, readMessage, STOP_ANSWER, TOGGLE_ANSWER, type FrameSelection, type Message, type PageSetup, type Reply } from '~/shared/messages'
+import { ANSWER_PORT, readMessage, STOP_ANSWER, TOGGLE_ANSWER, type FrameSelection, type Message, type PageSetup, type PlansReply, type Reply, type SignInBegun } from '~/shared/messages'
 import { openPanel } from '~/shared/panel'
 import { getAuth, getLocal } from '~/shared/storage'
 import { accessProblem, isProtected, readSelection } from '~/shared/tabs'
-import { answerOverPort, openPlans } from './answer'
+import { answerOverPort } from './answer'
 import { cancelCapture, captureWholePage, finishCapture, startCapture, startCaptureInPage } from './capture'
 import { showListening } from './listening'
 import { createMenus, MENU_CAPTURE, SELECTION_MENU } from './menus'
 import { findPicture, forgetPicture } from './picture'
+import { openPlans, readPlans } from './plans'
 import { isOnFor, reachOpenPages, tellPages } from './selection-button'
+import { beginSignIn, cancelSignIn, finishSignIn, watchForSignIn } from './sign-in'
 
 type Tab = chrome.tabs.Tab
 
@@ -133,7 +135,9 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   else void sendIntent(tab.id, { kind: 'open', mode: 'ask' })
 })
 
-async function handle(message: Message, sender: chrome.runtime.MessageSender): Promise<Reply | PageSetup | void> {
+type Answer = Reply | PageSetup | PlansReply | SignInBegun
+
+async function handle(message: Message, sender: chrome.runtime.MessageSender): Promise<Answer | void> {
   const tab = sender.tab!
   switch (message.type) {
     case 'page-setup':
@@ -168,7 +172,9 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
     case 'open-conversation':
       return sendIntent(tab.id!, { kind: 'conversation', conversation: message.conversation })
     case 'open-plans':
-      return openPlans()
+      return openPlans(message.plan)
+    case 'read-plans':
+      return readPlans(message.kind)
     case 'command':
       // From a page it has run already, see below.
       if ('tabId' in message) run(message.command, await chrome.tabs.get(message.tabId))
@@ -180,6 +186,12 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
       return sendIntent(tab.id!, { kind: 'capture-cancelled' })
     case 'renew-session':
       return renewSession()
+    case 'begin-sign-in':
+      return beginSignIn(message.tabId)
+    case 'finish-sign-in':
+      return finishSignIn()
+    case 'cancel-sign-in':
+      return cancelSignIn()
     case 'start-capture':
       return startCapture(await chrome.tabs.get(message.tabId))
     case 'cancel-capture':
@@ -187,7 +199,7 @@ async function handle(message: Message, sender: chrome.runtime.MessageSender): P
   }
 }
 
-chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Reply | PageSetup) => void) => {
+chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Answer) => void) => {
   const message = readMessage(value, sender)
   if (!message) return false
   // Before anything is awaited, or Chrome no longer counts it as the user's action.
@@ -205,6 +217,8 @@ chrome.runtime.onMessage.addListener((value: unknown, sender, reply: (answer: Re
 })
 
 chrome.runtime.onConnect.addListener((port) => (port.name === ANSWER_PORT ? answerOverPort(port) : showListening(port)))
+// The panel may be out of sight or closed while the person signs in on the website.
+chrome.tabs.onUpdated.addListener((_, { url }) => void watchForSignIn(url).catch((error) => logError('sign in', error)))
 // A capture that was under way ends with its tab.
 chrome.tabs.onRemoved.addListener((tabId) => {
   void chrome.storage.session.remove(`capture:${tabId}`)

@@ -171,6 +171,7 @@ it('renews the session once for several pages, and never for a web page', async 
 })
 
 describe('an answer under the selected text', () => {
+  const PLAN = { id: '11111111-0000-4000-8000-000000000001', product: 'EXTENSION', name: 'Pro', description: '', price: '499.00', is_free: false, is_recommended: true, period_days: 30, text_limit: 500, image_limit: 100, audio_minutes: 300 }
   const SELECTION = { text: 'What is a closure?', title: 'A page', url: TAB.url }
   function connect(first: object, sender: object = { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }) {
     const events: unknown[] = []
@@ -217,16 +218,46 @@ describe('an answer under the selected text', () => {
     const server = (await signedInServer()).on('POST /answer/auto', problem(402, 'allowance_used', 'You have used all 20.'))
     const { events: got } = connect({ type: 'selection', action: 'ANSWER', selection: SELECTION })
     await vi.waitFor(() => expect(got).toEqual([{ type: 'error', help: 'plans', message: 'You have used all 20.' }]))
-    const open = () => new Promise((resolve) => browser.runtime.onMessage.dispatch({ type: 'open-plans', url: 'https://evil.example' }, { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }, resolve))
-    server.on('GET /assistant/config', json({ website_url: 'https://party.example' }))
+    const ask = (message: object) =>
+      new Promise((resolve) => {
+        const [answers] = browser.runtime.onMessage.dispatch(message, { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }, resolve)
+        if (!answers) resolve('refused')
+      })
+    const open = (more = {}) => ask({ type: 'open-plans', url: 'https://evil.example', ...more })
+    server.on('GET /public/site', json({ website_url: 'https://party.example' }))
     expect(await open()).toEqual({ ok: true })
-    expect(browser.tabs.create.mock.calls).toEqual([[{ url: 'https://party.example/pricing' }]])
+    expect(await open({ plan: PLAN.id })).toEqual({ ok: true })
+    expect(await open({ plan: '1&next=https://evil.example' })).toBe('refused')
+    expect(browser.tabs.create.mock.calls).toEqual([[{ url: 'https://party.example/pricing' }], [{ url: `https://party.example/pricing?plan=${PLAN.id}` }]])
     // An older backend does not know, and another kind of address is never opened.
-    for (const answer of [{}, { website_url: 'javascript:alert(1)' }, { website_url: 'chrome://settings' }]) {
-      server.on('GET /assistant/config', json(answer))
+    for (const answer of [{ website_url: '' }, { website_url: 'javascript:alert(1)' }, { website_url: 'chrome://settings' }]) {
+      server.on('GET /public/site', json(answer))
       expect(await open()).toMatchObject({ ok: false })
     }
-    expect(browser.tabs.create).toHaveBeenCalledOnce()
+    expect(browser.tabs.create).toHaveBeenCalledTimes(2)
+  })
+
+  it('names the paid plans of the extension, and says whether an answer is covered', async () => {
+    const free = { ...PLAN, id: '22222222-0000-4000-8000-000000000000', name: 'Free', price: '0.00', is_free: true }
+    const site = (change = {}, offer = {}) =>
+      json({ website_url: 'https://party.example', online_payment: 'LIVE', products: [{ product: 'DESKTOP', free_for_all: false, plans: [{ ...PLAN, name: 'Windows' }] }, { product: 'EXTENSION', free_for_all: false, plans: [free, PLAN], ...offer }], ...change })
+    const allowance = (used: number, source = 'FREE') => json({ product: 'EXTENSION', source, plan_name: 'Free', allowances: [{ kind: 'TEXT', used, limit: 20 }, { kind: 'IMAGE', used: 0, limit: 5 }], renews_at: null, ends_at: null })
+    const server = (await signedInServer()).on('GET /account/allowance', allowance(20)).on('GET /public/site', site())
+    const read = (kind: string) =>
+      new Promise((resolve) => {
+        const [answers] = browser.runtime.onMessage.dispatch({ type: 'read-plans', kind }, { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }, resolve)
+        if (!answers) resolve('refused')
+      })
+    expect(await read('TEXT')).toEqual({
+      ok: true,
+      isCovered: false,
+      verb: 'Buy',
+      plans: [{ id: PLAN.id, name: 'Pro', price: '₹499 for 30 days', contents: '500 text answers, 100 picture answers and 5 hours of listening', isRecommended: true }],
+    })
+    expect(await read('IMAGE')).toMatchObject({ isCovered: true })
+    expect(await read('AUDIO')).toBe('refused')
+    server.on('GET /account/allowance', allowance(3, 'PAID')).on('GET /public/site', site({ online_payment: 'OFF' }, { free_for_all: true }))
+    expect(await read('TEXT')).toMatchObject({ isCovered: true, verb: 'Order', plans: [] })
   })
 
   it('refuses strangers and frames', () => {
@@ -235,4 +266,17 @@ describe('an answer under the selected text', () => {
       expect(connect(message, sender).port.disconnect).toHaveBeenCalled()
     }
   })
+})
+
+it('finishes a sign-in when the website is done, with no panel open', async () => {
+  const server = new Server().on('POST /auth/browser/finish', tokens('token-5'))
+  await chrome.storage.session.set({ signIn: { secret: 's', server: 'http://localhost:8200', website: 'https://party.example', until: Date.now() + 60_000 } })
+  browser.tabs.onUpdated.dispatch(9, { status: 'loading' }, TAB)
+  browser.tabs.onUpdated.dispatch(9, { url: 'https://party.example/connect/done' }, TAB)
+  await vi.waitFor(async () => expect(await chrome.storage.session.get('auth')).toMatchObject({ auth: { accessToken: 'token-5' } }))
+  expect(server.sent('/auth/browser/finish')).toHaveLength(1)
+  // A web page can neither begin nor finish one.
+  for (const type of ['begin-sign-in', 'finish-sign-in', 'cancel-sign-in']) {
+    expect(browser.runtime.onMessage.dispatch({ type, tabId: 7 }, { id: EXTENSION_ID, tab: TAB, frameId: 0, url: TAB.url }, vi.fn())).toEqual([false])
+  }
 })

@@ -6,7 +6,7 @@ import { button, CLOSE_ICON, createLayer, icon, MARK_ICON, raise } from '@/share
 import type { Rect } from '@/shared/geometry'
 import type { SelectedText, SelectionAction } from '@/shared/intents'
 import { withFormulas } from '@/shared/math'
-import { ANSWER_PORT, type AnswerEvent, type ContentMessage, type Reply } from '~/shared/messages'
+import { ANSWER_PORT, type AnswerEvent, type ContentMessage, type PlansReply, type Reply } from '~/shared/messages'
 import { NO_TEXT_IN_PDF } from '~/shared/page'
 import { GAP, LEAST_HEIGHT, place, type Anchor } from './anchor'
 import type { Formulas } from './formulas'
@@ -30,6 +30,9 @@ const SMALLER_ICON = icon('<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>
 const CROP_ICON = icon('<path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/>')
 /** Milliseconds. Chrome puts a service worker to sleep after 30 seconds without news. */
 const KEEP_AWAKE = 20_000
+/** Milliseconds. How often the plan is looked at again once somebody has gone to buy one, and at most otherwise. */
+const LOOK_AGAIN = 5_000
+const NOT_SOONER = 1_500
 /** Pixels that show enough of an answer. The side of the text with that much room is chosen before anything is written. */
 const USUAL_HEIGHT = { text: 260, program: 420 }
 
@@ -79,6 +82,11 @@ const CSS = `
   :is(.hljs-number, .hljs-literal, .hljs-attr) { color: var(--code-value); }
   .note { color: var(--muted); }
   .problem { color: var(--danger); }
+  .body .plans { list-style: none; padding: 0; border-bottom: 1px solid var(--rule); }
+  .body .plans li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; margin: 0; padding: 10px 0; border-top: 1px solid var(--rule); }
+  .body .plans button { grid-row: span 2; font-weight: 600; font-size: 14px; }
+  .body .plans button:not(.main) { border: 1px solid var(--control); }
+  .plan-contents { grid-column: 1; color: var(--muted); font-size: 14px !important; }
   .wait::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: light-dark(#1b6e3c, #4fcf80); animation: pulse 1s ease-in-out infinite alternate; }
   @keyframes in { from { opacity: 0; transform: translateY(4px) } }
   @keyframes pulse { from { opacity: .25 } }
@@ -130,6 +138,8 @@ function show(request: Request, anchor: Anchor, problem: string, from: Node | nu
   let lower: () => void = () => undefined
   let port: chrome.runtime.Port | null = null
   let timer = 0
+  /** Ends the looking for a plan that covers this answer. */
+  let leavePlans: () => void = () => undefined
   const isProgram = action === 'SOLVE' || action === 'DEBUG'
   const position = () => {
     if (moved || hidden) return
@@ -215,17 +225,78 @@ function show(request: Request, anchor: Anchor, problem: string, from: Node | nu
     } else {
       finish(say(event.message, 'problem'), null, event.help !== 'sign-in')
       if (event.help === 'sign-in') foot.append(button('Sign in', { className: 'main', onClick: toPanel }))
-      if (event.help === 'plans') foot.prepend(button('See plans', { className: 'main', onClick: seePlans }))
+      if (event.help === 'plans') void offerPlans()
     }
   }
-  async function seePlans() {
-    const reply = (await tell({ type: 'open-plans' })) as Reply | undefined
-    if (!reply?.ok) body.append(say('The plans could not be opened. Try again.', 'problem'))
+  const readPlans = async () => {
+    const reply = (await tell({ type: 'read-plans', kind: isPicture ? 'IMAGE' : 'TEXT' })) as PlansReply | Reply | undefined
+    return reply?.ok && 'plans' in reply ? reply : null
+  }
+  async function openPlans(plan?: string) {
+    const reply = (await tell({ type: 'open-plans', plan })) as Reply | undefined
+    if (reply?.ok) return
+    body.querySelector('.plans-problem')?.remove()
+    const line = say('The plans could not be opened. Try again.', 'problem plans-problem')
+    body.append(line)
+    position()
+  }
+  /** The plans in place of the answer. Whoever comes back with one gets the answer without asking again. */
+  async function offerPlans() {
+    let isBuying = false
+    let looked = Date.now()
+    let isLooking = false
+    const look = async () => {
+      if (document.hidden || hidden || isLooking || Date.now() - looked < NOT_SOONER) return
+      isLooking = true
+      const found = await readPlans()
+      isLooking = false
+      looked = Date.now()
+      if (found?.isCovered && watching) ask()
+    }
+    let watching = true
+    const often = window.setInterval(() => isBuying && void look(), LOOK_AGAIN)
+    const now = () => void look()
+    window.addEventListener('focus', now)
+    document.addEventListener('visibilitychange', now)
+    leavePlans = () => {
+      watching = false
+      clearInterval(often)
+      window.removeEventListener('focus', now)
+      document.removeEventListener('visibilitychange', now)
+      leavePlans = () => undefined
+    }
+    const buy = (plan?: string) => {
+      isBuying = true
+      void openPlans(plan)
+    }
+    const found = await readPlans()
+    if (!watching) return
+    // Nothing to buy: the message above says when the plan starts anew.
+    if (found && !found.plans.length) return
+    if (!found) return foot.prepend(button('See plans', { className: 'main', onClick: () => buy() }))
+    const list = document.createElement('ul')
+    list.className = 'plans'
+    list.setAttribute('aria-label', 'Plans')
+    list.append(
+      ...found.plans.map((plan) => {
+        const row = document.createElement('li')
+        const name = document.createElement('strong')
+        name.textContent = `${plan.name}, ${plan.price}`
+        const contents = document.createElement('span')
+        contents.className = 'plan-contents'
+        contents.textContent = plan.contents
+        row.append(name, button(found.verb, { label: `${found.verb} ${plan.name}`, className: plan.isRecommended ? 'main' : undefined, onClick: () => buy(plan.id) }), contents)
+        return row
+      }),
+    )
+    body.append(list)
+    position()
   }
   function stop() {
     if (port) finish(say('Stopped before the end.', 'note'), null, true)
   }
   function ask() {
+    leavePlans()
     text = ''
     extra = null
     body.replaceChildren(say(isPicture ? 'Reading the picture' : 'Writing', 'note wait'))
@@ -252,6 +323,7 @@ function show(request: Request, anchor: Anchor, problem: string, from: Node | nu
   }
   function close() {
     disconnect()
+    leavePlans()
     cancelAnimationFrame(frame)
     lower()
     host.remove()

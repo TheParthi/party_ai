@@ -4,7 +4,7 @@ import type { Intent } from '@/shared/intents'
 import { receiveIntents } from '~/shared/intents'
 import { chromeMock, TAB } from '~/test/chrome'
 import { config } from '~/test/render-panel'
-import { Server, signedInServer, USER } from '~/test/server'
+import { json, Server, signedInServer, USER } from '~/test/server'
 import { Popup } from './popup'
 
 let seen: Intent[]
@@ -62,4 +62,20 @@ it('hides the panel of this tab when it is open', async () => {
   fireEvent.click(await screen.findByRole('button', { name: /^Hide the assistant/ }))
   expect(await chrome.storage.session.get(`intent:${TAB.id}`)).toMatchObject({ [`intent:${TAB.id}`]: { kind: 'toggle' } })
   expect(chromeMock().sidePanel.open).not.toHaveBeenCalled()
+})
+
+it('says what is left of the plan, and where there is more once it is used up', async () => {
+  const access = (used: number) =>
+    json({ product: 'EXTENSION', source: 'FREE', plan_name: 'Free', renews_at: null, ends_at: null, allowances: [{ kind: 'TEXT', used, limit: 20 }, { kind: 'IMAGE', used: 2, limit: 5 }, { kind: 'AUDIO', used: 370, limit: 900 }] })
+  const server = (await signedInServer()).on('GET /assistant/config', config({ website_url: 'https://party.example' })).on('GET /account/allowance', access(6))
+  select('')
+  await restoreSession()
+  const { unmount } = render(<Popup />)
+  expect(await screen.findByText('Left: 14 of 20 text, 3 of 5 pictures, 8 of 15 minutes')).toBeInTheDocument()
+  expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  unmount()
+  server.on('GET /account/allowance', access(20))
+  render(<Popup />)
+  expect(await screen.findByText(/^Left: 0 of 20 text/)).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'See plans' })).toHaveAttribute('href', 'https://party.example/pricing')
 })
