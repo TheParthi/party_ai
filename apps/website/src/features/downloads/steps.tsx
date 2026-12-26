@@ -33,7 +33,8 @@ const extension = (file: string, platform: Exclude<Platform, 'WINDOWS'>): ReactN
       Type <Name>{address}</Name> in the address bar of {browser} and turn on <B>Developer mode</B>.
     </>,
     <>
-      Press <B>Load unpacked</B> and choose the folder you extracted. This is needed until Party is in the store.
+      Press <B>Load unpacked</B> and choose the folder you extracted. This is needed until Party is in the store. It
+      then works on every website, and sends nothing before you press a key or a button.
     </>,
     <>
       Open the puzzle icon in the toolbar and pin Party. Then press the Party icon, open the assistant and sign in with
@@ -44,8 +45,11 @@ const extension = (file: string, platform: Exclude<Platform, 'WINDOWS'>): ReactN
 
 const store: ReactNode[] = [
   <>Open the store page in Chrome or Edge and press the button that adds Party.</>,
-  <>The browser says what the extension may do. Agree if that is fine for you.</>,
-  <>Pin Party in the toolbar, press its icon, and sign in with your account.</>,
+  <>
+    The browser says that Party can read and change your data on all websites. Its keys need this to work on every page.
+    It sends nothing before you press a key or a button. Agree if that is fine for you.
+  </>,
+  <>Pin Party in the toolbar, press its icon, open the assistant and sign in with your account.</>,
 ]
 
 export function Steps({ file }: { file: Pick<Download, 'platform' | 'file_name'> }) {

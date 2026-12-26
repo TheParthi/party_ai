@@ -1,4 +1,4 @@
-/** Alt+X: the page is dimmed, and what the visitor drags over is taken as a picture. */
+/** Alt+Shift+X: the page is dimmed, and what the visitor drags over is taken as a picture. */
 import { useRef, useState, type PointerEvent, type RefObject } from 'react'
 
 type Rect = { left: number; top: number; width: number; height: number }

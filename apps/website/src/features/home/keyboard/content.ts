@@ -79,8 +79,8 @@ export const KEYS: Record<string, KeyInfo> = {
     sketch: 'hidden',
   },
   X: {
-    name: 'Answer a part of the page',
-    does: 'For everything that is not text. Drag over a formula, a chart or a photo.',
+    name: 'Answer the whole page',
+    does: 'For everything that is not text: a formula, a chart or a photo. Party takes a picture of the page you see. Hold Shift too, and you drag over a part.',
     title: 'Answer',
     example: {
       from: 'x² − 5x + 6 = 0',
@@ -90,7 +90,7 @@ export const KEYS: Record<string, KeyInfo> = {
   },
   C: {
     name: 'Write a program',
-    does: 'Writes the program that the text asks for. It can also find the mistake in code you select.',
+    does: 'Writes the program that the text asks for. To find the mistake in code you select, right-click it and choose Party.',
     title: 'Program',
     example: {
       from: 'Count how often each word appears in a text.',

@@ -16,7 +16,7 @@ export const keys: Topic = {
           <p>
             Yes, all of them. In the extension, open the panel, then <Named>Settings</Named> and{' '}
             <Named>Shortcuts</Named>. In the Windows app, open <Named>Settings</Named> and then{' '}
-            <Named>Edit shortcuts</Named>. Press the keys that are shown, then the new ones.
+            <Named>Edit shortcuts</Named>. Click the keys that are shown, then press the new ones.
           </p>
           <p>
             A few keys cannot be given away, because the browser or Windows never hands them over: Ctrl+T, Ctrl+N and
@@ -29,7 +29,7 @@ export const keys: Topic = {
       question: 'Does the key still do what it did before?',
       answer: (
         <p>
-          No. Where the extension answers beside text, the page and the browser do not react to your key as well. The
+          No. Where the keys of the extension are on, the page and the browser do not react to your key as well. The
           Windows app takes its keys in every program while its shortcuts are on. A key like Ctrl+P therefore no longer
           prints there, until you give it back.
         </p>
@@ -75,8 +75,10 @@ export const topics = ({ email, online, links }: Facts): Topic[] => [
         answer: (
           <>
             <p>
-              In the extension, open the panel and turn on the answers beside selected text. The browser asks for your
-              permission once. Reload pages that were open before.
+              The extension works on every website from the start. If a key does nothing, load the page again. Then open
+              the panel and <Named>Settings</Named>: under <Named>Answers under selected text</Named>,{' '}
+              <Named>On every site</Named> must be on, and the website must not be in the list of those that are turned
+              off.
             </p>
             <p>
               In the Windows app, open <Named>Settings</Named> and then <Named>Edit shortcuts</Named>. The keys can be
@@ -212,7 +214,8 @@ export const topics = ({ email, online, links }: Facts): Topic[] => [
             <p>
               Nothing is sent before you press a key, press Send or start listening. Then the text or the picture goes
               to the Party server and from there to an AI company, which writes the answer. With text from a web page go
-              the paragraphs around it, its title and its address.
+              the paragraphs around it, its title and its address. A picture of the page or of the screen shows
+              everything you see there.
             </p>
             <p>
               While you listen to a call, its sound goes to the Party server, which turns it into text. It goes no
@@ -222,7 +225,8 @@ export const topics = ({ email, online, links }: Facts): Topic[] => [
             <p>
               The name of your account, your email address and your password never go to an AI company. If you upload a
               resume, its text is sent once, without email addresses, phone numbers and links. Your name can still be in
-              it.
+              it. What it says about your work and your studies is kept with your settings and goes with most later
+              questions. You can read it there, change it or clear it.
             </p>
           </>
         ),
@@ -300,8 +304,9 @@ export const topics = ({ email, online, links }: Facts): Topic[] => [
         question: 'Does it use my microphone?',
         answer: (
           <p>
-            Not unless you turn it on. It hears what the computer plays, so it hears the others and not you. Muting
-            yourself in the call does not change that; use <Named>Pause</Named> or <Named>Stop</Named> in the bar.
+            Not unless you turn it on. The Windows app hears what the computer plays, and the extension hears the tab
+            with the call. Both hear the others and not you. Muting yourself in the call does not change that; use{' '}
+            <Named>Pause</Named> or <Named>Stop</Named> in the bar.
           </p>
         ),
       },

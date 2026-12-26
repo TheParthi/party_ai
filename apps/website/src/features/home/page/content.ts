@@ -11,7 +11,7 @@ export const ACTIONS: Record<ActionId, { key: string; verb: string; title: strin
   translate: { key: 'T', verb: 'Translate', title: 'Translation' },
   rewrite: { key: 'R', verb: 'Rewrite', title: 'Rewritten text' },
   code: { key: 'C', verb: 'Write a program', title: 'Program' },
-  picture: { key: 'X', verb: 'Answer a part of the page', title: 'Answer' },
+  picture: { key: 'X', verb: 'Answer the page', title: 'Answer' },
 }
 
 export const PASSAGES: Record<PassageId, string> = {

@@ -4,7 +4,7 @@ import { PRODUCTS, productOf, useSite, type PublicProduct } from '@/features/sit
 const ROWS = [
   ['Works in', 'Chrome and Edge', 'Every program on Windows 10 and 11'],
   ['Answers selected text', 'On web pages', 'In any program'],
-  ['Answers a picture', 'Of a part of the page', 'Of the whole screen, or a part of it'],
+  ['Answers a picture', 'Of the page you see, or a part of it', 'Of the whole screen, or a part of it'],
   ['Listens to a call', 'In a tab of the browser', 'In any program, through the sound of the computer'],
   ['Shows the answer', 'Below the text, or in a panel at the side', 'Below the bar at the top of the screen'],
 ]

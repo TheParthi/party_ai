@@ -257,13 +257,9 @@ the newer one, and the page did not get its keyboard focus back after a drawn ca
 were not run with it. Not tried by running: a dialog that the page removes from the document, a modal dialog inside a shadow root, full screen entered while the box is open, and a page's own rule for
 `::backdrop`.
 
-**Still open**, in the formulas of the box on the page (`apps/extension/src/content/formulas.ts`, unchanged since `8b78273`). The same review found them and a second reader confirmed each in the source
-of KaTeX 0.19.1; none was run in a browser. A short formula with nested definitions can write a million elements and freeze the tab, because the limit counts expansions and not what they
-write; the panel gives the formula library the same limit and no limit of length. An error of the library that is not a parse error stops the whole answer from being drawn, and **Stop** stays although it
-does nothing. Chrome draws only the core of MathML, so the letters of `\mathbb` and of the other letter styles, the box of `\boxed`, the stroke of `\cancel` and the alignment of formulas with several
-rows come out wrong without any error. And four smaller ones: a function name that is a whole index or power stands beside its letter, a plus or minus after dots or a closing bracket loses its
-spaces, a function name inside a power gets no space after it, and a formula with a mistake and one of the letters í, ï, ì or î shows the word "undefined". They were handed to the session of the
-extension on 25 December.
+**Then in the formulas of the box** (`apps/extension/src/content/formulas.ts`): the same review found seven mistakes, among them a short formula with nested definitions that can freeze the tab, and
+formulas that Chrome draws wrong without any error (`\mathbb`, `\boxed`, `\cancel`, several aligned rows). The extension session repaired all seven in `039c9ec` on 26 December, the limit also in the
+panel, and reports 231 unit tests and the browser test `2-box`, 8 passed. The Windows application was not run with it.
 
 ### Version 0.18.1, later the same night: the Windows application in black and white, opacity down to 20 percent, the whole résumé
 

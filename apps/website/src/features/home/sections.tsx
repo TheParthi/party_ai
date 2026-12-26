@@ -14,7 +14,8 @@ export function OnAPage() {
   return (
     <Question title="What can it do on a page?" ground="moss">
       <Lead>
-        Ten keys, close together. Each one works on what you selected, and the answer opens right there. Press one.
+        Ten keys, close together. Most of them work on the text you selected, and the answer opens right there. Press
+        one.
       </Lead>
       <Keyboard />
     </Question>
@@ -87,11 +88,11 @@ export function Prices() {
 const FACTS = [
   {
     title: 'What leaves my computer?',
-    text: 'Nothing, until you press a key. Then the text or the picture you chose goes through the Party server to an AI company, which writes the answer.',
+    text: 'Nothing, until you press a key. Then the text you selected, or a picture of the page or the screen, goes through the Party server to an AI company, which writes the answer.',
   },
   {
     title: 'What is kept?',
-    text: 'Your conversations, so that you can open them again. You can delete them. A picture is gone after the answer. The sound and the text of a call are never stored.',
+    text: 'Your conversations, so that you can open them again. You can delete them. A picture is gone after the answer, unless you choose to keep pictures. The sound and the text of a call are never stored.',
   },
   {
     title: 'Is it always right?',

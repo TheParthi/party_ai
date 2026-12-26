@@ -1,3 +1,4 @@
+import { cn } from '@quickassist/ui/lib/utils'
 import { AnswerBox } from '@/components/answer-box'
 import { useWriting, Written, type Block } from '../writing'
 import type { KeyInfo } from './content'
@@ -19,11 +20,15 @@ export function KeyExample({ letter, info, play }: { letter: string; info: KeyIn
         {sketch && <Sketch kind={sketch} />}
         {example && (
           <>
-            <div className="paper m-0 rounded-[10px] px-5 py-5 sm:px-6">
+            {/* A picture is of the whole page, so the whole page is marked. */}
+            <div
+              className={cn(
+                'paper m-0 rounded-[10px] px-5 py-5 sm:px-6',
+                example.picture && 'border-3 border-(--selection)',
+              )}
+            >
               {example.picture ? (
-                <p className="mx-auto w-max border-2 border-dashed border-(--selection) bg-signal/30 px-8 py-4 text-2xl italic">
-                  {example.from}
-                </p>
+                <p className="mx-auto w-max px-8 py-4 text-2xl italic">{example.from}</p>
               ) : (
                 <p className="text-lg leading-relaxed">
                   <span className="passage" aria-pressed="true">

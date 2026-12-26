@@ -8,12 +8,12 @@ import { Cases, ReadingPage, Text, type Reading } from './reading-page'
 
 export function Component() {
   usePage('Privacy', 'What Party sends and to whom, what it keeps and for how long, and how you delete it.')
-  return <ReadingPage question="What happens to my data?" read={read} changed="24 December 2026" />
+  return <ReadingPage question="What happens to my data?" read={read} changed="26 December 2026" />
 }
 
 const read = (site: PublicSite): Reading => {
   const { support_email: email, conversation_days: days, ai_providers: providers } = site
-  const kept = days === null ? 'until you delete them' : `for ${countOf(days, 'day')}`
+  const kept = days === null ? 'until you delete them' : `for ${countOf(days, 'day')} after you last used them`
   return {
     lead: 'What you ask goes through our server to an AI company, which writes the answer. Nothing is sent before you press a key.',
     rest: `We keep your conversations ${kept}, and never the sound or the text of a call. There is no advertising here, and nobody counts your visits.`,
@@ -37,6 +37,20 @@ const read = (site: PublicSite): Reading => {
         ),
       },
       {
+        id: 'pages',
+        title: 'What does the extension do on the pages I open?',
+        content: (
+          <Text>
+            <p>
+              It is on every website from the day you install it. The browser says that it can read and change your data
+              on all websites. It waits there for your keys. It takes the text you selected when you press a key or a
+              button of Party, and sends nothing before that.
+            </p>
+            <p>In the settings of the extension you can turn the keys off for one website or for all of them.</p>
+          </Text>
+        ),
+      },
+      {
         id: 'sent',
         title: 'What is sent for an answer?',
         content: (
@@ -50,17 +64,27 @@ const read = (site: PublicSite): Reading => {
             </p>
             <Cases>
               <li>Your question, and earlier messages of the same conversation or notes about them.</li>
-              <li>With text from a web page: the paragraphs around it, the title and the address of the page.</li>
-              <li>A picture that you took or chose, without the place and the camera it came from.</li>
+              <li>
+                With text from a web page: the paragraphs around it, the title and the address of the page. With text
+                from another program: the title of its window.
+              </li>
+              <li>
+                A picture that you took or chose, without the place and the camera it came from. Alt+X in the extension
+                takes everything you see of the page, and Ctrl+2 in the Windows app takes the whole screen. Both are
+                sent at once, so look at what is open before you press them.
+              </li>
               <li>
                 In a call: the question, up to 8,000 characters that were said before it, and your note. The Windows app
                 does this by itself for every question it hears, unless you turn that off before you start. The
-                extension does it only when you ask for it. The sound goes to our own server, never to an AI company.
+                extension does it when you press the button for a question, or by itself for every question if you turn
+                that on. The sound goes to our own server, never to an AI company.
               </li>
               <li>
                 Your resume, if you upload one: its text, once, without email addresses, phone numbers and links. Your
-                name can be in it. Later questions carry your field and a few sentences about you, which you see in the
-                settings and can remove.
+                name can be in it. Party keeps your field and nearly everything the resume says about your work,
+                projects, skills and studies, up to 12,000 characters. Later questions carry both, but not when a text
+                is only translated, rewritten, improved or summarized. You see both in the settings of the programs and
+                can change or clear them.
               </li>
             </Cases>
             <p>
@@ -136,8 +160,8 @@ const read = (site: PublicSite): Reading => {
             <Cases>
               <li>See it: your conversations are in both programs, your plans and orders in your account.</li>
               <li>
-                Correct it: your name in the <To to="/account/settings">settings</To>, what answers know about you in
-                the programs.
+                Correct it: your name in the <To to="/account/settings">settings</To>, your field and what Party knows
+                about you in the settings of the programs.
               </li>
               <li>
                 Delete it: one conversation, all of them, or your <To to="/account/settings#leave">whole account</To>.
@@ -158,7 +182,8 @@ const read = (site: PublicSite): Reading => {
           <Text>
             <p>
               Your password is stored in a form from which nobody can read it. In Party, only you can open your
-              conversations and pictures: the pages of our administrators do not show them.
+              conversations, your pictures and what Party knows about you: our administrators do not get to see them
+              there.
             </p>
             <p>
               They are not encrypted in our database, though. Whoever runs the server could read them there. If somebody
@@ -193,19 +218,21 @@ function Kept({ site: { conversation_days: days, image_days } }: { site: PublicS
   const rows: [what: ReactNode, why: string, time: string][] = [
     ['Name, email address and password', 'So that you can sign in', 'Until you delete your account'],
     [
-      'Settings, your field and what answers know about you',
+      'Settings, your field and what Party knows about you, also from your resume',
       'So that answers fit you',
-      'Until you change them or delete your account',
+      'Until you change or clear them, or delete your account. The file of the resume is not kept',
     ],
     [
       'Conversations',
       'So that you can open them again',
-      days === null ? 'Until you delete them' : `${countOf(days, 'day')}, or until you delete them`,
+      days === null
+        ? 'Until you delete them'
+        : `${countOf(days, 'day')} after you last used them, or until you delete them`,
     ],
     [
       'Pictures',
       'To answer the question about them',
-      `Gone after the answer. If you turn on "Keep pictures": ${countOf(image_days, 'day')}`,
+      `Gone after the answer. If you turn on "Keep pictures with conversations": ${countOf(image_days, 'day')}`,
     ],
     ['Sound and text of a call', 'To show you what was said', 'Never stored'],
     [

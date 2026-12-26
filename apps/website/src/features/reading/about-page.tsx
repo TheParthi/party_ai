@@ -15,7 +15,7 @@ const read = (site: PublicSite): Reading => ({
   lead: site.business_name
     ? `Party is made and run by ${site.business_name}.`
     : 'Party is new. The name of who runs it has not been entered here yet.',
-  rest: 'It answers the question in front of you: on a web page, on your screen or in a call. Nothing happens before you press a key.',
+  rest: 'It answers the question in front of you: on a web page, on your screen or in a call. Nothing is sent before you press a key.',
   parts: [
     {
       id: 'what',
@@ -53,7 +53,7 @@ const read = (site: PublicSite): Reading => ({
       content: (
         <div className="max-w-2xl space-y-7">
           <Case title="You start it">
-            Party does nothing before you press a key, press Send or start listening.{' '}
+            Party sends nothing before you press a key, press Send or start listening.{' '}
             <To to="/privacy#sent">See what is sent</To>
           </Case>
           <Case title="Others can see it">

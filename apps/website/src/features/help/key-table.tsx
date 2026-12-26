@@ -7,7 +7,9 @@ const EXTENSION = [
   ['Alt+T', 'Translate it'],
   ['Alt+R', 'Rewrite it'],
   ['Alt+C', 'Write a program for it'],
-  ['Alt+X', 'Answer a part of the page as a picture'],
+  ['Alt+X', 'Answer the page you see, as a picture'],
+  ['Alt+Shift+X', 'Answer a part of the page as a picture'],
+  ['Alt+W', 'Ask about it in the panel'],
   ['Alt+H', 'Hide or show the answer'],
   ['Alt+Q', 'Show or hide the panel'],
 ]

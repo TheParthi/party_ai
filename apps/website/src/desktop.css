@@ -44,6 +44,14 @@
   .bar-chip:hover {
     background: rgb(255 255 255 / 0.22);
   }
+  /* The Windows application is black, white and grey. Its keys and its main button are too. */
+  .bar-chip .keys > span,
+  .bar-chip:active > .keys > span {
+    translate: none;
+    background: rgb(0 0 0 / 0.55);
+    box-shadow: none;
+    color: inherit;
+  }
   .bar-light {
     position: relative;
     width: 22px;
@@ -73,7 +81,7 @@
   .shutter {
     position: absolute;
     inset: 0;
-    border: 4px solid var(--signal);
+    border: 4px solid var(--ink);
     border-radius: 14px;
     background: rgb(235 235 235 / 0.5);
     animation: shutter 700ms ease-out forwards;
@@ -117,4 +125,12 @@
   to {
     box-shadow: 0 0 0 9px color-mix(in srgb, var(--signal) 45%, transparent);
   }
+}
+/* Outside of the layer, because it changes the look of a shared button. */
+.bar-button.bar-button {
+  background: #f6f6f7;
+  color: #0a0a0a;
+}
+.bar-button.bar-button:hover {
+  background: #d9d9db;
 }

@@ -5,17 +5,23 @@ const TOP = 900
 const label = `Bar chart of rain in millimetres: ${CHART.map(({ month, rain }) => `${month} ${rain}`).join(', ')}`
 
 /** An ordinary picture on the page. Party reads it as a picture, not as text. */
-export function Chart({ chosen, onChoose }: { chosen: boolean; onChoose: () => void }) {
+export function Chart({ chosen, onTake, onDraw }: { chosen: boolean; onTake: () => void; onDraw: () => void }) {
   return (
     <figure
       className={`rounded-sm outline-2 outline-offset-6 ${chosen ? 'outline-(--selection)' : 'outline-transparent'}`}
     >
       <figcaption className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
         <span className="text-lg leading-snug font-semibold sm:text-xl">{PASSAGES.chart}</span>
-        <button type="button" onClick={onChoose} className="paper-button">
-          <Keys keys="Alt+X" className="text-sm pointer-coarse:hidden" />
-          Take a picture of the chart
-        </button>
+        <span className="flex flex-wrap gap-x-4">
+          <button type="button" onClick={onTake} className="paper-button">
+            <Keys keys="Alt+X" className="text-sm pointer-coarse:hidden" />
+            Take a picture of the page
+          </button>
+          <button type="button" onClick={onDraw} className="paper-button">
+            <Keys keys="Alt+Shift+X" className="text-sm pointer-coarse:hidden" />
+            Only a part
+          </button>
+        </span>
       </figcaption>
       <div
         role="img"

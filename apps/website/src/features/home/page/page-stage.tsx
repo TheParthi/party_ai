@@ -34,14 +34,15 @@ export function PageStage({ ready = true }: { ready?: boolean }) {
   }
 
   function run(action: ActionId) {
-    if (action === 'picture') {
-      setOpen(null)
-      setChoosing(true)
-      return
-    }
     // A key that has nothing to say about this text takes the text it is made for.
     const passage = selected && ANSWERS[selected][action] ? selected : passageFor(action)
     show(passage, action)
+  }
+
+  /** Only a part of the page: the visitor drags over it. */
+  function draw() {
+    setOpen(null)
+    setChoosing(true)
   }
 
   function show(passage: PassageId, action: ActionId) {
@@ -62,6 +63,10 @@ export function PageStage({ ready = true }: { ready?: boolean }) {
     if (key === 'H') {
       if (open) setHidden(!hidden)
       return open !== null
+    }
+    if (key === 'Shift+X') {
+      draw()
+      return true
     }
     const action = (Object.keys(ACTIONS) as ActionId[]).find((id) => ACTIONS[id].key === key)
     if (action) run(action)
@@ -133,7 +138,7 @@ export function PageStage({ ready = true }: { ready?: boolean }) {
         </div>
         <div className="relative mt-7">
           <div ref={chart}>
-            <Chart chosen={selected === 'chart'} onChoose={() => run('picture')} />
+            <Chart chosen={selected === 'chart'} onTake={() => run('picture')} onDraw={draw} />
           </div>
           {open?.passage === 'chart' && below('chart')}
         </div>

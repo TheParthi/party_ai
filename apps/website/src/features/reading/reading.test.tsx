@@ -38,10 +38,14 @@ test('a name without an address asks only for the address', async () => {
 
 test('the times are the ones that an administrator has set', async () => {
   open('/privacy', { conversation_days: 90, image_days: 1 })
-  expect(await box()).toHaveTextContent('We keep your conversations for 90 days')
+  expect(await box()).toHaveTextContent('We keep your conversations for 90 days after you last used them')
   const kept = within(await part('What do you keep, and how long?'))
-  expect(kept.getByRole('row', { name: /^Conversations/ })).toHaveTextContent('90 days, or until you delete them')
-  expect(kept.getByRole('row', { name: /^Pictures/ })).toHaveTextContent('If you turn on "Keep pictures": 1 day')
+  expect(kept.getByRole('row', { name: /^Conversations/ })).toHaveTextContent(
+    '90 days after you last used them, or until you delete them',
+  )
+  expect(kept.getByRole('row', { name: /^Pictures/ })).toHaveTextContent(
+    'If you turn on "Keep pictures with conversations": 1 day',
+  )
   expect(kept.getByRole('row', { name: /^Sound/ })).toHaveTextContent('Never stored')
 })
 
@@ -75,7 +79,9 @@ test('a call: which program asks by itself, and where the sound goes', async () 
   open('/privacy')
   const sent = await part('What is sent for an answer?')
   expect(sent).toHaveTextContent('The Windows app does this by itself for every question it hears')
-  expect(sent).toHaveTextContent('The extension does it only when you ask for it')
+  expect(sent).toHaveTextContent(
+    'The extension does it when you press the button for a question, or by itself for every question if you turn that on',
+  )
   expect(sent).toHaveTextContent('goes to our own server, never to an AI company')
 })
 

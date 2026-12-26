@@ -47,7 +47,7 @@ function Consent({ onStart, onClose }: { onStart: () => void; onClose: () => voi
             interview that does not allow help.
           </p>
         </div>
-        <Button variant="primary" className="h-12 px-5" onClick={onStart}>
+        <Button variant="primary" className="bar-button h-12 px-5" onClick={onStart}>
           They know. Start listening
         </Button>
       </div>
@@ -62,9 +62,7 @@ function Conversation({ call, onClose }: { call: CallState; onClose?: () => void
       <div className="min-h-32 space-y-2 border-b px-4 py-3.5">
         {question ? (
           <>
-            <p className="text-sm leading-normal">
-              <span className="bg-selection box-decoration-clone px-1 py-0.5">{question.text}</span>
-            </p>
+            <p className="text-sm leading-normal font-medium">{question.text}</p>
             <p className="text-lg leading-snug font-medium">
               {question.answer || <span className="text-muted">Thinking</span>}
             </p>

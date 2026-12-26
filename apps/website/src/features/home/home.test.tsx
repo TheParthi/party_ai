@@ -55,6 +55,10 @@ test('a picture of the chart can be taken without a mouse', async () => {
   const { actor } = openSite('/')
   const page = await demo()
   await pressAlt('KeyX')
+  expect(within(page).getByRole('status')).toHaveTextContent(/^Answer: July, with 840 mm/)
+  // With Shift, only a part: the page waits for a drag, or for this button.
+  fireEvent.keyDown(window, { code: 'KeyX', altKey: true, shiftKey: true })
+  expect(within(page).getByRole('status')).toHaveTextContent('Drag over the chart')
   await actor.click(within(page).getByRole('button', { name: 'Take all of it' }))
   expect(within(page).getByRole('status')).toHaveTextContent(/^Answer: July, with 840 mm/)
 })
