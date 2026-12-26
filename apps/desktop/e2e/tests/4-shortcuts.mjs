@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pause, readSettings, sourceFile, until } from '../app.mjs'
+import { pause, readSettings, sourceFile, takesRecording, until } from '../app.mjs'
 import { answered, go, signIn } from '../steps.mjs'
 import { isShown, quickPanel, win32, windowsOf } from '../win32.mjs'
 
@@ -18,6 +18,7 @@ const shortcuts = Object.fromEntries(ACTIONS.map((action, at) => [action, { keys
 export const settings = { welcomed: true, startMinimized: true, shortcutsOn: true, shortcuts }
 
 export default async function ({ test, stack, app: first, restart }) {
+  if (!takesRecording) return test('shortcuts', () => test.leaveOut('Only a debug build takes a stand-in for the program in front.'))
   let app = first
   let { page } = app
   const panel = () => app.windowNamed('panel')

@@ -130,7 +130,7 @@ try {
       await tab('Text')
       await bar.getByRole('textbox').fill('What is a closure?')
       await bar.keyboard.press('Enter')
-      await bar.getByRole('link', { name: 'Buy Pro' }).waitFor()
+      await bar.getByRole('link', { name: 'Order Pro' }).waitFor()
     })
     await allow(free, { period_days: free.period_days, text_limit: 100, image_limit: free.image_limit, audio_minutes: free.audio_minutes })
     if (process.argv[3]) {
