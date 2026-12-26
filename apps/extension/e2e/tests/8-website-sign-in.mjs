@@ -80,7 +80,8 @@ export default async function ({ test, stack, browser }) {
     await until(async () => (await browser.storage()).session.auth?.user.email === stack.user.email, 'the session')
     await connect.close()
     await page.bringToFront()
-    panel = await browser.openPanel()
+    // Chrome brings the panel back with its tab, as it was closed while out of sight.
+    panel = await browser.panel()
     await panel.seen('New conversation')
   })
 
