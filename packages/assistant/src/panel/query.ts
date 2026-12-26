@@ -48,4 +48,6 @@ export const usePublicSite = () =>
   useQuery({
     queryKey: ['public-site', getBackendUrl()],
     queryFn: () => api.get<Schema<'PublicSite'>>('/public/site'),
+    // Whoever only has Google finds no way in without it, so it is asked for until it is known.
+    refetchInterval: ({ state }) => (state.data ? false : 5_000),
   })
