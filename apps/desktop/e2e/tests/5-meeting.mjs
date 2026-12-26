@@ -21,9 +21,11 @@ export default async function ({ test, stack, gate, restart }) {
   const app = await restart({ sound })
   const { page } = app
   const title = async () => (await windowsOf(app.child.pid)).filter(({ title }) => title.includes('Listening')).length
+  let began = 0
   const start = async () => {
     await page.getByRole('checkbox', { name: /Everyone I will hear/ }).click()
     await page.getByRole('button', { name: 'Start listening' }).click()
+    began = Date.now()
   }
   const bar = page.getByRole('region', { name: 'Listening' })
   const transcript = page.getByRole('log')
@@ -38,6 +40,10 @@ export default async function ({ test, stack, gate, restart }) {
       assert.equal(await title(), 1, 'the taskbar says so')
     })
 
+    await test('what is said while it still connects is not lost', async () => {
+      await transcript.getByText(/good morning/i).waitFor({ timeout: 30_000 })
+    })
+
     await test('what the computer plays becomes text and a question', async () => {
       await transcript.getByText('database migration is almost finished').waitFor({ timeout: 30_000 })
       await page.getByRole('button', { name: 'Suggest an answer' }).click({ timeout: 30_000 })
@@ -45,12 +51,18 @@ export default async function ({ test, stack, gate, restart }) {
       assert.match(JSON.stringify(stack.provider.requests.at(-1).messages), /difference between a process and a thread/)
     })
 
-    await test('it goes on after the connection broke', async () => {
+    await test('it goes on after the connection broke, with what was said meanwhile', async () => {
       app.expected = [/./]
       gate.shut()
+      const early = Date.now() - began
       await bar.getByText('Reconnecting').waitFor()
+      // The next question is spoken from 18.8 to 21.7 seconds after the beginning. The one after it begins at 24.1.
+      await until(() => Date.now() - began > 22_000, 'the question to be over', 25_000)
       gate.open()
       await bar.getByText('Listening').waitFor({ timeout: 20_000 })
+      await transcript.getByText(/most difficult part of your project/i).waitFor({ timeout: 15_000 })
+      if (early < 18_500) assert.equal(await transcript.getByText(/two threads write to the same variable/i).count(), 1)
+      else console.log('        the break came too late to say something about the question before it')
     })
 
     await test('the token never reaches the page', async () => {

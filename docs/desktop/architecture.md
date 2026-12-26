@@ -59,6 +59,10 @@ across two monitors is cut at the edge of the one it was clicked on. What covers
 that Rust opens itself, so the token does not reach the page. It connects again after a break, up to eight times, with a new
 token when needed. Sound older than 20 seconds is dropped. See [the speech engine](../meetings/speech-engine.md).
 
+Through the internet it takes a second or two to connect. What is said meanwhile is kept, the newest 15 seconds of it, and goes to the server first.
+Until 26 December it was thrown away: with the server in Mumbai the first 1.4 seconds after the button were lost, and everything said while a broken
+connection was made again. What the server had not yet written down when a connection broke is still lost.
+
 Windows gives no sound at all while the computer plays nothing, not even silence. The server hears the end of a sentence by the silence after
 it, so `listening.rs` adds up to one second of silence when a source stops. After that it sends nothing, and a quiet computer uses up nothing.
 
