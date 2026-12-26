@@ -52,6 +52,7 @@ Resources:
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
+              - { Effect: Allow, Action: 's3:ListBucket', Resource: !GetAtt Bucket.Arn, Condition: { StringLike: { 's3:prefix': 'packages/*' } } }
               - { Effect: Allow, Action: 's3:GetObject', Resource: !Sub '${Bucket.Arn}/packages/*' }
               - { Effect: Allow, Action: 's3:PutObject', Resource: [!Sub '${Bucket.Arn}/backups/*', !Sub '${Bucket.Arn}/handover/*'] }
   Profile:
