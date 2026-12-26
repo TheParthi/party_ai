@@ -279,6 +279,8 @@ class PublicSite(ApiModel):
     signup_enabled: bool
     password_links: bool
     """Whether somebody who forgot their password gets a link to a new one by email."""
+    google_sign_in: bool
+    """Whether people can sign in with Google, on the website and through it in the programs."""
     online_payment: OnlinePayment
     website_url: str
     """Where people make an account. The programs lead there."""

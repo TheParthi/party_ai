@@ -12,6 +12,7 @@ import { signIn, useSession } from '@/lib/session'
 import { usePage } from '@/lib/use-page'
 import { useSite } from '../site/api'
 import { Entrance, useNext } from './entrance'
+import { Agreement, WithGoogle } from './google'
 import { emailSchema } from './schemas'
 
 const schema = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.') })
@@ -19,7 +20,7 @@ const schema = z.object({ email: emailSchema, password: z.string().min(1, 'Enter
 export function Component() {
   usePage('Sign in', 'Sign in to your Party account: your plans, what is left of them, and the downloads.')
   const session = useSession()
-  const { given } = useNext()
+  const { next, given } = useNext()
   const site = useSite().data
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } })
   const { errors, isSubmitting } = form.formState
@@ -46,6 +47,7 @@ export function Component() {
         )
       }
     >
+      <WithGoogle next={next} />
       <form onSubmit={submit} noValidate className="space-y-5">
         <Field label="Email" error={errors.email?.message}>
           {(control) => (
@@ -74,6 +76,7 @@ export function Component() {
         <Button type="submit" variant="primary" pending={isSubmitting} className="h-13 w-full text-base">
           Sign in
         </Button>
+        {site?.google_sign_in && <Agreement />}
       </form>
     </Entrance>
   )

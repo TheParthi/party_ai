@@ -13,6 +13,7 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
 const patterns = [
   ['Google API key', /\bAIza[0-9A-Za-z_-]{35}\b/],
   ['Google auth key', /\bAQ\.[0-9A-Za-z_-]{30,}/],
+  ['Secret of a Google client', /\bGOCSPX-[0-9A-Za-z_-]{20,}/],
   ['OpenAI key', /\bsk-(?!test-|fake-)[0-9A-Za-z_-]{32,}/],
   ['Grok or Groq key', /\b(xai-|gsk_)\w{32,}/],
   ['Razorpay live key', /\brzp_live_[0-9A-Za-z]{10,}/],

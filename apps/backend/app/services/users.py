@@ -1,7 +1,7 @@
 """User accounts and roles."""
 
-import secrets
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import rate_limit
 from app.core.config import Settings
-from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
+from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError, UnauthenticatedError
 from app.core.security import (
     RESET_MINUTES,
     create_reset_token,
@@ -34,10 +34,13 @@ from app.models.enums import Client, RoleName, UserStatus
 from app.schemas.identity import RegisterInput
 from app.services import plans
 from app.services.audit import Actor, AuditAction, forget, record
-from app.services.auth import IssuedTokens, open_session, revoke_sessions
+from app.services.auth import IssuedTokens, limit_sign_ins, open_session, revoke_sessions
+from app.services.google import GooglePerson
 from app.services.settings import RuntimeSettings
 
 REGISTRATIONS = rate_limit.Limit("register-ip", 10, 3_600)
+JUST_SIGNED_IN = timedelta(minutes=15)
+"""Stands in for the password where an account has none."""
 
 
 async def set_role(
@@ -55,14 +58,19 @@ async def create_user(
     *,
     email: str,
     full_name: str,
-    password: str,
+    password: str | None,
     role: RoleName,
     assigned_by: uuid.UUID | None = None,
+    google_id: str | None = None,
 ) -> User:
     user_id = await session.scalar(
         insert(User)
         .values(
-            id=uuid.uuid4(), email=email, full_name=full_name, password_hash=await hash_password(password)
+            id=uuid.uuid4(),
+            email=email,
+            full_name=full_name,
+            password_hash=await hash_password(password) if password else None,
+            google_id=google_id,
         )
         .on_conflict_do_nothing(index_elements=[User.email])
         .returning(User.id)
@@ -83,10 +91,7 @@ async def register(
     client: Client,
 ) -> IssuedTokens:
     """Somebody makes their own account on the website, and is signed in at once."""
-    if not (await RuntimeSettings.load(session)).signup_enabled:
-        raise ForbiddenError("New accounts cannot be made at the moment.", code="signup_closed")
-    message = "Too many accounts were made from your network. Try again in an hour."
-    await rate_limit.hit(sessions, REGISTRATIONS, actor.ip_address or "unknown", message)
+    await _check_may_register(session, sessions, actor)
     user = await create_user(
         session, email=values.email, full_name=values.full_name, password=values.password, role=RoleName.USER
     )
@@ -94,6 +99,77 @@ async def register(
     record(session, Actor(user, actor.ip_address), AuditAction.USER_REGISTERED, resource=("user", user.id))
     await session.commit()
     return issued
+
+
+async def _check_may_register(session: AsyncSession, sessions: SessionFactory, actor: Actor) -> None:
+    if not (await RuntimeSettings.load(session)).signup_enabled:
+        raise ForbiddenError("New accounts cannot be made at the moment.", code="signup_closed")
+    message = "Too many accounts were made from your network. Try again in an hour."
+    await rate_limit.hit(sessions, REGISTRATIONS, actor.ip_address or "unknown", message)
+
+
+async def enter_with_google(
+    session: AsyncSession,
+    sessions: SessionFactory,
+    settings: Settings,
+    actor: Actor,
+    person: GooglePerson,
+    client: Client,
+) -> IssuedTokens:
+    """Sign in, and make the account or connect the one with this address when it is the first time."""
+    await limit_sign_ins(sessions, actor)
+    user = await session.scalar(select(User).where(User.google_id == person.id))
+    if user is None:
+        user = await session.scalar(select(User).where(User.email == person.email).with_for_update())
+        if user is None:
+            await _check_may_register(session, sessions, actor)
+            user = await create_user(
+                session,
+                email=person.email,
+                full_name=person.name,
+                password=None,
+                role=RoleName.USER,
+                google_id=person.id,
+            )
+            record(
+                session,
+                Actor(user, actor.ip_address),
+                AuditAction.USER_REGISTERED,
+                resource=("user", user.id),
+                details={"with": "google"},
+            )
+        elif user.status is UserStatus.ACTIVE:
+            await _connect_google(session, actor, user, person)
+    if user.status is not UserStatus.ACTIVE:
+        raise UnauthenticatedError("This account is switched off.", code="account_disabled")
+    issued = await open_session(session, settings, actor, user, client)
+    record(
+        session,
+        Actor(user, actor.ip_address),
+        AuditAction.LOGIN,
+        resource=("session", issued.session.id),
+        details={"with": "google"},
+    )
+    await session.commit()
+    return issued
+
+
+async def _connect_google(session: AsyncSession, actor: Actor, user: User, person: GooglePerson) -> None:
+    """The first time with Google for an account that exists already.
+
+    Nobody checked the address when the account was made, so somebody else may have made it and be waiting
+    with its password. Google knows whose address it is: the old password and its sessions end. An
+    administrator's account was made by hand and keeps its password, which the admin panel needs.
+    """
+    if user.google_id is not None or not person.owns_address:
+        raise ConflictError("Sign in to this account with its password.", code="use_password")
+    user.google_id = person.id
+    if user.last_login_at is None:  # made for them, and never used
+        user.full_name = person.name
+    if not user.is_admin and user.has_password:
+        user.password_hash = None
+        await _revoke_all(session, user.id, "google_connected")
+    record(session, Actor(user, actor.ip_address), AuditAction.GOOGLE_CONNECTED, resource=("user", user.id))
 
 
 async def list_users(
@@ -257,14 +333,22 @@ async def set_password(
     await session.commit()
 
 
+async def _check_is_owner(user: User, current: UserSession, password: str | None, wrong: str) -> None:
+    """Before something that cannot be undone: a program left open is not enough."""
+    if user.has_password:
+        if not await verify_password(user.password_hash, password or ""):
+            raise AppError(wrong, code="wrong_password")
+    elif current.created_at < datetime.now(UTC) - JUST_SIGNED_IN:
+        raise ForbiddenError("Sign in with Google again first.", code="sign_in_again")
+
+
 async def change_password(
-    session: AsyncSession, actor: Actor, user: User, current_session: uuid.UUID, current: str, new: str
+    session: AsyncSession, actor: Actor, user: User, current: UserSession, password: str | None, new: str
 ) -> None:
     """Also signs out every other session of the account."""
-    if not await verify_password(user.password_hash, current):
-        raise AppError("The current password is not correct.", code="wrong_password")
+    await _check_is_owner(user, current, password, "The current password is not correct.")
     user.password_hash = await hash_password(new)
-    await _revoke_all(session, user.id, "password_changed", keep=current_session)
+    await _revoke_all(session, user.id, "password_changed", keep=current.id)
     record(session, actor, AuditAction.PASSWORD_CHANGED, resource=("user", user.id))
     await session.commit()
 
@@ -296,7 +380,8 @@ async def password_letter(session: AsyncSession, settings: Settings, actor: Acto
     record(session, Actor(ip_address=actor.ip_address), AuditAction.PASSWORD_LINK, resource=resource)
     await session.commit()
     # Behind the #, so that it is in no log of a server.
-    link = f"{settings.website_url}/new-password#{create_reset_token(settings, user.id, user.password_hash)}"
+    token = create_reset_token(settings, user.id, user.password_hash or "")
+    link = f"{settings.website_url}/new-password#{token}"
     return LETTER.format(link=link, minutes=RESET_MINUTES, website=settings.website_url)
 
 
@@ -309,7 +394,7 @@ async def reset_password(
     if (
         user is None
         or user.status is not UserStatus.ACTIVE
-        or not reset_token_is_good(settings, token, user.password_hash)
+        or not reset_token_is_good(settings, token, user.password_hash or "")
     ):
         raise AppError("This link no longer works. Ask for a new one.", code="link_not_valid")
     user.password_hash = await hash_password(password)
@@ -329,14 +414,15 @@ _GOES_WITH_THE_ACCOUNT = (
 )
 
 
-async def delete_account(session: AsyncSession, actor: Actor, user: User, password: str) -> None:
+async def delete_account(
+    session: AsyncSession, actor: Actor, user: User, current: UserSession, password: str | None
+) -> None:
     """Somebody leaves for good. What they wrote and who they were cannot be brought back.
 
     Orders and usage figures stay, because the books and the budgets need them, without telling whose they
     were.
     """
-    if not await verify_password(user.password_hash, password):
-        raise AppError("The password is not correct.", code="wrong_password")
+    await _check_is_owner(user, current, password, "The password is not correct.")
     await session.refresh(user, with_for_update=True)
     if user.status is UserStatus.DELETED:
         return  # a second click
@@ -351,7 +437,7 @@ async def delete_account(session: AsyncSession, actor: Actor, user: User, passwo
     await forget(session, user)
     user.email = f"deleted-{user.id.hex}@deleted.invalid"
     user.full_name = "Deleted account"
-    user.password_hash = await hash_password(secrets.token_urlsafe(32))
+    user.password_hash = user.google_id = None
     user.status = UserStatus.DELETED
     user.preferences = {}
     user.last_login_at = None

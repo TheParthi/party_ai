@@ -16,8 +16,10 @@ What protects the platform today, and what does not yet.
 | Extension | Uses a cookie of its own, see [authentication](../extension/authentication.md) and [extension security](extension-security.md) |
 | Website | A cookie of its own too. Signing in there gives no session in the admin panel |
 | New accounts | Anybody can make one while it is allowed, always as an ordinary user. 10 in an hour for each internet address |
+| Google | OpenID Connect with a code, PKCE, `state` and `nonce`. The answer comes from Google straight to the server, which checks issuer, audience, time and `nonce`. Accounts are found by Google's number for the person, not by the email address. An existing account is joined only when Google runs the mailbox itself (Gmail, Workspace); its old password and sessions end then, because somebody else could have registered the address. The secret never leaves the server |
+| Programs through the website | The program holds a secret, the page only a number, and both show the same code. The session goes to whoever has the secret, once, within 10 minutes, and only after the person pressed **Yes, sign in** on the website |
 | Forgotten password | A link by email, signed with the server's secret and tied to the present password: it works once and for 30 minutes, and never after another change. It is behind the `#` of the address, so no server logs it, and the page takes it out of the address. The answer is the same for unknown addresses, and the email is sent after it. In an hour 3 links for each email address and 10 for each internet address. Without a mail server an administrator sets a new password. Both end every session and are in the audit log |
-| Deleting an account | Needs the password, 5 tries in 15 minutes. Not possible for administrators |
+| Deleting an account | Needs the password, 5 tries in 15 minutes. Without a password: a sign-in that is less than 15 minutes old. Not possible for administrators |
 | Ending a session | Checked in the database on every request, so logout, deactivation and role changes act at once |
 
 ## Authorization
@@ -70,7 +72,7 @@ Budgets, per-request limits and the kill switch are described in
 ## Known limitations
 
 - **No second factor.** Whoever reads somebody's email can get into their account.
-- **Email addresses are not verified**, so somebody can register with that of another person. The owner of the address can take the account over with the link for a forgotten password.
+- **Email addresses are not verified** when an account is made with a password, so somebody can register with that of another person. The owner of the address can take the account over with the link for a forgotten password, or with Google.
 - **One person can make several accounts** and get the free limits again. Only the limit for each internet address slows that down.
 - **Refunds are made by hand** in the dashboard of Razorpay, and somebody has to end the plan. Payments made outside of Razorpay are confirmed by hand, and nothing checks them.
 - **The KEK is an environment variable.** Whoever controls the server process can decrypt provider keys.

@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { Button } from '@ui/button'
 import { cn } from '@ui/lib/utils'
 import { ErrorState, Notice } from '@ui/states'
+import { UsageLine } from '../allowance'
 import { useChat } from '../chat'
 import { isBlank } from '../header'
 import { MODES, modeOf, preloadModes } from '../modes/registry'
@@ -10,7 +11,8 @@ import { useConfig } from '../query'
 import { stopChoosing, update, useWorkspace } from '../workspace'
 
 /** The lower part of the panel: how to ask, and the field that goes with it. */
-export function ComposerDock() {
+/** `usage` can be left out where the program shows it in a place of its own. */
+export function ComposerDock({ usage = true }: { usage?: boolean }) {
   const { mode, notice } = useWorkspace()
   useEffect(() => {
     const idle = requestIdleCallback(() => void preloadModes().catch(() => undefined))
@@ -40,6 +42,7 @@ export function ComposerDock() {
         )}
         <CurrentMode />
       </div>
+      {usage && <UsageLine className="mt-1" />}
     </section>
   )
 }

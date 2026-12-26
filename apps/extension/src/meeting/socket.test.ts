@@ -45,7 +45,27 @@ test('the token travels in the first message, never in the address', async () =>
   socket.send(sound)
   latest().ready()
   socket.send(sound)
-  expect(latest().sent).toEqual([{ token: 'token-1', sources: ['MEETING'] }, sound])
+  expect(latest().sent).toEqual([{ token: 'token-1', sources: ['MEETING'] }, sound, sound])
+})
+
+test('what is said while there is no connection goes to the server first, the newest 15 seconds of it', async () => {
+  const { socket } = await listening()
+  const piece = (number: number) => new Uint8Array([0, number])
+  const sounds = () => latest().sent.filter((one) => one instanceof Uint8Array).map((one) => one[1])
+  for (let i = 1; i <= 152; i += 1) socket.send(piece(i))
+  latest().ready()
+  expect(sounds()).toHaveLength(150)
+  expect([sounds()[0], sounds().at(-1)]).toEqual([3, 152])
+  latest().onclose?.()
+  socket.send(piece(1))
+  socket.pause()
+  socket.send(piece(2))
+  socket.resume()
+  await vi.advanceTimersByTimeAsync(500)
+  socket.send(piece(3))
+  latest().ready()
+  socket.send(piece(4))
+  expect(sounds()).toEqual([1, 3, 4])
 })
 
 test('a broken connection is made again, and a pause survives it', async () => {

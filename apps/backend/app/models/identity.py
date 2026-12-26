@@ -21,7 +21,10 @@ class User(UuidMixin, TimestampMixin, Base):
 
     email: Mapped[str] = mapped_column(String(254), unique=True)
     full_name: Mapped[str] = mapped_column(String(120))
-    password_hash: Mapped[str] = mapped_column(String(255))
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    """Null for people who sign in with Google and never chose a password."""
+    google_id: Mapped[str | None] = mapped_column(String(255), unique=True)
+    """Their account at Google, which stays the same when they change their address there."""
     status: Mapped[UserStatus] = enum_column(UserStatus, default=UserStatus.ACTIVE)
     theme: Mapped[Theme] = enum_column(Theme, default=Theme.DARK)
     preferences: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
@@ -35,6 +38,10 @@ class User(UuidMixin, TimestampMixin, Base):
         lazy="selectin",
         viewonly=True,
     )
+
+    @property
+    def has_password(self) -> bool:
+        return self.password_hash is not None
 
     @property
     def role_names(self) -> set[RoleName]:
@@ -94,3 +101,17 @@ class RefreshToken(UuidMixin, CreatedMixin, Base):
     replaced_by_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("refresh_tokens.id", ondelete="SET NULL")
     )
+
+
+class BrowserSignIn(UuidMixin, CreatedMixin, Base):
+    """A program waits for somebody to agree on the website. See ``app.services.browser_sign_in``."""
+
+    __tablename__ = "browser_sign_ins"
+
+    client: Mapped[Client] = enum_column(Client)
+    code: Mapped[str] = mapped_column(String(8))
+    """Shown by the program and by the page, so that people see which sign-in they agree to."""
+    secret_hash: Mapped[bytes] = mapped_column(LargeBinary(32), unique=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    """Who agreed."""
+    expires_at: Mapped[datetime]

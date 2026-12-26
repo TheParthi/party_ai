@@ -8,7 +8,7 @@ import { followSession, getWorkspace, update } from '@/panel/workspace'
 import { App } from '../app'
 import type { Shortcut, Shortcuts } from '../native'
 import { loadSettings } from '../settings'
-import { ALLOWANCE, Rust } from '../test/rust'
+import { ALLOWANCE, Rust, SITE } from '../test/rust'
 import { getBar, resetBar, resizeCard, SMALLEST } from './store'
 
 const row = (action: Shortcut['action'], keys: string | null, change: Partial<Shortcut> = {}): Shortcut => ({ action, keys, enabled: true, default: keys, warning: null, problem: null, ...change })
@@ -184,16 +184,66 @@ test.each([
   else expect(plan.queryByRole('link')).not.toBeInTheDocument()
 })
 
-test('a question that the plan no longer covers offers the plans', async () => {
-  const message = 'You have used all 20 answers to text of your plan. They start anew on 11 January.'
-  rust.http['POST /answer/text/stream'] = () => ({ status: 402, body: { error: { code: 'allowance_used', message } } })
+const [TEXT, IMAGE, AUDIO] = ALLOWANCE.allowances as [(typeof ALLOWANCE.allowances)[0], (typeof ALLOWANCE.allowances)[0], (typeof ALLOWANCE.allowances)[0]]
+const MESSAGE = 'You have used all 20 answers to text of your plan. They start anew on 11 January.'
+const usedUp = () => ({ status: 402, body: { error: { code: 'allowance_used', message: MESSAGE } } })
+
+test('a question that the plan no longer covers offers the plans, and is answered once one is paid', async () => {
+  rust.http['GET /public/site'] = () => ({ body: SITE })
+  rust.http['GET /account/allowance'] = planOf({ allowances: [{ ...TEXT, used: 20 }, IMAGE, AUDIO] })
+  rust.http['POST /answer/text/stream'] = usedUp
   const user = await start()
   await pill()
   await tell('send')
   await user.type(await screen.findByLabelText('Your question'), 'One more?{Enter}')
-  expect(await screen.findByText(message)).toBeInTheDocument()
-  expect(await screen.findByRole('link', { name: 'See plans' })).toHaveAttribute('target', '_blank')
-  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  expect(await screen.findByText(MESSAGE)).toBeInTheDocument()
+  const plans = within(await screen.findByRole('region', { name: 'Plans' }))
+  const buy = plans.getByRole('link', { name: 'Buy Plus' })
+  expect(buy).toHaveAttribute('href', 'http://localhost:5200/pricing?plan=plus')
+  expect(buy).toHaveAttribute('target', '_blank')
+  expect(within(await pill()).getByText('0 text')).toHaveClass('text-danger')
+  // Paid in the browser. The person comes back, and does not have to ask again.
+  const sent = answers('/answer/text/stream')
+  rust.http['GET /account/allowance'] = planOf({ source: 'PLAN', plan_name: 'Plus', allowances: [{ ...TEXT, used: 0, limit: 500 }, IMAGE, AUDIO] })
+  fireEvent.focus(window)
+  expect(await screen.findByText('Forty-two.')).toBeInTheDocument()
+  expect(sent).toHaveLength(1)
+  expect(screen.queryByRole('region', { name: 'Plans' })).not.toBeInTheDocument()
+  expect(await within(await pill()).findByText('500 text')).toBeInTheDocument()
+})
+
+test('the pill shows what is left of the plan, and reads it again after every answer', async () => {
+  const read = vi.fn(planOf({}))
+  rust.http['GET /account/allowance'] = read
+  answers('/answer/auto')
+  await start()
+  const bar = await pill()
+  const left = await within(bar).findByTitle('Left: 17 of 20 text, 1 of 5 pictures, 12 of 15 minutes')
+  expect(left).toHaveTextContent('17 text, 1 picture, 12 min left')
+  expect(within(left).getByText('1 picture')).toHaveClass('text-warning')
+  expect(within(left).getByText('17 text')).not.toHaveClass('text-warning')
+  const before = read.mock.calls.length
+  rust.http['GET /account/allowance'] = read.mockImplementation(planOf({ allowances: [{ ...TEXT, used: 4 }, IMAGE, AUDIO] }))
+  await tell('selection', { action: 'ANSWER', selection: { text: 'Six times seven?', title: '', url: '' } })
+  expect(await within(bar).findByText('16 text')).toBeInTheDocument()
+  expect(read.mock.calls.length).toBe(before + 1)
+})
+
+test.each([
+  [{ source: 'ADMINISTRATOR', allowances: ALLOWANCE.allowances.map((one) => ({ ...one, limit: null })) }, 'No limits'],
+  [{ source: 'NONE', plan_name: null, renews_at: null, allowances: ALLOWANCE.allowances.map((one) => ({ ...one, used: 0, limit: 0 })) }, 'No plan yet'],
+  [{ source: 'PLAN', allowances: [{ ...TEXT, limit: null }, { ...IMAGE, used: 0, limit: 1500 }, { ...AUDIO, limit: null }] }, '1,500 pictures left'],
+])('the pill tells every kind of plan (%#)', async (change, words) => {
+  rust.http['GET /account/allowance'] = planOf(change)
+  await start()
+  await waitFor(async () => expect((await pill()).querySelector('.left')).toHaveTextContent(new RegExp(`^${words}$`)))
+})
+
+test('what is left is no guess: nothing is shown before the server has said it, or without a server', async () => {
+  rust.http['GET /account/allowance'] = () => null
+  await start()
+  await waitFor(() => expect(rust.requests.some(({ url }) => url.endsWith('/account/allowance'))).toBe(true))
+  expect((await pill()).querySelector('.left')).toBeNull()
 })
 
 test('the banner says when an administrator has not set up a model', async () => {
@@ -226,7 +276,7 @@ test('settings are saved with the account, and the opacity on this computer', as
   fireEvent.change(screen.getByRole('slider', { name: 'Chat opacity' }), { target: { value: '80' } })
   expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.8')
   await waitFor(() => expect(rust.called('settings_change').at(-1)).toEqual({ change: { opacity: 80 } }))
-  expect(screen.getByText('v0.18.2')).toBeInTheDocument()
+  expect(screen.getByText('v0.18.3')).toBeInTheDocument()
 })
 
 test('a resume is uploaded, and what was found can be corrected and removed', async () => {
@@ -506,6 +556,39 @@ test('while it listens, one key answers what was just said, and others go throug
   await tell('listen')
 })
 
+test('while it listens the minutes are counted, and the plans are offered when nothing is left', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] })
+  onTestFinished(() => void vi.useRealTimers())
+  const say = hears()
+  rust.http['GET /public/site'] = () => ({ body: SITE })
+  rust.http['GET /account/allowance'] = planOf({})
+  await start()
+  const bar = await pill()
+  await tell('listen')
+  await screen.findByRole('heading', { name: 'Do the others know?' })
+  await tell('listen')
+  await waitFor(() => expect(rust.called('listen_start')).toHaveLength(1))
+  await say({ type: 'ready' })
+  expect(await within(await pill()).findByText('12 min')).toBeInTheDocument()
+  rust.http['GET /account/allowance'] = planOf({ allowances: [{ ...TEXT, used: 20 }, IMAGE, { ...AUDIO, used: 210 }] })
+  await act(() => vi.advanceTimersByTimeAsync(60_000))
+  expect(await within(await pill()).findByText('11 min')).toBeInTheDocument()
+
+  // The answers to text run out first, then the minutes.
+  rust.http['POST /answer/meeting'] = usedUp
+  await say({ type: 'final', source: 'MEETING', number: 0, text: 'What is a join?', start: 0, end: 1 })
+  await say({ type: 'question', source: 'MEETING', number: 0, text: 'What is a join?', category: 'TECHNICAL', start: 0 })
+  const suggestion = within(await screen.findByRole('group', { name: 'Suggestion' }))
+  expect(await suggestion.findByText(MESSAGE)).toBeInTheDocument()
+  expect(await suggestion.findByRole('link', { name: 'Buy Plus' })).toBeInTheDocument()
+
+  rust.http['GET /account/allowance'] = planOf({ allowances: [TEXT, IMAGE, { ...AUDIO, used: 900 }] })
+  await say({ type: 'ended', problem: 'You have used all 15 minutes of listening of your plan.' })
+  expect(await within(bar.isConnected ? bar : await pill()).findByText('0 min')).toHaveClass('text-danger')
+  expect(await screen.findByText('You have used all 15 minutes of listening of your plan.')).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Buy Plus' })).toBeInTheDocument()
+})
+
 test('what was said in one breath before the question goes with it', async () => {
   const say = hears()
   const sent = answers('/answer/meeting')
@@ -596,6 +679,68 @@ test('Escape stops the answer first, then closes the card', async () => {
   expect(getWorkspace().view).toBe('chat')
 })
 
+/** Somebody who signs in on the website. `agree` and `refuse` are what happens there. */
+function website() {
+  const signedIn = rust.auth
+  rust.auth = null
+  rust.http['GET /public/site'] = () => ({ body: SITE })
+  let answer!: { resolve: (reply: object) => void; reject: (problem: string) => void }
+  rust.commands.session_sign_in_with_browser = (args) =>
+    new Promise((resolve, reject) => {
+      answer = { resolve, reject }
+      ;(args.codes as { onmessage: (code: string) => void }).onmessage('KX4-9TP')
+    })
+  return {
+    agree: () => {
+      rust.auth = signedIn
+      return act(async () => answer.resolve({ status: 200, headers: {}, body: '' }))
+    },
+    refuse: (message: string) => act(async () => answer.resolve({ status: 410, headers: {}, body: JSON.stringify({ error: { code: 'sign_in_over', message } }) })),
+    fail: (problem: string) => act(async () => answer.reject(problem)),
+  }
+}
+
+test('Google and every other way to sign in are on the website, and the bar gets small meanwhile', async () => {
+  const { agree, refuse } = website()
+  const user = await start()
+  await user.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+  // The card would lie over the page to sign in on.
+  expect(screen.queryByText('Sign in to continue')).not.toBeInTheDocument()
+  const status = within(await pill()).getByRole('status')
+  await waitFor(() => expect(status).toHaveTextContent('Go on in your browser The page there shows the same codeKX4-9TP'))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  const [{ id }] = rust.called('session_sign_in_with_browser') as [{ id: string }]
+  expect(rust.called('session_stop_waiting')).toEqual([{ id }])
+  expect(await screen.findByText('Sign in to continue')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Continue with Google' }))
+  await refuse('This sign-in is over. Start again.')
+  expect(await screen.findByRole('alert')).toHaveTextContent('This sign-in is over. Start again.')
+  await user.click(screen.getByRole('button', { name: 'Continue with Google' }))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  await agree()
+  await waitFor(async () => expect(within(await pill()).getByRole('status')).toHaveTextContent('Waiting for input'))
+  expect(rust.called('session_stop_waiting')).toHaveLength(1)
+})
+
+test('somebody without a password comes back after the session has ended', async () => {
+  const { agree, fail } = website()
+  const signedIn = { accessToken: 'session-0', user: (await import('../test/rust')).USER }
+  rust.auth = signedIn
+  const user = await start()
+  await pill()
+  await act(() => rust.emit('session-changed', { auth: null, expired: true }))
+  rust.auth = null
+  expect(await screen.findByText(/^Your session ended/)).toBeInTheDocument()
+  expect(await screen.findByText('or with your password')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Continue with Google' }))
+  await fail('Windows could not open your browser.')
+  expect(await screen.findByText('Windows could not open your browser.')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Continue with Google' }))
+  await agree()
+  await waitFor(async () => expect(within(await pill()).getByRole('status')).toHaveTextContent('Waiting for input'))
+})
+
 test('signing in happens in the bar', async () => {
   const signedIn = rust.auth
   rust.auth = null
@@ -607,6 +752,8 @@ test('signing in happens in the bar', async () => {
   const user = await start()
   expect(await screen.findByText('Sign in to continue')).toBeInTheDocument()
   expect(await screen.findByRole('link', { name: 'Make a free one on the website' })).toHaveAttribute('href', 'http://localhost:5200/signup')
+  // This server does not say that it offers it.
+  expect(screen.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Hide Party' }))
   expect(rust.called('panel_hide')).toHaveLength(1)
   await user.click(screen.getByRole('button', { name: 'Log in' }))

@@ -16,6 +16,8 @@
     "allow-session-auth",
     "allow-session-set-user",
     "allow-session-sign-in",
+    "allow-session-sign-in-with-browser",
+    "allow-session-stop-waiting",
     "allow-session-renew",
     "allow-session-sign-out",
     "allow-session-forget",

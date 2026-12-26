@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-APP_VERSION = "0.18.2"
+APP_VERSION = "0.18.3"
 # In the container image the application sits at /srv/app, where there is no .env to find.
 _PARENTS = Path(__file__).resolve().parents
 REPOSITORY_ROOT = _PARENTS[4] if len(_PARENTS) > 4 else _PARENTS[-1]
@@ -86,6 +86,13 @@ class Settings(BaseSettings):
     razorpay_api_url: str = "https://api.razorpay.com"
     """Only the tests change it."""
 
+    google_client_id: str = ""
+    """People can sign in with Google when it and the secret are set. It is public: Google shows it."""
+    google_client_secret: SecretStr = SecretStr("")
+    google_sign_in_url: str = "https://accounts.google.com/o/oauth2/v2/auth"
+    google_token_url: str = "https://oauth2.googleapis.com/token"  # noqa: S105
+    """Only the tests change these two."""
+
     mail_host: str = ""
     """An SMTP server. With it, people who forgot their password get a link by email. Empty: they write to
     you, and an administrator sets a new password."""
@@ -151,6 +158,14 @@ class Settings(BaseSettings):
             raise ValueError("RAZORPAY_KEY_ID must begin with rzp_test_ or rzp_live_")
         return value
 
+    @field_validator("google_client_id")
+    @classmethod
+    def check_google_id(cls, value: str) -> str:
+        # As with Razorpay: a secret in the wrong line must not become public.
+        if value and not re.fullmatch(r"[\w-]+\.apps\.googleusercontent\.com", value):
+            raise ValueError("GOOGLE_CLIENT_ID must end with .apps.googleusercontent.com")
+        return value
+
     @field_validator("mail_from")
     @classmethod
     def check_sender(cls, value: str) -> str:
@@ -170,6 +185,12 @@ class Settings(BaseSettings):
     def check_razorpay_keys(self) -> Self:
         if bool(self.razorpay_key_id) != bool(self.razorpay_key_secret.get_secret_value()):
             raise ValueError("RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET belong together: set both or none")
+        return self
+
+    @model_validator(mode="after")
+    def check_google_keys(self) -> Self:
+        if bool(self.google_client_id) != bool(self.google_client_secret.get_secret_value()):
+            raise ValueError("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET belong together: set both or none")
         return self
 
     @model_validator(mode="after")
@@ -202,6 +223,8 @@ class Settings(BaseSettings):
             problems.append("RAZORPAY_KEY_ID must be a live key")
         if not self.razorpay_api_url.startswith("https://"):
             problems.append("RAZORPAY_API_URL must use https")
+        if any(not url.startswith("https://") for url in (self.google_sign_in_url, self.google_token_url)):
+            problems.append("GOOGLE_SIGN_IN_URL and GOOGLE_TOKEN_URL must use https")
         if problems:
             raise ValueError("Unsafe production configuration: " + "; ".join(problems))
         return self

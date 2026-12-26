@@ -2,6 +2,7 @@
 //!
 //! The sound is never written to a file. The connection is made here, so that the token does not reach a window.
 
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -28,6 +29,9 @@ const RATE: u32 = 16_000;
 const PIECE: usize = 1_600;
 /// Messages that may wait while the connection is slow. Older sound is of no use.
 const MAX_WAITING: usize = 200;
+/// Messages of each source that are kept while there is no connection. Through the internet it takes a second or two to make
+/// one, and what is said meanwhile counts too. The server lets 20 seconds wait, so 15 leave room for what follows.
+const KEPT: usize = 150;
 const RETRIES: u32 = 8;
 /// After stopping, the last words may take this long.
 const LAST_WORDS: Duration = Duration::from_secs(8);
@@ -324,6 +328,8 @@ struct Talk {
     sources: Vec<Source>,
     events: Channel<Value>,
     sounds: async_mpsc::Receiver<Vec<u8>>,
+    /// Heard while there was no connection. It goes to the server first.
+    kept: VecDeque<Vec<u8>>,
     orders: async_mpsc::UnboundedReceiver<Order>,
     /// Dropping it closes the microphone and the speaker.
     devices: Option<mpsc::Sender<()>>,
@@ -335,10 +341,11 @@ impl Talk {
     async fn run(&mut self) -> Result<(), String> {
         let mut failures = 0;
         let mut is_first = true;
+        let most = KEPT * self.sources.len();
         loop {
             let connection = tokio::select! {
                 connection = connect_as_user(&self.app, &self.sources) => connection?,
-                ended = wait_for_end(&mut self.orders, &mut self.paused, &mut self.sounds) => return ended,
+                ended = wait_for_end(&mut self.orders, &mut self.paused, &mut self.sounds, &mut self.kept, most) => return ended,
             };
             if let Some((mut socket, ready)) = connection {
                 failures = 0;
@@ -358,7 +365,7 @@ impl Talk {
             let wait = Duration::from_millis(500 * 2u64.pow(failures - 1)).min(Duration::from_secs(15));
             tokio::select! {
                 _ = tokio::time::sleep(wait) => {}
-                ended = wait_for_end(&mut self.orders, &mut self.paused, &mut self.sounds) => return ended,
+                ended = wait_for_end(&mut self.orders, &mut self.paused, &mut self.sounds, &mut self.kept, most) => return ended,
             }
         }
     }
@@ -385,7 +392,7 @@ impl Talk {
                     Some(_) => Ok(()),
                     None => return Ok(true),
                 },
-                Some(sound) = self.sounds.recv(), if until.is_none() => {
+                Some(sound) = next_sound(&mut self.kept, &mut self.sounds), if until.is_none() => {
                     if self.paused { Ok(()) } else { socket.send(Message::binary(sound)).await }
                 }
                 event = next(socket) => match event {
@@ -405,11 +412,20 @@ impl Talk {
     }
 }
 
-/// While there is no connection: follows orders and lets sound go. Returns when listening is over.
+async fn next_sound(kept: &mut VecDeque<Vec<u8>>, sounds: &mut async_mpsc::Receiver<Vec<u8>>) -> Option<Vec<u8>> {
+    match kept.pop_front() {
+        Some(sound) => Some(sound),
+        None => sounds.recv().await,
+    }
+}
+
+/// While there is no connection: follows orders and keeps the newest sound. Returns when listening is over.
 async fn wait_for_end(
     orders: &mut async_mpsc::UnboundedReceiver<Order>,
     paused: &mut bool,
     sounds: &mut async_mpsc::Receiver<Vec<u8>>,
+    kept: &mut VecDeque<Vec<u8>>,
+    most: usize,
 ) -> Result<(), String> {
     loop {
         tokio::select! {
@@ -419,7 +435,12 @@ async fn wait_for_end(
                 Some(Order::Fail(problem)) => return Err(problem),
                 Some(Order::Stop) | None => return Ok(()),
             },
-            Some(_) = sounds.recv() => {}
+            Some(sound) = sounds.recv() => if !*paused {
+                kept.push_back(sound);
+                if kept.len() > most {
+                    kept.pop_front();
+                }
+            }
         }
     }
 }
@@ -474,7 +495,7 @@ pub async fn listen_start(
     ready.await.unwrap_or_else(|_| Err("The sound could not be opened.".into()))?;
     let owner = window.label().to_string();
     show_listening(&app, &owner, true);
-    let mut talk = Talk { app, sources, events, sounds, orders, devices: Some(close), paused: false };
+    let mut talk = Talk { app, sources, events, sounds, kept: VecDeque::new(), orders, devices: Some(close), paused: false };
     tauri::async_runtime::spawn(async move {
         let ended = talk.run().await;
         show_listening(&talk.app, &owner, false);
@@ -588,6 +609,38 @@ mod tests {
             line.fill(now + Duration::from_millis(9));
         }
         assert!(samples_of(&mut sounds)[20..].iter().all(|sample| (8_100..8_300).contains(sample)));
+    }
+
+    #[test]
+    fn what_is_said_while_it_connects_goes_to_the_server_first() {
+        let (sound, mut sounds) = async_mpsc::channel(MAX_WAITING);
+        let (order, mut orders) = async_mpsc::unbounded_channel();
+        let mut kept = VecDeque::new();
+        // Reads everything that is there, and then nothing happens until the connection stands.
+        let mut connects = |paused: &mut bool| {
+            tauri::async_runtime::block_on(async {
+                let waiting = wait_for_end(&mut orders, paused, &mut sounds, &mut kept, 3);
+                assert!(tokio::time::timeout(Duration::from_millis(50), waiting).await.is_err(), "it goes on");
+            });
+        };
+        let mut paused = false;
+        for piece in 1..=5 {
+            sound.try_send(vec![piece]).unwrap();
+        }
+        connects(&mut paused);
+        order.send(Order::Pause).unwrap();
+        connects(&mut paused);
+        sound.try_send(vec![6]).unwrap();
+        connects(&mut paused);
+        order.send(Order::Resume).unwrap();
+        connects(&mut paused);
+        sound.try_send(vec![7]).unwrap();
+        let mut next = || tauri::async_runtime::block_on(next_sound(&mut kept, &mut sounds)).unwrap();
+        assert_eq!(
+            [next(), next(), next(), next()],
+            [[3], [4], [5], [7]],
+            "the newest, without what came in the pause, and then what follows"
+        );
     }
 
     /// Opens what the computer plays, and throws it away. Left out by default, as a test should not touch the user's sound.

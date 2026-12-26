@@ -1,5 +1,7 @@
 import { QueryClient, useQuery } from '@tanstack/react-query'
+import type { Schema } from '@quickassist/shared-types'
 import { api, ApiError } from '@/api/client'
+import { getBackendUrl } from '@/api/session'
 import { readyTasks, rememberReady, type AssistantConfig } from '@/shared/ready'
 
 export const queryClient = new QueryClient({
@@ -39,4 +41,11 @@ export const useConfig = () =>
       rememberReady(readyTasks(config))
       return config
     },
+  })
+
+/** What the server tells everybody: its website, its prices, and how people can sign in. Another server has others. */
+export const usePublicSite = () =>
+  useQuery({
+    queryKey: ['public-site', getBackendUrl()],
+    queryFn: () => api.get<Schema<'PublicSite'>>('/public/site'),
   })

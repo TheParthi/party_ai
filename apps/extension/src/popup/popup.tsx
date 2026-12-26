@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Captions, Code, Crop, Settings, TextSelect, type LucideIcon } from 'lucide-react'
 import { Button } from '@ui/button'
+import { allowanceTone, describeTracker, isUsedUp, type ProductAccess } from '@ui/lib/allowance'
 import { cn } from '@ui/lib/utils'
 import { api } from '@/api/client'
 import { useSession, type SessionState } from '@/api/session'
@@ -34,8 +35,10 @@ function usePage() {
   return page
 }
 
-function useReady(signedIn: boolean) {
+/** What the server can do, and where its website is. */
+function useServer(signedIn: boolean) {
   const [ready, setReady] = useState(lastReady)
+  const [website, setWebsite] = useState('')
   useEffect(() => {
     if (!signedIn) return
     api.get<AssistantConfig>('/assistant/config').then(
@@ -43,11 +46,25 @@ function useReady(signedIn: boolean) {
         const tasks = readyTasks(config)
         rememberReady(tasks)
         setReady(tasks)
+        setWebsite(config.website_url)
       },
       (error) => logError('popup', error),
     )
   }, [signedIn])
-  return ready
+  return { ready, website }
+}
+
+/** Undefined until the server has answered, so that no number is ever a guess. */
+function useAccess(signedIn: boolean) {
+  const [access, setAccess] = useState<ProductAccess | null>()
+  useEffect(() => {
+    if (!signedIn) return
+    api.get<ProductAccess>('/account/allowance').then(setAccess, (error) => {
+      setAccess(null)
+      logError('popup', error)
+    })
+  }, [signedIn])
+  return access
 }
 
 /** Chrome opens the panel only while it handles the click, so nothing may be awaited before `open`. */
@@ -60,7 +77,9 @@ export function Popup() {
   const page = usePage()
   const session = useSession()
   const keys = useKeys()
-  const ready = useReady(session.status === 'signed-in')
+  const isSignedIn = session.status === 'signed-in'
+  const { ready, website } = useServer(isSignedIn)
+  const access = useAccess(isSignedIn)
   const selection = page?.selection ?? null
   const tabId = page?.tab.id
   const [isOpen, setIsOpen] = useState(false)
@@ -114,6 +133,7 @@ export function Popup() {
           </Row>
         )}
       </div>
+      {isSignedIn && access !== null && <Left access={access} website={website} />}
       <footer className="flex items-center gap-2 py-1.5 pr-1.5 pl-4">
         <p className="min-w-0 flex-1 truncate text-xs text-muted">{describe(session)}</p>
         <Button variant="ghost" size="sm" disabled={!page} onClick={go({ kind: 'settings' })}>
@@ -122,6 +142,29 @@ export function Popup() {
         </Button>
       </footer>
     </main>
+  )
+}
+
+/** What is left of the plan, in the words of the panel. */
+function Left({ access, website }: { access?: ProductAccess; website: string }) {
+  // Keeps the place, so that nothing moves under the mouse.
+  if (!access) return <p className="min-h-10 border-b" />
+  const tracker = describeTracker(access.allowances)
+  const tones = access.allowances.map(allowanceTone)
+  const isShort = access.source === 'NONE' || access.allowances.some(isUsedUp)
+  return (
+    <div className="flex min-h-10 items-center gap-2 border-b py-1.5 pr-1.5 pl-4">
+      <p className={cn('min-w-0 flex-1 text-xs tabular-nums', tones.includes('danger') ? 'text-danger' : tones.includes('warning') ? 'text-warning' : 'text-muted')}>
+        {access.source === 'NONE' ? 'No plan yet' : tracker ? `Left: ${tracker}` : 'No limits'}
+      </p>
+      {isShort && /^https?:\/\//.test(website) && (
+        <Button asChild variant="secondary" size="sm">
+          <a href={`${website}/pricing`} target="_blank" rel="noopener noreferrer">
+            See plans
+          </a>
+        </Button>
+      )}
+    </div>
   )
 }
 

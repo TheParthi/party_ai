@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use reqwest::header::{HeaderMap, SET_COOKIE};
 use reqwest::{Client, Method, Response, redirect};
@@ -25,10 +25,23 @@ const CLIENT: (&str, &str) = ("X-QA-Client", "desktop");
 const COOKIE: &str = "qa_desktop_refresh";
 const API: &str = "/api/v1/";
 /// These answer with tokens or need the cookie, so only this module calls them.
-const RESERVED: [&str; 3] = ["/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout"];
+const RESERVED: [&str; 5] = [
+    "/api/v1/auth/login",
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/logout",
+    "/api/v1/auth/browser",
+    "/api/v1/auth/browser/finish",
+];
 const SENT_HEADERS: [&str; 2] = ["content-type", "accept"];
 const SHOWN_HEADERS: [&str; 3] = ["content-type", "retry-after", "x-request-id"];
 const UNREACHABLE: &str = "The backend could not be reached. Check that it is running and try again.";
+const UNEXPECTED: &str = "The server did not answer as expected.";
+const OVER: &str = "This sign-in is over. Start again.";
+const PATIENCE: Duration = Duration::from_secs(30);
+/// How often the server is asked whether somebody has agreed in the browser.
+const ASK_AGAIN: Duration = if cfg!(test) { Duration::from_millis(20) } else { Duration::from_secs(2) };
+/// After "too many requests".
+const SLOWLY: Duration = if cfg!(test) { Duration::from_millis(60) } else { Duration::from_secs(10) };
 
 struct Live {
     label: String,
@@ -50,6 +63,9 @@ pub struct Session {
     exchange: tokio::sync::Mutex<()>,
     labels: AtomicU64,
     running: Mutex<HashMap<String, oneshot::Sender<()>>>,
+    /// The sign-in that waits for the browser, by the name its window gave it. Only the newest: its page is the one in
+    /// front. Dropping the sender ends the waiting.
+    waiting: Mutex<Option<(String, oneshot::Sender<()>)>>,
 }
 
 /// What a window may know about the session.
@@ -97,6 +113,20 @@ struct Issued {
     user: Value,
 }
 
+/// A sign-in on the website. Whoever has the secret gets the session, so it is treated like a token.
+#[derive(Deserialize)]
+struct Begun {
+    secret: String,
+    url: String,
+    code: String,
+    expires_in: u64,
+}
+
+#[derive(Deserialize)]
+struct Site {
+    website_url: String,
+}
+
 impl Session {
     pub fn new(vault: Vault, backend: &str) -> Self {
         let http = Client::builder()
@@ -114,6 +144,7 @@ impl Session {
             exchange: Default::default(),
             labels: AtomicU64::new(1),
             running: Default::default(),
+            waiting: Default::default(),
         }
     }
 
@@ -147,6 +178,8 @@ impl Session {
     }
 
     fn forget(&self) {
+        // What somebody agrees to now belongs to the server that was chosen before.
+        *self.waiting.lock().unwrap() = None;
         *self.tokens.lock().unwrap() = Tokens::default();
         if let Err(error) = self.vault.clear() {
             eprintln!("The stored session could not be removed: {error}");
@@ -167,23 +200,86 @@ impl Session {
 
     async fn sign_in(&self, backend: &str, credentials: &Value) -> Result<Plain, String> {
         let request = self.http.post(format!("{backend}/api/v1/auth/login")).header(CLIENT.0, CLIENT.1).json(credentials);
-        let response = request.timeout(Duration::from_secs(30)).send().await.map_err(|_| UNREACHABLE)?;
+        let response = request.timeout(PATIENCE).send().await.map_err(|_| UNREACHABLE)?;
         if !response.status().is_success() {
-            return Ok(Plain {
-                status: response.status().as_u16(),
-                headers: shown(response.headers()),
-                body: response.text().await.unwrap_or_default(),
-            });
+            return Ok(refusal(response).await);
         }
-        self.accept(backend, response).await?;
-        Ok(Plain { status: 200, headers: HashMap::new(), body: String::new() })
+        self.accept(backend, response).await
     }
 
-    async fn accept(&self, backend: &str, response: Response) -> Result<(), String> {
+    /// Through the website, where every way to sign in is offered, such as Google. `show` gets the code that the page
+    /// and this program both show, `open` the address of the page. Ends when somebody has agreed there, or when nobody
+    /// will any more.
+    async fn sign_in_with_browser(
+        &self,
+        id: &str,
+        backend: &str,
+        show: impl FnOnce(&str),
+        open: impl FnOnce(&Url) -> Result<(), String>,
+    ) -> Result<Plain, String> {
+        let (stop, stopped) = oneshot::channel();
+        *self.waiting.lock().unwrap() = Some((id.into(), stop));
+        let result = tokio::select! {
+            result = self.wait_for_browser(backend, show, open) => result,
+            _ = stopped => Err(OVER.into()),
+        };
+        self.stop_waiting(id);
+        result
+    }
+
+    /// Does nothing when a newer sign-in has taken the place of this one.
+    fn stop_waiting(&self, id: &str) {
+        self.waiting.lock().unwrap().take_if(|(own, _)| own == id);
+    }
+
+    async fn wait_for_browser(
+        &self,
+        backend: &str,
+        show: impl FnOnce(&str),
+        open: impl FnOnce(&Url) -> Result<(), String>,
+    ) -> Result<Plain, String> {
+        let request = |method: Method, path: &str| {
+            self.http.request(method, format!("{backend}/api/v1/{path}")).header(CLIENT.0, CLIENT.1).timeout(PATIENCE)
+        };
+        let begin = request(Method::POST, "auth/browser").send();
+        let (begun, site) = tokio::try_join!(begin, request(Method::GET, "public/site").send()).map_err(|_| UNREACHABLE)?;
+        if !begun.status().is_success() {
+            return Ok(refusal(begun).await);
+        }
+        let begun = begun.json::<Begun>().await.map_err(|_| UNEXPECTED)?;
+        let site = site.json::<Site>().await.map_err(|_| UNEXPECTED)?;
+        let page = page_of(&begun.url, &site.website_url).ok_or("The server named a page that is not on its website.")?;
+        show(&begun.code);
+        open(&page)?;
+
+        let end = Instant::now() + Duration::from_secs(begun.expires_in);
+        let mut wait = ASK_AGAIN;
+        while Instant::now() < end {
+            tokio::time::sleep(wait).await;
+            wait = ASK_AGAIN;
+            let asked = request(Method::POST, "auth/browser/finish").json(&json!({ "secret": begun.secret })).send().await;
+            // Without an answer there is time: the person is still busy in the browser.
+            let Ok(response) = asked else { continue };
+            if response.status().is_success() {
+                return self.accept(backend, response).await;
+            }
+            let refusal = refusal(response).await;
+            match refusal.status {
+                429 => wait = SLOWLY,
+                500.. => (),
+                _ if refusal.code().as_deref() == Some("not_confirmed") => (),
+                _ => return Ok(refusal),
+            }
+        }
+        Err(OVER.into())
+    }
+
+    /// Keeps the session that an answer brings. What is left of the answer is for a window.
+    async fn accept(&self, backend: &str, response: Response) -> Result<Plain, String> {
         let refresh = refresh_cookie(response.headers()).ok_or("The server did not start a session for this application.")?;
-        let issued = response.json::<Issued>().await.map_err(|_| "The server did not answer as expected.")?;
+        let issued = response.json::<Issued>().await.map_err(|_| UNEXPECTED)?;
         self.keep(backend, refresh, issued);
-        Ok(())
+        Ok(Plain { status: 200, headers: HashMap::new(), body: String::new() })
     }
 
     /// Exchanges the refresh token. `failed` is the label the server refused: when another window has already
@@ -203,7 +299,7 @@ impl Session {
             let status = response.status().as_u16();
             if response.status().is_success() {
                 return match self.accept(&saved.backend, response).await {
-                    Ok(()) => Reply { ok: true, ..Reply::default() },
+                    Ok(_) => Reply { ok: true, ..Reply::default() },
                     Err(problem) => refused(502, "unknown", &problem),
                 };
             }
@@ -277,6 +373,21 @@ fn head(events: &Channel<InvokeResponseBody>, status: u16, headers: HashMap<Stri
     events.send(InvokeResponseBody::Json(head)).map_err(|error| error.to_string())
 }
 
+impl Plain {
+    fn code(&self) -> Option<String> {
+        let body: Value = serde_json::from_str(&self.body).ok()?;
+        body["error"]["code"].as_str().map(str::to_owned)
+    }
+}
+
+async fn refusal(response: Response) -> Plain {
+    Plain {
+        status: response.status().as_u16(),
+        headers: shown(response.headers()),
+        body: response.text().await.unwrap_or_default(),
+    }
+}
+
 fn refused(status: u16, code: &str, problem: &str) -> Reply {
     Reply { ok: false, problem: Some(problem.into()), status: Some(status), code: Some(code.into()) }
 }
@@ -302,10 +413,27 @@ fn refresh_cookie(headers: &HeaderMap) -> Option<String> {
 fn allowed_url(backend: &str, url: &str) -> Result<Url, String> {
     let url = Url::parse(url).map_err(|_| "This address is not valid.")?;
     let same = url.origin().ascii_serialization() == backend;
-    if !same || !url.path().starts_with(API) || RESERVED.contains(&url.path().trim_end_matches('/')) {
+    let path = url.path().trim_end_matches('/');
+    // The server reads "%6C" as a letter, so a path with it could be a reserved one. None of ours needs that.
+    if !same || !path.starts_with(API) || path.contains('%') || RESERVED.contains(&path) {
         return Err("This request is not allowed.".into());
     }
     Ok(url)
+}
+
+/// The page to open, if it is on the website that the server names to everybody.
+fn page_of(url: &str, website: &str) -> Option<Url> {
+    let (page, website) = (Url::parse(url).ok()?, Url::parse(website).ok()?);
+    (matches!(page.scheme(), "http" | "https") && page.origin() == website.origin()).then_some(page)
+}
+
+/// Tests write the address to a file, because a browser would open on the screen of whoever works at this computer.
+fn open_in_browser(page: &Url) -> Result<(), String> {
+    #[cfg(debug_assertions)]
+    if let Some(file) = std::env::var_os("QUICKASSIST_TEST_BROWSER") {
+        return std::fs::write(file, page.as_str()).map_err(|error| error.to_string());
+    }
+    tauri_plugin_opener::open_url(page, None::<&str>).map_err(|_| "Windows could not open your browser.".into())
 }
 
 /// Only https, or http on this computer. The window checks the same and explains it better.
@@ -370,6 +498,30 @@ pub async fn session_sign_in(
         announce(&app, &session, false);
     }
     Ok(result)
+}
+
+/// Opens the website and waits until the person has agreed there. `codes` gets what both places show meanwhile.
+#[tauri::command]
+pub async fn session_sign_in_with_browser(
+    app: AppHandle,
+    session: State<'_, Session>,
+    store: State<'_, Store>,
+    id: String,
+    codes: Channel<String>,
+) -> Result<Plain, String> {
+    let show = |code: &str| {
+        let _ = codes.send(code.into());
+    };
+    let result = session.sign_in_with_browser(&id, &store.get().backend_url, show, open_in_browser).await?;
+    if result.status == 200 {
+        announce(&app, &session, false);
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+pub fn session_stop_waiting(session: State<'_, Session>, id: String) {
+    session.stop_waiting(&id);
 }
 
 #[tauri::command]
@@ -454,6 +606,9 @@ mod tests {
             "http://localhost:8200/api/v1/../../docs",
             "http://localhost:8200/api/v1/auth/refresh",
             "http://localhost:8200/api/v1/auth/login/",
+            "http://localhost:8200/api/v1/auth/%6Cogin",
+            "http://localhost:8200/api/v1/auth/browser",
+            "http://localhost:8200/api/v1/auth/browser/finish",
             "http://localhost:8200/api/v1/x/../auth/refresh",
             "file:///c:/windows/win.ini",
         ] {
@@ -543,6 +698,135 @@ mod tests {
         assert_eq!(away.renew(None).await.status, Some(0));
         assert!(away.can_renew());
         away.forget();
+    }
+
+    /// A server with a website. `page` is where it sends people, `finish` how it answers a program that asks for its
+    /// session: the last one again and again. An empty one breaks the connection. Everything it was asked is kept.
+    async fn website(page: &'static str, finish: &'static [&'static str]) -> (String, Arc<Mutex<Vec<String>>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let seen = asked.clone();
+        tokio::spawn(async move {
+            let mut number = 0;
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut request = String::new();
+                let mut buffer = [0; 4096];
+                // The body can come after the head.
+                while !request.contains("\r\n\r\n") || (request.contains("application/json") && !request.ends_with('}')) {
+                    let length = stream.read(&mut buffer).await.unwrap();
+                    request += &String::from_utf8_lossy(&buffer[..length]);
+                }
+                let (status, body) = if request.starts_with("GET /api/v1/public/site ") {
+                    ("200 OK", r#"{"website_url":"http://localhost:5200"}"#.to_string())
+                } else if request.starts_with("POST /api/v1/auth/browser ") {
+                    ("201 Created", format!(r#"{{"secret":"hidden","url":"{page}","code":"KX4-9TP","expires_in":600}}"#))
+                } else {
+                    number += 1;
+                    let status = finish[(number - 1).min(finish.len() - 1)];
+                    let code = if status.starts_with("409") { "not_confirmed" } else { "sign_in_over" };
+                    let refused = format!(r#"{{"error":{{"code":"{code}","message":"No."}}}}"#);
+                    let issued = r#"{"access_token":"access","csrf_token":"c","user":{"id":1}}"#.to_string();
+                    (status, if status.starts_with("200") { issued } else { refused })
+                };
+                seen.lock().unwrap().push(request);
+                if !status.is_empty() {
+                    let head = format!("Set-Cookie: qa_desktop_refresh=r1\r\nContent-Length: {}\r\nConnection: close", body.len());
+                    stream.write_all(format!("HTTP/1.1 {status}\r\n{head}\r\n\r\n{body}").as_bytes()).await.unwrap();
+                }
+            }
+        });
+        (origin, asked)
+    }
+
+    const PAGE: &str = "http://localhost:5200/connect/7";
+    fn nobody(name: &str, backend: &str) -> Session {
+        Session::new(Vault::new(&format!("ai.quickassist.desktop.unit-test-{name}")), backend)
+    }
+
+    #[tokio::test]
+    async fn whoever_agrees_on_the_website_is_signed_in_here() {
+        let (origin, asked) = website(PAGE, &["409 Conflict", "", "429 Too Many Requests", "503 Unavailable", "200 OK"]).await;
+        let session = nobody("agreed", &origin);
+        let (mut code, mut opened) = (String::new(), String::new());
+        let show = |shown: &str| code = shown.into();
+        let open = |page: &Url| {
+            opened = page.to_string();
+            Ok(())
+        };
+        assert_eq!(session.sign_in_with_browser("a", &origin, show, open).await.unwrap().status, 200);
+        assert_eq!((code.as_str(), opened.as_str()), ("KX4-9TP", PAGE));
+        assert_eq!(session.auth().unwrap().access_token, "session-1");
+        assert_eq!(session.vault.read().unwrap().refresh, "r1");
+        assert!(session.waiting.lock().unwrap().is_none());
+        session.forget();
+
+        let asked = asked.lock().unwrap();
+        assert_eq!(asked.len(), 7);
+        for request in asked.iter() {
+            assert!(request.contains("x-qa-client: desktop"));
+            // It is in the body of the requests that ask for the session, and in no address.
+            assert_eq!(request.ends_with(r#"{"secret":"hidden"}"#), request.starts_with("POST /api/v1/auth/browser/finish "));
+            assert!(!request.lines().next().unwrap().contains("hidden"));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_sign_in_that_was_refused_ends() {
+        let (origin, asked) = website(PAGE, &["409 Conflict", "410 Gone"]).await;
+        let session = nobody("refused", &origin);
+        let result = session.sign_in_with_browser("a", &origin, |_| (), |_| Ok(())).await.unwrap();
+        assert_eq!((result.status, result.code().as_deref()), (410, Some("sign_in_over")));
+        assert!(session.auth().is_none() && asked.lock().unwrap().len() == 4);
+    }
+
+    #[tokio::test]
+    async fn only_a_page_of_the_website_is_opened() {
+        let (origin, asked) = website("https://other.example/connect/7", &["200 OK"]).await;
+        let open = |_: &Url| panic!("it was opened");
+        let show = |_: &str| panic!("its code was shown");
+        assert!(nobody("page", &origin).sign_in_with_browser("a", &origin, show, open).await.is_err());
+        assert_eq!(asked.lock().unwrap().len(), 2);
+
+        assert!(page_of("https://a.example/connect/7", "https://a.example").is_some());
+        for page in ["https://a.example.b.example/x", "https://a.example@b.example/x", "http://a.example/x", "file:///c:/x", "/connect/7"] {
+            assert!(page_of(page, "https://a.example").is_none(), "{page}");
+        }
+        assert!(page_of("file:///c:/x", "file:///c:/y").is_none());
+    }
+
+    #[tokio::test]
+    async fn one_sign_in_waits_at_a_time_and_only_for_the_chosen_server() {
+        let (origin, _) = website(PAGE, &["409 Conflict"]).await;
+        let session = nobody("waiting", &origin);
+        let wait = |id| session.sign_in_with_browser(id, &origin, |_| (), |_| Ok(()));
+        let pause = |steps: u64| tokio::time::sleep(Duration::from_millis(100 * steps));
+        let isnt_over = || session.waiting.lock().unwrap().is_some();
+        let (first, second, third, ()) = tokio::join!(
+            wait("a"),
+            async {
+                pause(1).await;
+                wait("b").await
+            },
+            async {
+                pause(3).await;
+                wait("c").await
+            },
+            async {
+                pause(2).await;
+                // Its window has not heard yet that another one took its place.
+                session.stop_waiting("a");
+                assert!(isnt_over());
+                session.stop_waiting("b");
+                assert!(!isnt_over());
+                pause(2).await;
+                assert!(isnt_over());
+                session.forget();
+            }
+        );
+        for result in [first, second, third] {
+            assert_eq!(result.err().as_deref(), Some(OVER));
+        }
     }
 
     #[test]

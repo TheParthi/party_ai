@@ -93,6 +93,13 @@ export const native = {
   auth: () => invoke<Auth | null>('session_auth'),
   setUser: (label: string, user: Auth['user']) => invoke<void>('session_set_user', { label, user }),
   signIn: (credentials: object) => invoke<PlainResponse>('session_sign_in', { credentials }),
+  /** Resolves when the person has agreed on the website, or will not any more. `id` is for `stopWaiting`. */
+  signInWithBrowser: (id: string, onCode: (code: string) => void) => {
+    const codes = new Channel<string>()
+    codes.onmessage = onCode
+    return invoke<PlainResponse>('session_sign_in_with_browser', { id, codes })
+  },
+  stopWaiting: (id: string) => invoke<void>('session_stop_waiting', { id }),
   renew: (failed: string | null) => invoke<Reply>('session_renew', { failed }),
   signOut: () => invoke<void>('session_sign_out'),
   forget: () => invoke<void>('session_forget'),

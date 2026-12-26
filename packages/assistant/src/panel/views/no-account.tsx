@@ -1,15 +1,8 @@
 /** Below the sign-in form: where an account comes from. On the website, or from the administrator when that is closed. */
-import { useQuery } from '@tanstack/react-query'
-import type { Schema } from '@quickassist/shared-types'
-import { api } from '@/api/client'
-import { getBackendUrl } from '@/api/session'
+import { usePublicSite } from '../query'
 
 export function NoAccount({ className }: { className?: string }) {
-  // Another server has another website.
-  const { data: site, isPending } = useQuery({
-    queryKey: ['public-site', getBackendUrl()],
-    queryFn: () => api.get<Schema<'PublicSite'>>('/public/site'),
-  })
+  const { data: site, isPending } = usePublicSite()
   // A server from before there was a website does not name one.
   const address = site?.signup_enabled && /^https?:\/\//.test(site.website_url ?? '') ? site.website_url : null
   if (isPending) return <p className={className}>&nbsp;</p>

@@ -95,3 +95,37 @@ describe('deleting the account', () => {
     expect(screen.queryByRole('button', { name: 'Delete my account' })).not.toBeInTheDocument()
   })
 })
+
+describe('somebody who signs in with Google and has no password', () => {
+  const withGoogle = user({ has_password: false })
+  const late = () => fail(403, 'sign_in_again', 'Sign in with Google again first.')
+
+  test('can set one', async () => {
+    const { server, actor } = openSite('/account/settings', { 'POST /auth/change-password': undefined }, withGoogle)
+    await actor.type(await screen.findByLabelText('New password'), 'four words are fine')
+    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument()
+    await actor.click(screen.getByRole('button', { name: 'Set password' }))
+    expect(await screen.findByText('Password set')).toBeVisible()
+    expect(server.calls('POST /auth/change-password')[0]!.body).toEqual({ new_password: 'four words are fine' })
+    expect(screen.getByLabelText('Current password')).toBeVisible()
+  })
+
+  test('signs in once more when the last time was too long ago', async () => {
+    const { actor } = openSite('/account/settings', { 'POST /auth/change-password': late }, withGoogle)
+    await actor.type(await screen.findByLabelText('New password'), 'four words are fine')
+    await actor.click(screen.getByRole('button', { name: 'Set password' }))
+    const link = await screen.findByRole('link', { name: 'Continue with Google' })
+    expect(link).toHaveAttribute('href', '/api/v1/auth/google?next=%2Faccount%2Fsettings')
+  })
+
+  test('deletes the account without a password', async () => {
+    const { server, router, actor } = openSite('/account/settings', { 'POST /auth/delete-account': late }, withGoogle)
+    await actor.click(await screen.findByRole('button', { name: 'Delete my account' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Delete your account?' }))
+    expect(dialog.queryByLabelText('Your password')).not.toBeInTheDocument()
+    await actor.click(dialog.getByRole('button', { name: 'Delete my account' }))
+    expect(await dialog.findByRole('link', { name: 'Continue with Google' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/account/settings')
+    expect(server.calls('POST /auth/delete-account')[0]!.body).toEqual({})
+  })
+})

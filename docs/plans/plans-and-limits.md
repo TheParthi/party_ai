@@ -25,8 +25,16 @@ For each person and product the first of these decides:
 Extras that were given to a person are added to the limits of 4 and 5. Limits of a free plan start anew after the number of days in the plan, counted from the day the
 account was made. A paid plan is for a number of days and does not renew itself.
 
-When something is used up, the server answers 402 with the code `allowance_used` and says when it starts anew. Both programs then show **See plans**, which opens
-the prices on the website.
+When something is used up, the server answers 402 with the code `allowance_used` and says when it starts anew.
+
+## What people see in the programs
+
+- **Always:** a line under the field for questions. On the free plan it says what is left, on a paid plan what is used and what is left. Pressing it opens **Usage** with all three
+  counts and the day on which they start anew.
+- **When something is used up:** the published plans with their prices, in the place of the answer. **Buy** opens the website at that plan. As soon as it is paid, the program
+  notices it and asks the question again by itself. Nobody has to type it twice. When people pay you directly, the button says **Order**.
+
+Without a published paid plan there is nothing to buy, and the program only says when the free answers start anew.
 
 ## Set prices
 
@@ -98,6 +106,14 @@ Nothing checks such a payment for you: confirm only what has arrived.
 **Users**, then the person, shows both products, what is used and when it will run out at this pace. From there you can give extra answers or minutes, lift the limits for some
 days or for good, start a plan without an order, and take each of them back. **Customers** lists everybody who made an account with their use, so
 that you see who is close to a limit. Every change is in the audit log.
+
+**One account without limits**, given on the server and before that person has signed in for the first time:
+
+```sh
+docker exec quickassist-backend-1 python -m app.cli lift-limits --email somebody@example.com
+```
+
+It makes the account if there is none, and whoever signs in to that address with Google gets it. The [budgets](../release/costs.md) count for it like for everybody.
 
 ## What limits do not replace
 

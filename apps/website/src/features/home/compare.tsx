@@ -1,4 +1,4 @@
-import { formatPrice } from '@/features/plans/format'
+import { formatPrice } from '@quickassist/ui/lib/plans'
 import { PRODUCTS, productOf, useSite, type PublicProduct } from '@/features/site/api'
 
 const ROWS = [

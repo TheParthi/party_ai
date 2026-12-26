@@ -7,6 +7,7 @@ import { formatWait } from '@ui/lib/format'
 import { Notice } from '@ui/states'
 import { ApiError } from '@/api/client'
 import { signIn } from '@/api/session'
+import { GoogleSignIn, useOffersGoogle } from './google-sign-in'
 import { NoAccount } from './no-account'
 import { ServerAddress } from './server-address'
 
@@ -62,6 +63,14 @@ export function SignInForm({ action = 'Sign in' }: { action?: string }) {
   )
 }
 
+/** Between the button of Google and the fields. */
+export function OrWithPassword() {
+  if (!useOffersGoogle()) return null
+  return (
+    <p className="flex items-center gap-3 text-sm text-muted before:flex-1 before:border-t after:flex-1 after:border-t">or with your password</p>
+  )
+}
+
 export function SignIn({ expired }: { expired: boolean }) {
   return (
     <main className="flex min-h-dvh flex-col bg-sheet min-[800px]:flex-row">
@@ -80,6 +89,8 @@ export function SignIn({ expired }: { expired: boolean }) {
               <span role="status">Your session ended. Sign in again to continue where you were.</span>
             </Notice>
           )}
+          <GoogleSignIn />
+          <OrWithPassword />
           <SignInForm />
           <NoAccount className="text-sm text-muted" />
         </div>

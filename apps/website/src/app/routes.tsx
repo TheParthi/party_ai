@@ -27,6 +27,8 @@ export const routes: RouteObject[] = [
           { path: 'signin', lazy: () => import('@/features/auth/signin-page') },
           { path: 'forgot-password', lazy: () => import('@/features/auth/forgot-password-page') },
           { path: 'new-password', lazy: () => import('@/features/auth/new-password-page') },
+          { path: 'connect/done', lazy: () => import('@/features/auth/connected-page') },
+          { path: 'connect/:id', lazy: () => import('@/features/auth/connect-page') },
           { path: 'deleted', lazy: () => import('@/features/reading/deleted-page') },
           {
             Component: RequireUser,

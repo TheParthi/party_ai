@@ -63,6 +63,11 @@ PUBLIC = {
     ("POST", "/api/v1/auth/forgot-password"),
     ("POST", "/api/v1/auth/reset-password"),
     ("GET", "/api/v1/public/site"),
+    ("GET", "/api/v1/auth/google"),
+    ("GET", "/api/v1/auth/google/callback"),
+    ("POST", "/api/v1/auth/browser"),
+    ("POST", "/api/v1/auth/browser/finish"),
+    ("GET", "/api/v1/auth/browser/{sign_in_id}"),
 }
 """Everything else needs a session. Refresh, logout and the WebSocket check theirs in their own way."""
 OWN_CHECK = {

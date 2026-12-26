@@ -47,7 +47,7 @@ export default async function ({ test, stack, gate, app: first, restart, current
     for (const secret of [...stack.serverSecrets, stack.user.password, 'eyJ']) assert.ok(!kept.includes(secret))
     app.expected = [/Content Security Policy|violates|Failed to fetch|Refused to connect|Connecting to/]
     assert.equal(await page.evaluate((url) => fetch(url).then(() => 'reached', () => 'blocked'), `${stack.origin}/api/v1/health`), 'blocked')
-    for (const url of [`${gate.origin}/api/v1/auth/refresh`, `${gate.origin}/docs`, 'https://example.com/api/v1/x']) {
+    for (const url of [`${gate.origin}/api/v1/auth/refresh`, `${gate.origin}/api/v1/auth/browser/finish`, `${gate.origin}/docs`, 'https://example.com/api/v1/x']) {
       const refused = await page.evaluate(
         (target) => window.__TAURI_INTERNALS__.invoke('http_request', { request: { id: '1', method: 'POST', url: target, token: null, headers: {}, body: null }, events: '__CHANNEL__:1' }).catch(String),
         url,

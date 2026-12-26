@@ -21,7 +21,8 @@ export function Ask() {
   const count = state.messages.length
   // Something waits to be sent, or has to be said: that needs the whole field.
   const waits = notice || excerpt || code || errorText || scan || preparing || choosing !== null || pictures.some(({ isSent }) => !isSent)
-  if (openedAt === count || waits || isBlank(state)) return <ComposerDock />
+  // What is left of the plan is in the pill already.
+  if (openedAt === count || waits || isBlank(state)) return <ComposerDock usage={false} />
   return <FollowUp onAll={() => (update({ focusQuestion: true }), setOpenedAt(count))} />
 }
 

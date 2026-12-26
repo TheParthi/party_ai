@@ -7,6 +7,7 @@ export const ACTION_LABELS: Record<string, string> = {
   'auth.logout': 'Signed out',
   'auth.refresh_token_reuse': 'Session ended: old sign-in token used again',
   'auth.password_changed': 'Changed password',
+  'auth.google_connected': 'Connected with Google',
   'auth.password_link': 'Sent a link to a new password',
   'auth.password_reset': 'Used the link to a new password',
   'user.created': 'Added user',

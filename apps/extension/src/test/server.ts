@@ -14,6 +14,7 @@ export const USER: Schema<'UserOut'> = {
   preferences: { response_style: 'BALANCED', target_language: 'English', keep_images: false, programming_language: null, detect_programming_language: true, code_level: null, code_style: null, code_order: null, answer_language: null, question_type: null, custom_instructions: '', field: '', background: '' },
   created_at: '2026-12-01T08:00:00Z',
   last_login_at: null,
+  has_password: true,
 }
 
 export const json = (body: unknown, status = 200) =>

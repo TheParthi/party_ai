@@ -23,6 +23,7 @@ class AuditAction(StrEnum):
     LOGOUT = "auth.logout"
     REFRESH_REUSE = "auth.refresh_token_reuse"
     PASSWORD_CHANGED = "auth.password_changed"
+    GOOGLE_CONNECTED = "auth.google_connected"
     PASSWORD_LINK = "auth.password_link"
     PASSWORD_RESET = "auth.password_reset"
     USER_CREATED = "user.created"

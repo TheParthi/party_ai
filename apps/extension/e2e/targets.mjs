@@ -42,6 +42,8 @@ export async function attach(browser, match) {
     if (event.sessionId !== sessionId) return
     const { id, method, params, result, error } = JSON.parse(event.message)
     if (id) {
+      // Nobody waits any more for an answer that came too late.
+      if (!waiting.has(id)) return
       const { resolve, reject } = waiting.get(id)
       waiting.delete(id)
       return error ? reject(new Error(error.message)) : resolve(result)
@@ -61,7 +63,10 @@ export async function attach(browser, match) {
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
       const id = ++last
-      waiting.set(id, { resolve, reject })
+      // Chrome never answers some commands, such as a screenshot of a panel that is out of sight.
+      const timer = setTimeout(() => waiting.delete(id) && reject(new Error(`Chrome did not answer ${method}`)), 60_000)
+      const settle = (done) => (value) => clearTimeout(timer) || done(value)
+      waiting.set(id, { resolve: settle(resolve), reject: settle(reject) })
       browser.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id, method, params }) }).catch(reject)
     })
   for (const domain of ['Runtime', 'Log', 'Network', 'Page']) await send(`${domain}.enable`)

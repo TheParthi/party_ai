@@ -11,7 +11,7 @@ import { useOnlinePayment } from '@/components/payment'
 import { Problem } from '@/components/problem'
 import { useCurrentUser } from '@/lib/session'
 import { usePage } from '@/lib/use-page'
-import { formatPrice } from '../plans/format'
+import { formatPrice } from '@quickassist/ui/lib/plans'
 import { PRODUCTS, useSite, type PublicSite } from '../site/api'
 import { useAccount, type Order } from './api'
 

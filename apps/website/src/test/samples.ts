@@ -56,6 +56,7 @@ type SiteChanges = Partial<Omit<Schema<'PublicSite'>, 'products'>> & {
 export const site = ({ extension, desktop, ...changes }: SiteChanges = {}): Schema<'PublicSite'> => ({
   signup_enabled: true,
   password_links: true,
+  google_sign_in: true,
   online_payment: 'OFF',
   website_url: 'https://party.example',
   business_name: 'Asha Rao Software',
@@ -111,6 +112,7 @@ export function user(changes: Partial<Schema<'UserOut'>> = {}): Schema<'UserOut'
       background: '',
     },
     last_login_at: null,
+    has_password: true,
     created_at: '2026-12-01T06:00:00Z',
     ...changes,
   }

@@ -58,7 +58,7 @@ async def login(
     password: str,
     client: Client = Client.WEB,
 ) -> IssuedTokens:
-    await rate_limit.hit(sessions, LOGIN_PER_ADDRESS, actor.ip_address or "unknown", _TOO_MANY)
+    await limit_sign_ins(sessions, actor)
     await rate_limit.hit(sessions, FAILED_LOGIN_PAIR, _pair(actor, email), _TOO_MANY)
     await rate_limit.hit(sessions, FAILED_LOGIN_ACCOUNT, email, _TOO_MANY)
 
@@ -75,15 +75,23 @@ async def login(
             details={"reason": reason},
         )
         await session.commit()
-        raise UnauthenticatedError("The email or password is not correct.", code="invalid_credentials")
+        message = "The email or password is not correct."
+        if settings.google_client_id:
+            # Said to everybody, so it does not tell which accounts have no password.
+            message += " If you made your account with Google, continue with Google."
+        raise UnauthenticatedError(message, code="invalid_credentials")
 
-    if password_needs_rehash(user.password_hash):
+    if user.password_hash and password_needs_rehash(user.password_hash):
         user.password_hash = await hash_password(password)
     issued = await open_session(session, settings, actor, user, client)
     record(session, Actor(user, actor.ip_address), AuditAction.LOGIN, resource=("session", issued.session.id))
     await session.commit()
     await forgive(sessions, actor, email)
     return issued
+
+
+async def limit_sign_ins(sessions: SessionFactory, actor: Actor) -> None:
+    await rate_limit.hit(sessions, LOGIN_PER_ADDRESS, actor.ip_address or "unknown", _TOO_MANY)
 
 
 async def forgive(sessions: SessionFactory, actor: Actor, email: str) -> None:

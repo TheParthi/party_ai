@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { unreadable } from '../../../infrastructure/scripts/readable.mjs'
 import { startStack } from '../../extension/e2e/stack.mjs'
-import { clearProfile, database, openApp, pause, ports, until, writeSettings } from './app.mjs'
+import { clearProfile, database, openApp, pause, ports, takesRecording, until, writeSettings } from './app.mjs'
 import { quickPanel } from './win32.mjs'
 
 const folder = process.argv[2]
@@ -35,6 +35,10 @@ const step = async (name, action) => {
   const box = await bar.locator('.fit').boundingBox()
   console.log(name, `window ${width}x${height}${visible ? '' : ' HIDDEN'}, drawn ${box?.width}x${box?.height}`)
 }
+const plans = await stack.admin('GET', '/plans')
+const [free, pro] = ['Free', 'Pro'].map((name) => plans.find((plan) => plan.product === 'DESKTOP' && plan.name === name))
+const allow = ({ id, name, description }, more) => stack.admin('PUT', `/plans/${id}`, { name, description, is_public: true, ...more })
+await allow(pro, { price: 499, period_days: 30, text_limit: 500, image_limit: 100, audio_minutes: 300 })
 const button = (name) => bar.getByRole('button', { name })
 const menu = () => bar.getByTitle('Open the menu').click()
 const tab = (name) => bar.getByRole('tab', { name, exact: true }).click()
@@ -47,6 +51,13 @@ const theme = async (name, action) => {
 }
 try {
   await step('01-sign-in', () => bar.getByText('Sign in to continue').waitFor())
+  if (takesRecording) {
+    await step('01-in-browser', async () => {
+      await button('Continue with Google').click()
+      await bar.getByText('The page there shows the same code').waitFor()
+    })
+    await button('Cancel').click()
+  }
   await step('02-log-in', () => button('Log in').click())
   await step('03-pill', async () => {
     await bar.getByLabel('Email').fill(stack.user.email)
@@ -111,6 +122,17 @@ try {
       await menu()
       await button(/^Conversation mode/).click()
     })
+    await step(`${mode}-used-up`, async () => {
+      await allow(free, { period_days: free.period_days, text_limit: 1, image_limit: free.image_limit, audio_minutes: free.audio_minutes })
+      await menu()
+      await button(/^Send to AI/).click()
+      if (await button('New conversation').isEnabled()) await button('New conversation').click()
+      await tab('Text')
+      await bar.getByRole('textbox').fill('What is a closure?')
+      await bar.keyboard.press('Enter')
+      await bar.getByRole('link', { name: 'Buy Pro' }).waitFor()
+    })
+    await allow(free, { period_days: free.period_days, text_limit: 100, image_limit: free.image_limit, audio_minutes: free.audio_minutes })
     if (process.argv[3]) {
       await step(`${mode}-listening`, async () => {
         await button(/^They know/).click()

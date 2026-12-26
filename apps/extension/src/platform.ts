@@ -1,12 +1,13 @@
 /** The extension's side of `@/platform`. */
 import type { Auth, Platform } from '@/platform'
+import { signInWithBrowser } from './api/sign-in'
 import { forgetTokens, signIn, signOut } from './api/tokens'
 import { SelectionButtonSites } from './settings/selection-button-sites'
 import { Shortcuts } from './settings/shortcuts'
 import { WaysIn } from './settings/ways-in'
 import { receiveIntents } from './shared/intents'
 import { sendToBackground } from './shared/messages'
-import { DEFAULT_BACKEND, getAuth, getLocal, setAuth, setLocal } from './shared/storage'
+import { DEFAULT_BACKEND, getAuth, getLocal, getSignIn, setAuth, setLocal } from './shared/storage'
 import { ownTab } from './shared/panel'
 import { listen } from './meeting/listen'
 import { placeOf } from './meeting/places'
@@ -17,12 +18,15 @@ export const platform: Platform = {
   defaultBackend: DEFAULT_BACKEND,
   session: {
     load: async () => {
+      // Confirmed on the website while nothing of ours was open.
+      if (await getSignIn()) await sendToBackground({ type: 'finish-sign-in' })
       const { backendUrl, csrfToken } = await getLocal()
       return { backendUrl, canRenew: csrfToken !== null }
     },
     getAuth,
     setAuth,
     signIn,
+    signInWithBrowser,
     renew: () => sendToBackground({ type: 'renew-session' }),
     signOut,
     forget: forgetTokens,

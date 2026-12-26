@@ -10,6 +10,7 @@ import { checkConnection, useConnection } from '~/connection'
 import type { Action } from '~/native'
 import { capture, listen, pause, send } from './actions'
 import { CapsOf } from './caps'
+import { Left } from './left'
 import { openCard, openTab, useBar } from './store'
 import { useDrag } from './use-fit'
 
@@ -53,7 +54,7 @@ export function Pill() {
   }
   if (connection === 'offline') {
     return (
-      <Frame light="problem" words="Your server does not answer">
+      <Frame light="problem" words="Your server does not answer" bare>
         <Chip onClick={() => void checkConnection()}>Try again</Chip>
       </Frame>
     )
@@ -106,6 +107,7 @@ function Listening({ tucked, count }: { tucked: boolean; count: number }) {
       time={status === 'listening' || status === 'interrupted' ? startedAt : undefined}
       onOpen={() => openCard('listen')}
       hint="Show what was said"
+      bare={tucked}
     >
       <Chip action="listen" onClick={meeting.stop} aria-label="Stop listening">
         Stop
@@ -146,17 +148,24 @@ type FrameProps = {
   /** Without it, the words open the menu. */
   onOpen?: () => void
   hint?: string
+  /** Without what is left of the plan. */
+  bare?: boolean
   children?: ReactNode
 }
 
-function Frame({ light, words, time, extra, onOpen = () => openTab('home'), hint = 'Open the menu', children }: FrameProps) {
+function Frame({ light, words, time, extra, onOpen = () => openTab('home'), hint = 'Open the menu', bare, children }: FrameProps) {
   return (
     <div role="group" aria-label="Party" className="glass pill" {...useDrag()}>
       <button type="button" className="state" title={hint} onClick={onOpen}>
         <span aria-hidden className="light" data-is={light} />
         {extra}
-        <span role="status">{words}</span>
-        {time !== undefined && <Elapsed since={time} />}
+        <span className="lines">
+          <span>
+            <span role="status">{words}</span>
+            {time !== undefined && <Elapsed since={time} />}
+          </span>{' '}
+          {!bare && <Left />}
+        </span>
         <span className="sr-only">. {hint}</span>
       </button>
       {children}
@@ -171,7 +180,7 @@ function Elapsed({ since }: { since: number }) {
     return () => clearInterval(timer)
   }, [])
   return (
-    <span aria-hidden className="font-normal tabular-nums">
+    <span aria-hidden className="pl-2.5 font-normal tabular-nums">
       {clock((now - since) / 1000)}
     </span>
   )

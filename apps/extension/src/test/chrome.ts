@@ -62,9 +62,15 @@ export function installChrome() {
       onMessage: event<[unknown, chrome.runtime.MessageSender, (reply: unknown) => void]>(),
       onInstalled: event<[unknown]>(),
       onConnect: event<[unknown]>(),
-      sendMessage: vi.fn(async (message: { type: string }): Promise<unknown> => {
+      sendMessage: vi.fn(async (message: { type: string; tabId?: number | null }): Promise<unknown> => {
         // The service worker is not running in these tests, so its part happens here.
         if (message.type === 'renew-session') return (await import('~/api/tokens')).renewSession()
+        if (message.type.endsWith('-sign-in')) {
+          const { beginSignIn, cancelSignIn, finishSignIn } = await import('~/background/sign-in')
+          if (message.type === 'begin-sign-in') return beginSignIn(message.tabId ?? null)
+          if (message.type === 'finish-sign-in') return finishSignIn()
+          await cancelSignIn()
+        }
         return { ok: true }
       }),
       getContexts: vi.fn((): Promise<{ documentUrl?: string }[]> => Promise.resolve([])),

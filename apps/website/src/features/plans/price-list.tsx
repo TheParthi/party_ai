@@ -3,7 +3,7 @@ import { LoadingNote, Skeleton } from '@quickassist/ui/skeleton'
 import { cn } from '@quickassist/ui/lib/utils'
 import { Problem } from '@/components/problem'
 import { PRODUCTS, useSite, type Plan, type Product, type PublicProduct } from '../site/api'
-import { formatPrice, limitsOf, periodOf } from './format'
+import { formatPrice, limitsOf, periodOf } from '@quickassist/ui/lib/plans'
 import { PlanAction } from './plan-action'
 
 export function PriceList({ onChoose }: { onChoose?: (plan: Plan) => void }) {

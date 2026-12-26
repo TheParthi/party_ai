@@ -9,6 +9,8 @@ const COMMANDS: &[&str] = &[
     "session_auth",
     "session_set_user",
     "session_sign_in",
+    "session_sign_in_with_browser",
+    "session_stop_waiting",
     "session_renew",
     "session_sign_out",
     "session_forget",
