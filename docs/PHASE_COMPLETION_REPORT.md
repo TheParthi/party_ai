@@ -1,6 +1,6 @@
 # Phase completion report
 
-State on 25 December 2026, version 0.18.1. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
+State on 26 December 2026, version 0.18.2. Each phase is a Git tag. A summary of the whole product is in the [completion report](COMPLETION_REPORT.md).
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -26,21 +26,21 @@ model on a local server, through the OpenAI-compatible provider. The same is tru
 
 ## Checks
 
-The 28 checks of `npm run check` for version 0.18.1, 25 December 2026, in parts: all passed.
+The 28 checks of `npm run check` for version 0.18.2, 26 December 2026, in parts: all passed.
 
 | Check | Result |
 |---|---|
-| Backend unit tests | 307 passed |
-| Backend integration tests, on PostgreSQL | 393 passed |
+| Backend unit tests | 379 passed |
+| Backend integration tests, on PostgreSQL | 397 passed |
 | Admin panel tests | 103 passed |
 | Website tests | 180 passed |
-| A customer's way through the built website (`npm run test:journey`) | 20 passed for 0.18.0, and again for 0.18.1 on 25 December at 23:09 |
+| A customer's way through the built website (`npm run test:journey`) | 20 passed for 0.18.0, for 0.18.1 on 25 December at 23:09, and for 0.18.2 on 26 December at 17:04 |
 | Paying in the real test window of Razorpay (`npm run test:payment`) | 6 passed on 24 December at 20:03. From 20:34 Razorpay answered to that test key as to one that does not exist, so the finished 0.18.0 was never paid with. With a second pair of test keys: 6 passed for 0.18.1 on 25 December at 23:07. The window of the new account offers other banks at the width of a phone than in the wide window, and the test now takes IDBI in the wide window and SBI at the width of a phone |
-| Extension unit and component tests | 221 passed |
-| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed; for 0.18.0 the session and plans: 21 passed; for 0.18.1 all ten files in Chromium, with the new one for the box on the page: 113 passed. Chrome and Edge themselves not again |
-| Windows application, component tests | 60 passed |
-| Windows application, native tests in Rust, and lint | 42 passed |
-| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.17.0 all of it again: 62 passed, 2 left out. For 0.18.0 the session and the bar: 30 passed. For 0.18.1, with the changed panel and the Windows application in black and white: `1-session`, `2-ask`, `3-capture` and `6-bar`, 41 passed, 2 left out |
+| Extension unit and component tests | 232 passed |
+| Extension browser tests (`npm run test:browser`), Chromium, Google Chrome 159 and Microsoft Edge 159 | 89 passed in each for 0.13.0; for 0.14.0 text, pictures and meetings again in Chromium: 42 passed; for 0.15.0 text and meetings: 16 passed; for 0.17.0 all nine files in Chromium, with the three display scales: 107 passed; for 0.18.0 the session and plans: 21 passed; for 0.18.1 all ten files in Chromium, with the new one for the box on the page: 113 passed. For 0.18.2 all ten files again, the meeting with a computer voice included: 117 passed. Chrome and Edge themselves not again |
+| Windows application, component tests | 61 passed |
+| Windows application, native tests in Rust, and lint | 44 passed |
+| The built Windows program with the real backend (`npm run test:app`) | 60 passed, 2 left out (see phase 9). For 0.17.0 all of it again: 62 passed, 2 left out. For 0.18.0 the session and the bar: 30 passed. For 0.18.1, with the changed panel and the Windows application in black and white: `1-session`, `2-ask`, `3-capture` and `6-bar`, 41 passed, 2 left out. For 0.18.2 all six files: 62 passed, 2 left out. |
 | Installer: install, start, upgrade, uninstall (`test:install`) | 6 passed for 0.13.0, unsigned; not run since: it would replace the program that is installed on the development computer. Phase 9 also with a test certificate |
 | Backend lint, format, types (Ruff, mypy) | Passed |
 | Admin panel and website: lint, types, production build | Passed. Vite warns that the main bundle is over 500 kB |
@@ -246,7 +246,7 @@ was loading (commit `49a87c0`: in the real side panel at 360 and at 600 pixels, 
 of the panel passed on the working tree as it was then, one fewer than the commit alone defines, because a change of the extension session to one test file was already in the tree, and one of them only when it ran alone; the session of the Windows application reports `2-ask` and `6-bar` on the built program with it: 22 passed, 1 left out); two tables called
 the right-click menu in a PDF tested, and now say what the test does. The packages in `release/0.18.1` were made from that commit.
 
-**Found by that review in the packages of 0.18.1** (commit `49a87c0`) and repaired afterwards in `e7979bc`, which is in no package yet. Six were in the box on the page, three of them also in the bar
+**Found by that review in the packages of 0.18.1** (commit `49a87c0`) and repaired afterwards in `e7979bc`, which is in the packages of 0.18.2. Six were in the box on the page, three of them also in the bar
 for selected text and in the layer for choosing an area, which use the same code, and one was in the popup: when a page closed a dialog of its own while the box was in it, the box went with it and
 its request ran on; with several dialogs, or one inside a shadow root, the box could land where it was shown and could not be pressed; the line under an answer that was cut, stopped or broke off
 part-way, the reason in red too, was lost when formulas were drawn after it; a formula inside a sentence that was wider than the box was cut off; a page's own rules for popovers could colour the
@@ -259,7 +259,7 @@ were not run with it. Not tried by running: a dialog that the page removes from 
 
 **Then in the formulas of the box** (`apps/extension/src/content/formulas.ts`): the same review found seven mistakes, among them a short formula with nested definitions that can freeze the tab, and
 formulas that Chrome draws wrong without any error (`\mathbb`, `\boxed`, `\cancel`, several aligned rows). The extension session repaired all seven in `039c9ec` on 26 December, the limit also in the
-panel, and reports 231 unit tests and the browser test `2-box`, 8 passed. The Windows application was not run with it.
+panel, and reports 231 unit tests and the browser test `2-box`, 8 passed. The Windows application ran with it for 0.18.2, see below.
 
 ### Version 0.18.1, later the same night: the Windows application in black and white, opacity down to 20 percent, the whole résumé
 
@@ -277,6 +277,28 @@ The chat should hide further than 80 percent opacity allows. A résumé should b
 shared types regenerated without a change. Then `npm run release` for 0.18.1.
 
 **Not tested:** the look by a person, in either theme; a real résumé with the owner's provider; Windows 10; the installer is not signed.
+
+### Version 0.18.2: a spoken question is answered sooner
+
+The owner's wish in the night to 26 December: text, pictures and speech as fast and as accurate as possible, above all from the voice to the text and to the answer.
+The packages also contain what the sections above call repaired after 0.18.1, for the extension, the server and the website.
+
+| Criterion | Evidence |
+|---|---|
+| A spoken sentence is text sooner | A sentence ends after 0.65 seconds of silence. Its text is now made during that silence, not after it. In real time, with the larger model on four threads and five recordings of computer voices, from the last word to the final text (middle value): 0.81 instead of 1.09 seconds in a call that goes on, 0.84 instead of 1.31 seconds when the computer falls silent at once. A sentence whose live text had just been started took up to 1.4 seconds. On 48 recordings with the smaller model the words were the same in 45; in the other 3 the new text was the right one. Tests in `test_speech.py` |
+| The last sentence does not wait when the computer falls silent | Windows gives no sound at all while nothing plays, not even silence, so the server waited for its slower timer of 0.9 seconds. The Windows application now adds up to one second of silence. Native tests in `listening.rs` |
+| More short questions and tasks are found, and fewer other sentences are taken for one | New rules in `speech/questions.py`. On a list of sentences that nobody had looked at while writing the rules: 92 instead of 74 percent of the questions found, and 8 instead of 15 percent of the other sentences taken for one. They were written for this test, not taken from real calls |
+| What was said in one breath before a question goes with it | "The table has 10 rows. How do I index it?" sent only the question. `overlay.test.tsx` |
+| Another model answers when one does not accept a question, a long question gets a long answer, and the working comes before the result | `b5c68d0`, `e54b3d5`; `test_adapters.py`, `test_ai_parts.py`. Content that a provider blocks still goes to no other model |
+| The settings of the Windows application use the words of the extension | `085877d`; the component tests, and `6-bar.mjs`, which still looked for the old name of one button and was corrected |
+
+**Checks:** the 28 checks of `npm run check`, area by area. `test:app` with all six files on the built program: 62 passed, 2 left out (pixels of a capture and pasting need the visible screen and clipboard).
+`test:browser` with all ten files in Chromium, the meeting with a computer voice among them: 117 passed. `test:journey`: 20 passed. On GitHub one browser test of the commit before had failed, "the keys work
+inside frames": it pressed **Close** 8 to 18 milliseconds after the box had appeared, when Chrome still gives a click to the frame of another website below it. Nobody is that fast, and the box closed at the next click every time;
+the test now waits. `test:payment` and `test:install` were not run again.
+
+**Not tested:** a real call with people speaking, and a real microphone; how fast the owner's provider answers after the text is there; the look by a person; Windows 10; the installer, which is still not signed,
+on a computer without an older version.
 
 ## Verified by running it
 

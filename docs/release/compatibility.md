@@ -9,7 +9,7 @@
 | Windows on ARM | Not tested. The program is for x64 |
 | Google Chrome 159 | **Tested** with 0.13.0, all 89 browser tests of that version. Not again since |
 | Microsoft Edge 159 | **Tested**, the same tests of 0.13.0 |
-| Chromium of Playwright | **Tested** with 0.13.0 (all 89 browser tests), with all files of 0.17.0 (107) and of the packages of 0.18.1 (113), and in part with 0.14.0, 0.15.0, 0.16.0 and 0.18.0. No run is recorded for 0.14.1, 0.14.2 and 0.15.1 |
+| Chromium of Playwright | **Tested** with 0.13.0 (all 89 browser tests), with all files of 0.17.0 (107) of the packages of 0.18.1 (113) and of 0.18.2 (117), and in part with 0.14.0, 0.15.0, 0.16.0 and 0.18.0. No run is recorded for 0.14.1, 0.14.2 and 0.15.1 |
 | Chrome 120 to 158 | Expected. 120 is the oldest the extension accepts |
 | Chrome on Mac and Linux | Expected, not tested |
 | Windows app on a Mac | Does not exist: [what it would need](../plans/website.md#a-mac-app) |
