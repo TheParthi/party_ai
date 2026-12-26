@@ -64,6 +64,9 @@ Voice detection is Silero VAD (MIT), and sherpa-onnx is Apache 2.0.
 - **Noise** without speech gives no text. The browser also reduces noise and echo of the microphone.
 - **Buffering:** up to 20 seconds of sound may wait on the server. Beyond that the oldest is dropped and the user is told how much is missing.
   When it falls behind, partial texts are left out first.
+- **A connection that stalls** for up to 3 seconds does not end a sentence: what was said meanwhile arrives at once, and the text follows. Until 26 December
+  a gap of 0.9 seconds ended it, and through the internet words were lost ("Tell me about the M", "part of your project"). With a gap of 1.2 seconds in the
+  middle of 8 sentences of computer voices, all 8 were cut and 11 of 70 words were wrong. Now none is cut, and 3 are wrong, as many as without a gap (110M).
 - **Lost connection:** the client keeps recent sound, connects again and goes on. The text on screen stays.
 - **One session for each user;** a new one ends the old one. `SPEECH_MAX_SESSIONS` limits all of them.
 - **The session is checked every 30 seconds.** Signing out or being deactivated ends listening.

@@ -10,8 +10,9 @@ from app.speech.engine import RATE, Engine
 FIRST_PARTIAL_SECONDS = 0.5
 """Less speech than this is not worth a look."""
 PARTIAL_EVERY_SECONDS = 0.6
-QUIET_SECONDS = 0.9
-"""When a source stops sending while somebody speaks, the sentence ends here."""
+QUIET_SECONDS = 3.0
+"""When nothing arrives for this long while somebody speaks, the sentence ends here. Programs send silence
+as well, so a shorter gap comes from the connection, and a sentence that is cut there loses words."""
 SAME_SECONDS = 0.1
 """Two detectors find the end of the same words up to this far apart, because they listen in windows."""
 GAP_SECONDS = 1.5
