@@ -13,11 +13,13 @@ _ANSWER = (
 _LONG = {QuestionKind.TEN_MARK, QuestionKind.MATH, QuestionKind.LOGIC}
 """These need more room than a normal answer, also because models that think count their thoughts as output."""
 
+_VERSIONS = {QuestionKind.LOGIC: 2}
+
 
 def _kind(kind: QuestionKind, instruction: str) -> Template:
     return Template(
         f"answer.{kind.lower()}",
-        1,
+        _VERSIONS.get(kind, 1),
         "Answer this question.",
         f"{instruction} {_ANSWER}",
         has_own_format=True,
@@ -51,8 +53,9 @@ KIND_TEMPLATES: dict[QuestionKind, Template] = {
             "every calculation, and check the result. Use $...$ and $$...$$ for formulas. End with the result in bold."
         ),
         QuestionKind.LOGIC: (
-            "Solve this by reasoning. Give the answer first. Then list what is known, and the steps that lead from it to "
-            "the answer, ruling out the other possibilities. Say so when the information allows several answers."
+            "Solve this by reasoning. List what is known, then the steps that lead from it to the answer, ruling out the "
+            "other possibilities. Do not name an answer before the steps. End with it in bold. Say so when the "
+            "information allows several answers."
         ),
         QuestionKind.GENERAL: (
             "If the text asks something, answer it directly and then explain as much as it needs. If it asks nothing, "

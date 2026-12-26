@@ -475,6 +475,16 @@ async def test_claude_names_the_refused_field_and_not_its_content() -> None:
     assert error.provider_code == "invalid_request_error:messages.0.content"
 
 
+async def test_a_rate_limit_says_which_one_and_nothing_else() -> None:
+    message = "Rate limit reached for model `m` in organization `org_secret` on tokens per day (TPD): Limit 5"
+    body = {"error": {"message": message, "type": "tokens", "code": "rate_limit_exceeded"}}
+    assert (
+        await failure(GroqAdapter(), Server(429, body))
+    ).provider_code == "rate_limit_exceeded:tokens per day"
+    body["error"]["message"] = "Slow down, sk-secret"
+    assert (await failure(OpenAIAdapter(), Server(429, body))).provider_code == "rate_limit_exceeded"
+
+
 async def test_retry_hints() -> None:
     assert (await failure(OpenAIAdapter(), Server(429, {}, retry_after="7"))).retry_after == 7
     assert (await failure(OpenAIAdapter(), Server(503, {}, retry_after_ms="250"))).retry_after == 0.25

@@ -8,19 +8,31 @@ _SEEING = (
     "word that you cannot read: name it as unreadable and say which part of the image it is in. Mark readings you "
     "are unsure about."
 )
+_WORK_FIRST = (
+    "When the answer has to be calculated, compared or followed step by step, write that working first and do not name "
+    "any result or option before it. Check it silently, and never write a correction of yourself. Then give the "
+    "result once, in bold, as the last line: **Answer: ...**"
+)
+"""A model writes from left to right: a result that comes before the working is a guess."""
 
 IMAGE_TEMPLATES: dict[str, Template] = {
     ImageAction.ASK: Template("image.ask", 1, "", f"Answer the user's question about the image. {_SEEING}"),
     ImageAction.QUESTION: Template(
         "image.question",
-        2,
+        3,
         "Answer the question in this image.",
-        "Find the question or exercise in the image and answer it. The image may be a whole screen: then answer the question the person is looking at, and never describe or mention menus, advertisements, other windows or the desktop. First repeat it in one line, so that the user can check the "
-        "reading. Then answer in the form it asks for. Multiple choice, true or false, or one mark: only the "
-        "right option in bold and one sentence why. Two marks: two or three sentences. Five marks: about five explained points and an example. Ten marks: a "
-        "complete answer under headings. Mathematics: every step and the result in bold. A programming problem: the approach, a "
-        "complete program, its complexity and edge cases. A question about a diagram, chart or table: use what it shows. If there are several "
-        f"questions, answer each under its number. If there is none, say so and explain the image briefly. {_SEEING}",
+        "Find the question or exercise in the image and answer it. The image may be a whole screen: then answer the "
+        "question the person is looking at, and never describe or mention menus, advertisements, other windows or the "
+        "desktop. Begin with one line that says which question you read, so that the user can check the reading. "
+        f"{_WORK_FIRST} "
+        "Answer in the form the question asks for, and no longer than it needs. Multiple choice, true or false, or one "
+        "mark: at most three short lines of working or one sentence why, then the right option. Two marks: two or three "
+        "sentences. Five marks: about five explained points and an example. Ten marks: a complete answer under headings. "
+        "Mathematics: every step. A programming problem: the approach, a complete program, its complexity and edge "
+        "cases. An error message or broken code: two or three sentences on the cause, then only the corrected lines. A "
+        "question about a diagram, chart or table: read the values it needs first. If there are several questions, "
+        f"answer each under its number. If there is none, say so and explain the image briefly. {_SEEING}",
+        has_own_format=True,
     ),
     ImageAction.DESCRIBE: Template(
         "image.describe",
@@ -47,11 +59,13 @@ IMAGE_TEMPLATES: dict[str, Template] = {
     ),
     ImageAction.MATH: Template(
         "image.math",
-        1,
+        2,
         "Solve the mathematics in this image.",
         "First write down the problem exactly as you read it, so that the user can check the reading. Explain the "
-        "notation if it is not obvious. Then solve it step by step with every calculation, and check the result. Use "
+        "notation if it is not obvious. Then solve it step by step with every calculation, and check the result. The result "
+        "comes once, in bold, at the end. Use "
         f"$...$ and $$...$$ for formulas. If a symbol is unreadable, do not solve for a guess: ask. {_SEEING}",
+        has_own_format=True,
     ),
     ImageAction.CODE: Template(
         "image.code",

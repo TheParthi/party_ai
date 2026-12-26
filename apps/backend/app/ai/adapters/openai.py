@@ -3,6 +3,7 @@
 Reference: https://developers.openai.com/api/reference/resources/chat
 """
 
+import re
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -42,6 +43,16 @@ _OUT_OF_QUOTA = {
     "billing_hard_limit_reached",
 }
 
+_LIMIT = re.compile(
+    r"\b(?:(?:input|output) )?(?:tokens|requests) per (?:second|minute|hour|day|month)\b", re.IGNORECASE
+)
+
+
+def _which_limit(error: dict[str, Any]) -> str:
+    """Name the limit that was reached. Nothing else of the message is kept: it can repeat private parts."""
+    found = _LIMIT.search(str(error.get("message") or ""))
+    return f":{found.group().lower()}" if found else ""
+
 
 def _parse_error(status: int, body: Any, headers: httpx.Headers) -> ProviderError:
     error = body.get("error") if isinstance(body, dict) else None
@@ -59,7 +70,7 @@ def _parse_error(status: int, body: Any, headers: httpx.Headers) -> ProviderErro
     return ProviderError(
         category,
         http_status=status,
-        provider_code=codes[0][:60] if codes else None,
+        provider_code=(codes[0][:60] + (_which_limit(error) if status == 429 else "")) if codes else None,
         retry_after=retry_after_seconds(headers),
     )
 

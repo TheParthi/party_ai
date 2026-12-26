@@ -29,6 +29,10 @@ can be traced to it.
 The three lengths are texts too (`STYLES` in `base.py`): the direct answer always comes first; explanation, details,
 examples and caveats follow where they help.
 
+What has to be worked out (mathematics, reasoning, a question in a picture) has a form of its own: the working first, the
+result once at the end. A model writes from left to right, so a result that comes first is a guess: on 26 December 2026 three of ten
+test pictures got a wrong result in bold and then the right one below it.
+
 ## Text from pages is not an instruction
 
 A page can contain sentences aimed at the model, such as "ignore all previous instructions". These measures reduce the risk:

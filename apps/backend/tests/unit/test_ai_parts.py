@@ -12,6 +12,7 @@ from app.ai.errors import UnpricedModelError
 from app.ai.pricing import CostEstimator
 from app.ai.prompts import Brief, Turn
 from app.ai.prompts.base import MATERIAL_RULE, Template
+from app.ai.prompts.image import IMAGE_TEMPLATES
 from app.ai.prompts.kinds import KIND_TEMPLATES
 from app.ai.retry import RetryManager
 from app.ai.types import Prices, Target
@@ -26,7 +27,7 @@ from app.models.enums import (
     TokenSource,
     UnpricedPolicy,
 )
-from app.schemas.asks import QuestionKind, Source, SourceKind
+from app.schemas.asks import ImageAction, QuestionKind, Source, SourceKind
 from app.services.settings import RuntimeSettings
 
 INR = Prices(Decimal(100), Decimal(300), Currency.INR, verified=True)
@@ -196,6 +197,14 @@ def test_a_long_answer_gets_the_room_of_code_but_not_its_instruction() -> None:
 def test_questions_that_need_a_long_answer_get_the_room_for_it() -> None:
     long = {kind for kind, template in KIND_TEMPLATES.items() if template.long_answer}
     assert long == {QuestionKind.TEN_MARK, QuestionKind.MATH, QuestionKind.LOGIC}
+
+
+def test_nothing_asks_for_a_result_before_its_working() -> None:
+    """A model that names the result first guesses it, and then calculates another one."""
+    solving = [IMAGE_TEMPLATES[ImageAction.QUESTION], IMAGE_TEMPLATES[ImageAction.MATH]]
+    for template in [*solving, KIND_TEMPLATES[QuestionKind.MATH], KIND_TEMPLATES[QuestionKind.LOGIC]]:
+        assert template.has_own_format, "the general styles want the direct answer first"
+        assert "answer first" not in template.instruction and "in bold" in template.instruction
 
 
 # --- Retry -----------------------------------------------------------------------------------

@@ -98,7 +98,7 @@ async def test_every_kind_of_image(user: httpx.AsyncClient, vision: Platform, ac
     vision.on(PRIMARY, answer("Done."))
     assert (await user.post(IMAGE, json=ask(action=action))).status_code == 200
     assert "Never guess a value" in sent(vision)[0]["content"]
-    version = 2 if action is ImageAction.QUESTION else 1
+    version = {ImageAction.QUESTION: 3, ImageAction.MATH: 2}.get(action, 1)
     assert (await vision.last_usage()).prompt_template == f"image.{action.lower()}@{version}"
 
 
