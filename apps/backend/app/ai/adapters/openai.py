@@ -47,11 +47,16 @@ _LIMIT = re.compile(
     r"\b(?:(?:input|output) )?(?:tokens|requests) per (?:second|minute|hour|day|month)\b", re.IGNORECASE
 )
 
+_NUMBERS = re.compile(r"\b(Limit|Used|Requested):? (\d{1,9})\b")
+
 
 def _which_limit(error: dict[str, Any]) -> str:
     """Name the limit that was reached. Nothing else of the message is kept: it can repeat private parts."""
-    found = _LIMIT.search(str(error.get("message") or ""))
-    return f":{found.group().lower()}" if found else ""
+    message = str(error.get("message") or "")
+    if not (found := _LIMIT.search(message)):
+        return ""
+    numbers = ", ".join(f"{name.lower()} {number}" for name, number in _NUMBERS.findall(message))
+    return f":{found.group().lower()}" + (f" ({numbers})" if numbers else "")
 
 
 def _parse_error(status: int, body: Any, headers: httpx.Headers) -> ProviderError:

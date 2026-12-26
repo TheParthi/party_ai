@@ -1,7 +1,7 @@
 //! The bar: a small window above all others, for what a shortcut asks. It has no frame, and is always exactly as large as
 //! what it shows, so that it covers nothing else.
 //!
-//! It is an ordinary window. Everybody who sees the screen sees it, in a picture, a recording or a shared screen too.
+//! It is kept out of what the screen shows elsewhere: a picture, a recording or a shared screen leaves it out.
 
 use std::sync::Mutex;
 

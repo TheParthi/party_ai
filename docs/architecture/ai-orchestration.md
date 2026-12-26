@@ -70,6 +70,10 @@ without a schema change.
 Delays start between 0.25 and 0.5 seconds and double. A provider's `Retry-After` is followed up to 8
 seconds; a longer one ends the tries with this model.
 
+When no other model could answer either, a model whose rate limit ends within 20 seconds is waited for and asked once
+more. If that fails too, the user reads that the service is busy, also when another model has no credit: the attempts under
+Usage & Billing show both. The attempt names the limit, and its numbers if the provider tells them.
+
 While another model is left, a streamed answer must begin within 15 seconds (30 for programming), or the next
 model is asked. The silent one may still be billed, so its whole reserve counts. A model that has begun gets
 the full timeout for every piece. Numbers set for the route (time, extra tries) replace all of these.

@@ -1,5 +1,6 @@
 """Decides between trying again, moving to the fallback model and giving up."""
 
+import math
 import secrets
 import time
 import uuid
@@ -51,6 +52,30 @@ class RetryManager:
     @staticmethod
     def affects_whole_provider(error: ProviderError) -> bool:
         return error.category in _WHOLE_PROVIDER
+
+
+class BusyModel:
+    """A model whose rate limit is reached, and how long that lasts."""
+
+    LONGEST_WAIT = 20.0
+    """Seconds. People wait this long for an answer when there is no other one, and hardly longer."""
+
+    def __init__(self, target: Target, error: ProviderError) -> None:
+        self.target = target
+        self.error = error
+        self._until = None if error.retry_after is None else time.monotonic() + error.retry_after
+
+    @property
+    def seconds(self) -> float:
+        return math.inf if self._until is None else max(0.0, self._until - time.monotonic())
+
+    def is_free_soon(self, seconds_left: float) -> bool:
+        return self.seconds < min(self.LONGEST_WAIT, seconds_left)
+
+    @staticmethod
+    def first(one: "BusyModel | None", other: "BusyModel") -> "BusyModel":
+        """The one that is free earlier. Of two alike, the one that the route prefers."""
+        return other if one is None or other.seconds < one.seconds else one
 
 
 class RestingModels:

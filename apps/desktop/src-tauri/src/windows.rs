@@ -28,6 +28,8 @@ pub fn builder<'a>(app: &'a AppHandle, label: &str) -> WebviewWindowBuilder<'a, 
     WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
         .title("Party")
         .visible(false)
+        // Left out of what others see of the screen: a recording or a shared screen never holds a window of ours.
+        .content_protected(true)
         .zoom_hotkeys_enabled(true)
         .on_navigation(is_own_page)
 }
