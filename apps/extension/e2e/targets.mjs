@@ -196,7 +196,11 @@ export async function pageOverlay(page) {
       return shown
     },
     click: async (name) => {
-      const { x, y } = await until(() => box(name), `"${name}" on the page`)
+      const find = () => until(() => box(name), `"${name}" on the page`)
+      await find()
+      // Until Chrome has drawn the box, a click over a frame of another website still goes to that frame.
+      await page.waitForTimeout(100)
+      const { x, y } = await find()
       await page.mouse.click(x, y)
     },
   }
