@@ -22,6 +22,7 @@ program is not affected. It needs `WebView2Loader.dll` beside it, which the inst
 | Install, start, upgrade, uninstall | `npm run test:install --workspace @quickassist/desktop`, after a release build. It refuses to run when Party is installed already |
 
 The installer is written to `apps/desktop/src-tauri/target/release/bundle/nsis`, the program itself to `apps/desktop/src-tauri/target/release/Party.exe`.
+A release build leaves the path of your home folder out of the program, because it contains the name of your Windows account. It stops if the path is still there.
 
 Tauri downloads NSIS, which makes the installer, on the first build. If that ends with `timeout: global`, download it with a browser: unpack
 [nsis-3.13.zip](https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip) as `%LOCALAPPDATA%\tauri\NSIS-3.13`, and

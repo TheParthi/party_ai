@@ -279,17 +279,30 @@ def test_a_sentence_goes_on_after_a_pause() -> None:
     assert [one.text for one in heard if one.is_final] == ["2.0 seconds"]
 
 
-def test_a_source_that_falls_silent_ends_the_sentence() -> None:
-    """Windows sends no sound at all while nothing plays."""
+def test_a_source_that_sends_nothing_more_ends_the_sentence() -> None:
+    """Before 0.18.2 the Windows application sent no sound at all while nothing played."""
     listener = Listener(Script())
     assert not any(one.is_final for one in listener.hear(sound(1, True), 1.0))
-    assert listener.check(1.5) == []
-    [final] = listener.check(2.0)
+    assert listener.check(3.5) == []
+    [final] = listener.check(4.0)
     assert final.is_final and final.text == "1.0 seconds"
     # The time goes on, although no sound arrived.
     listener.hear(sound(1, True), 11.0)
     [later] = listener.finish()
     assert (later.start, later.end, later.number) == (10.0, 11.0, 1)
+
+
+def test_a_sentence_is_not_cut_when_the_connection_stalls() -> None:
+    """Over the internet nothing arrives for a while, and then all that was said meanwhile at once."""
+    listener = Listener(Script())
+    heard = listener.hear(sound(1, True), 1.0)
+    for tenths in range(13, 37, 3):
+        heard += listener.check(tenths / 10)
+    for seconds in (1, 1, 0.7):
+        heard += listener.hear(sound(seconds, True), 3.7)
+    heard += listener.hear(sound(1, False), 4.7)
+    [final] = [one for one in heard if one.is_final]
+    assert (final.text, final.start, final.end) == ("3.7 seconds", 0.0, 3.7)
 
 
 def test_sound_that_arrives_slowly_is_not_cut() -> None:

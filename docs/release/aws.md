@@ -69,5 +69,13 @@ On 26 December 2026, from a home connection in India through `partyai.pages.dev`
 | Memory in use with everything running | 0.7 of 1.8 GB before anybody speaks |
 | Everything back after a restart of the server | about 35 s |
 
-Step 3 also installs the speech model. The larger one is not installed there. Its publisher replaced the file on 25 December 2026, so the installer refuses it: the checksum is not the one
-of the file that was tested. Several listeners at once were not measured; `SPEECH_MAX_SESSIONS` is 2.
+Step 3 also installs this speech model. The larger one was added by hand on 26 December at 20:18 and is used since then: its publisher replaced the file on
+25 December, so the installer refuses it. The tested files are in the bucket, `models/speech/parakeet-600m-en.tar`. First run: 0.38 to 1.00 s after the end of
+a sentence, 226 to 743 ms of work for each. To go back: `SPEECH_MODEL=parakeet-110m-en` in `shared/.env`, then `docker compose up -d` as under Restore. Several listeners at once were not measured; `SPEECH_MAX_SESSIONS` is 2.
+
+**A bigger server is not possible on the Free plan.** AWS refused `t4g.medium` on 26 December 2026 ("not available for free plan accounts"), although a dry run
+said yes. The stack went back by itself; Party was away for about two minutes. Allowed with 4 GB or more: only `c7i-flex.large` ($62 a month) and
+`m7i-flex.large` ($74), which use up the credits in six to eight weeks and need packages for another processor. `t4g.medium` would bring memory only: it has the
+same two cores and the same CPU credits.
+
+On the development laptop with two threads, four seconds of speech take the small model 0.11 s and 0.24 GB, the larger one 0.46 s and 0.78 GB.
