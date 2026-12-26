@@ -29,6 +29,9 @@ Move before that: a new server from the same files, the newest backup, and the s
 
 Cloudflare's free plan passes on 100,000 requests a day.
 
+A free name of its own, `partyai.eu.org`, is prepared for a request to EU.org. Its DNS zone is in Route 53 ($0.50 a month) and has no addresses yet. If EU.org
+agrees, the zone gets its addresses; if not, delete the zone.
+
 ## Install
 
 1. Create the stack `party` in Mumbai from `stack.yml` with a public subnet and the current image of Ubuntu 24.04 for arm64.
@@ -38,15 +41,7 @@ Cloudflare's free plan passes on 100,000 requests a day.
 4. At Cloudflare: one Pages project for each address with `_worker.js`, and the secrets `ORIGIN_HOST` (printed at the end of step 3) and `FRONT_KEY` (from
    `/opt/party/https/.env`).
 5. The first administrator: `docker exec -it quickassist-backend-1 python -m app.cli create-admin --email … --name …`
-6. The speech model, checked while it is downloaded; then `docker restart quickassist-backend-1`:
-
-   ```sh
-   docker run --rm --user 0 --env-file /opt/party/shared/.env -e SPEECH_MODEL_DIR=/models -v /opt/party/shared/speech:/models \
-     quickassist-backend python -m app.cli install-speech --model parakeet-110m-en
-   chmod -R a+rX /opt/party/shared/speech
-   ```
-
-7. **Keep a copy of `/opt/party/shared/.env` away from the server.** Without `CREDENTIAL_ENCRYPTION_KEYS` the saved AI keys cannot be read from a backup.
+6. **Keep a copy of `/opt/party/shared/.env` away from the server.** Without `CREDENTIAL_ENCRYPTION_KEYS` the saved AI keys cannot be read from a backup.
 
 ## Update
 
@@ -70,8 +65,9 @@ On 26 December 2026, from a home connection in India through `partyai.pages.dev`
 |---|---|
 | A small request | 0.18 to 0.3 s, now and then 0.7 s |
 | The text of a sentence after it ends | 0.34 to 0.69 s, six sentences of a computer voice, one listener |
+| Processor with one listener | about 15% of both cores. 20% is free for ever; above it the server uses saved CPU credits and slows down when they are gone |
 | Memory in use with everything running | 0.7 of 1.8 GB before anybody speaks |
 | Everything back after a restart of the server | about 35 s |
 
-The larger speech model is not installed there. Its publisher replaced the file on 25 December 2026, so the installer refuses it: the checksum is not the one
+Step 3 also installs the speech model. The larger one is not installed there. Its publisher replaced the file on 25 December 2026, so the installer refuses it: the checksum is not the one
 of the file that was tested. Several listeners at once were not measured; `SPEECH_MAX_SESSIONS` is 2.

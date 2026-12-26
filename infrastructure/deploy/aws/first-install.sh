@@ -43,6 +43,17 @@ aws s3 cp "s3://$bucket/packages/" "$packages/" --recursive --only-show-errors
 unzip -p "$packages"/party-server-*.zip '*/infrastructure/deploy/update-server.sh' > "$packages/update-server.sh"
 bash "$packages/update-server.sh" "$packages" "$party"
 
+# Without a speech model Party cannot listen. It is checked while it is downloaded.
+if ! ls "$party"/shared/speech/*/tokens.txt > /dev/null 2>&1; then
+  if docker run --rm --user 0 --env-file "$party/shared/.env" -e SPEECH_MODEL_DIR=/models -v "$party/shared/speech:/models" \
+    quickassist-backend python -m app.cli install-speech --model parakeet-110m-en; then
+    chmod -R a+rX "$party/shared/speech"
+    docker restart quickassist-backend-1 > /dev/null
+  else
+    echo "WARNING: no speech model, so Party cannot listen yet. Run this script again." >&2
+  fi
+fi
+
 if [ ! -s "$party/https/.env" ]; then
   printf 'WEBSITE_HOST=web-%s.sslip.io\nADMIN_HOST=admin-%s.sslip.io\nFRONT_KEY=%s\n' "$dashed" "$dashed" "$(openssl rand -hex 32)" > "$party/https/.env"
 fi
