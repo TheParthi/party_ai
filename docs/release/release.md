@@ -1,6 +1,7 @@
 # Releases
 
 How to make the packages, install them, upgrade, and go back. Nothing here publishes anything.
+GitHub can do it too: [releases](../development/git-workflow.md#make-a-release) and [deployment](../development/git-workflow.md#deployment).
 
 ## Make the packages
 
@@ -60,9 +61,13 @@ The most important settings:
 
 ## Upgrade
 
+Steps 1 to 4 as one command, with a check at the end: `bash update-server.sh <folder with the packages> <folder of Party>`. The script is in
+`infrastructure/deploy` of the server package. It keeps the settings, the speech model and the downloads in `shared`, so nothing has to be copied,
+and it installs the first time too, when `shared/.env` is there. By hand:
+
 1. **Back up the database and `.env`:**
    `docker compose exec -T postgres pg_dump -U quickassist -Fc quickassist > before.dump`
-2. Unpack the new server package into a new folder, and copy `.env` and `.models` into it. Compose finds the same database, because the project is
+2. Unpack the new server package into a new folder, and copy `.env`, `.models` and `release` into it. Compose finds the same database, because the project is
    always called `quickassist`.
 3. Compare `.env.example` with your `.env` for new settings. All new ones have a default.
 4. `docker compose --profile full up -d --build`. The backend updates the tables before it starts.
@@ -74,7 +79,7 @@ limits of the free plan, also people who had none before: publish plans, give ex
 
 ## Go back
 
-Start the old folder again. If the newer version had changed the tables, restore the backup first; this **deletes what was added since**:
+Start the old folder again. After `update-server.sh` the folder before is in `versions`, and the backup in `backups`. If the newer version had changed the tables, restore the backup first; this **deletes what was added since**:
 
 ```sh
 docker compose --profile full stop backend admin website

@@ -1,0 +1,7 @@
+# Added to docker-compose.yml on a server, by update-server.sh: everything comes back after a restart of the machine.
+# Not on a development computer, where Docker would then start Party by itself.
+services:
+  postgres: { restart: unless-stopped }
+  backend: { restart: unless-stopped }
+  admin: { restart: unless-stopped }
+  website: { restart: unless-stopped }

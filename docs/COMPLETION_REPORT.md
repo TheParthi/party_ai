@@ -150,4 +150,4 @@ No open weakness of high severity was found. [Audit and what remains](security/s
 ## 25. Git checkpoints
 
 `phase-0-foundation` to `phase-13-desktop-bar`, then `part-1-extension`, `part-2-desktop` (phase 14), `phase-15-product`, `keys-and-colours` (0.17.0), `paying-and-website` (0.18.0), `answer-box` and `black-and-white` (both 0.18.1), on `main`. The packages of 0.18.1 are made from the commit after them, `49a87c0`. Since 25 December the repository is on GitHub: `origin` is `https://github.com/TheParthi/party_ai`, public and under a proprietary licence ([LICENSE](../LICENSE)), with `main`, the parked branch `whisper-unfinished` and every tag.
-Go back to one with `git switch --detach <tag>`, and return with `git switch main`.
+Go back to one with `git switch --detach <tag>`, and return with `git switch develop`.

@@ -29,11 +29,11 @@ export const manifest = {
   // Chrome's own keys, for pages where the bar is off. Four at most can be suggested. The user's keys are in Settings, Shortcuts.
   commands: {
     'open-assistant': { suggested_key: { default: 'Alt+Space', mac: 'Alt+Shift+Space' }, description: 'Open the assistant' },
-    // Chrome on Windows keeps Alt+Shift+A and Alt+Shift+C for itself and would leave these two without keys.
-    'capture-region': { suggested_key: { default: 'Alt+Shift+A', windows: 'Alt+Shift+S' }, description: 'Capture part of the page' },
+    // Chrome on Windows and Linux keeps Alt+Shift+A and Alt+Shift+C for itself and would leave these two without keys.
+    'capture-region': { suggested_key: { default: 'Alt+Shift+A', windows: 'Alt+Shift+S', linux: 'Alt+Shift+S' }, description: 'Capture part of the page' },
     'capture-page': { description: 'Answer the whole page as a picture' },
     'ask-selection': { suggested_key: { default: 'Alt+Shift+Q' }, description: 'Ask about the selected text' },
-    'open-coding': { suggested_key: { default: 'Alt+Shift+C', windows: 'Alt+Shift+K' }, description: 'Open the Code tab' },
+    'open-coding': { suggested_key: { default: 'Alt+Shift+C', windows: 'Alt+Shift+K', linux: 'Alt+Shift+K' }, description: 'Open the Code tab' },
     'answer-selection': { description: 'Answer the selected question' },
     'explain-selection': { description: 'Explain the selected text' },
     'summarize-selection': { description: 'Summarize the selected text' },
