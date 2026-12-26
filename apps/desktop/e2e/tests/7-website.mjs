@@ -89,6 +89,7 @@ export default async function ({ test, stack, restart }) {
     await pill().getByText('19 text').waitFor()
   })
 
+  // The server of these tests takes no payment online, so a plan is ordered.
   await test('when nothing is left the plans are there, and once one is paid the question is answered by itself', async () => {
     await change(pro, { price: 499, period_days: 30, text_limit: 500, image_limit: 100, audio_minutes: 300 })
     await allow(1)
@@ -97,14 +98,14 @@ export default async function ({ test, stack, restart }) {
     await bar.getByText(/You have used all 1 answers? to text of your plan/).waitFor()
     assert.equal(stack.provider.requests.length, before, 'no provider was asked')
     await bar.getByRole('region', { name: 'Plans' }).getByText('Pro, ₹499').waitFor()
-    assert.equal(await bar.getByRole('link', { name: 'Buy Pro' }).getAttribute('href'), `${stack.website}/pricing?plan=${pro.id}`)
+    assert.equal(await bar.getByRole('link', { name: 'Order Pro' }).getAttribute('href'), `${stack.website}/pricing?plan=${pro.id}`)
     await left('0 of 1 text, 5 of 5 pictures, 15 of 15 minutes')
     await button('Close').click()
     await openMenu(bar)
     await bar.getByText('Text answers used up').waitFor()
     await bar.keyboard.press('Escape')
     await button('Answer').click()
-    await bar.getByRole('link', { name: 'Buy Pro' }).waitFor()
+    await bar.getByRole('link', { name: 'Order Pro' }).waitFor()
     // What an administrator gives counts as what is paid does.
     await stack.admin('POST', `/users/${id}/grants`, { product: 'DESKTOP', text_extra: 5, days: 1 })
     await until(() => stack.provider.requests.length === before + 1, 'the question to be asked again', 10_000)

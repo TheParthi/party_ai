@@ -227,6 +227,10 @@ test('the pill shows what is left of the plan, and reads it again after every an
   await tell('selection', { action: 'ANSWER', selection: { text: 'Six times seven?', title: '', url: '' } })
   expect(await within(bar).findByText('16 text')).toBeInTheDocument()
   expect(read.mock.calls.length).toBe(before + 1)
+  // Somebody comes back, perhaps from the website.
+  read.mockImplementation(planOf({ source: 'PLAN', allowances: [{ ...TEXT, used: 0, limit: 500 }, IMAGE, AUDIO] }))
+  fireEvent.focus(window)
+  expect(await within(bar).findByText('500 text')).toBeInTheDocument()
 })
 
 test.each([
@@ -239,10 +243,14 @@ test.each([
   await waitFor(async () => expect((await pill()).querySelector('.left')).toHaveTextContent(new RegExp(`^${words}$`)))
 })
 
-test('what is left is no guess: nothing is shown before the server has said it, or without a server', async () => {
-  rust.http['GET /account/allowance'] = () => null
+test.each([
+  ['Waiting for input', () => ({ status: 500, body: { error: { code: 'internal_error', message: 'No.' } } })],
+  ['Your server does not answer', () => null],
+])('what is left is no guess: nothing is shown where the server has not said it (%s)', async (words, reply) => {
+  rust.http['GET /account/allowance'] = reply
   await start()
   await waitFor(() => expect(rust.requests.some(({ url }) => url.endsWith('/account/allowance'))).toBe(true))
+  await waitFor(async () => expect(within(await pill()).getByRole('status')).toHaveTextContent(words))
   expect((await pill()).querySelector('.left')).toBeNull()
 })
 
