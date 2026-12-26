@@ -156,6 +156,25 @@ async def test_a_busy_model_is_the_reason_before_missing_credit(
     assert primary.call_count == calls
 
 
+@pytest.mark.parametrize(
+    ("wait", "words"),
+    [
+        ("45", "in a moment"),
+        ("870", "in about 15 minutes"),
+        ("7300", "in about 3 hours"),
+        (None, "in a moment"),
+    ],
+)
+async def test_a_limit_that_lasts_says_for_how_long(
+    user: httpx.AsyncClient, platform: Platform, wait: str | None, words: str
+) -> None:
+    headers = {"retry_after": wait} if wait else {}
+    platform.on(PRIMARY, failure(429, "rate_limit_exceeded", **headers))
+    platform.on(BACKUP, failure(402, "insufficient_quota"))
+    error = (await user.post(ASK, json=QUESTION)).json()["error"]
+    assert error["code"] == "ai_busy" and error["message"].endswith(f"Try again {words}.")
+
+
 async def test_timeout_counts_the_whole_reservation_because_it_may_be_billed(
     user: httpx.AsyncClient, platform: Platform
 ) -> None:

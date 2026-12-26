@@ -4,6 +4,8 @@ Ordinary users learn what to do next, not which provider failed or why. Administ
 category in the usage record.
 """
 
+import math
+
 from app.ai.adapters.base import ProviderError
 from app.core.errors import AppError
 from app.models.enums import ErrorCategory
@@ -63,8 +65,20 @@ class GenerationFailedError(AppError):
 
     def __init__(self, cause: ProviderError) -> None:
         status, code, message = _PUBLIC.get(cause.category, _UNAVAILABLE)
+        wait = cause.retry_after or 0
+        if cause.category is ErrorCategory.RATE_LIMITED and wait > _A_MOMENT:
+            message = f"The AI service has reached its limit. Try again in about {_span(wait)}."
         super().__init__(message, code=code, status_code=status)
         self.category = cause.category
+
+
+_A_MOMENT = 60.0
+"""Seconds. A limit for a whole day lasts longer, and then the person reads how long."""
+
+
+def _span(seconds: float) -> str:
+    minutes = math.ceil(seconds / 60)
+    return f"{minutes} minutes" if minutes < 90 else f"{math.ceil(minutes / 60)} hours"
 
 
 _UNAVAILABLE = (502, "ai_unavailable", "The AI service could not answer. Try again in a moment.")
