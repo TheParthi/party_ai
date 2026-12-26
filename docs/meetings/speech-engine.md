@@ -50,7 +50,8 @@ Voice detection is Silero VAD (MIT), and sherpa-onnx is Apache 2.0.
 
 ## Behaviour
 
-- **Silence** of 0.65 seconds ends a sentence; one that goes on is cut after 15 seconds.
+- **Silence** of 0.65 seconds ends a sentence; one that goes on is cut after 15 seconds. The text is already made during that silence, so nothing is left to do when it
+  ends. If the person goes on speaking, that text was a partial one, and the sentence is recognized again as a whole.
 - **The beginning:** 0.3 seconds from before the speech are recognized with it. Without them, soft first sounds were lost ("pl me" for "tell me"):
   the first word was wrong in 5 of 60 sentences that begin abruptly, and in none with them.
 - **Real people:** 42 short clips of Indian university lectures (NPTEL, public). Given a whole clip, both models differ from the published text in about 18% of the

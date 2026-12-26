@@ -103,7 +103,11 @@ class Script:
 
     model = ENGLISH
 
+    def __init__(self) -> None:
+        self.asked = 0
+
     def recognize(self, samples: Sequence[float]) -> str:
+        self.asked += 1
         return f"{len(samples) / RATE:.1f} seconds"
 
     def detector(self) -> "ScriptDetector":
@@ -112,6 +116,7 @@ class Script:
 
 class ScriptDetector:
     QUIET = RATE // 2
+    PAUSE = RATE // 5
 
     def __init__(self) -> None:
         self.count = self.start = self.quiet = 0
@@ -143,6 +148,13 @@ class ScriptDetector:
     def current(self) -> Sequence[float] | None:
         return self.said or None
 
+    @property
+    def is_quiet(self) -> bool:
+        return bool(self.said) and self.quiet > 0
+
+    def resting(self) -> tuple[int, Sequence[float]] | None:
+        return (self.start, self.said) if self.said and self.quiet >= self.PAUSE else None
+
 
 def sound(seconds: float, loud: bool) -> bytes:
     return array("h", [8000 if loud else 0] * int(seconds * RATE)).tobytes()
@@ -165,6 +177,27 @@ def test_partial_texts_grow_into_a_final_one_with_its_time() -> None:
     assert [one.end for one in partial] == sorted(one.end for one in partial)
     [only] = final
     assert (only.text, only.start, only.end) == ("2.0 seconds", 1.0, 3.0)
+
+
+def test_the_text_of_a_sentence_is_ready_when_its_silence_ends() -> None:
+    engine = Script()
+    listener = Listener(engine)
+    for step in range(1, 24):  # two seconds of speech, and silence that is not yet long enough
+        assert not any(one.is_final for one in listener.hear(sound(0.1, step <= 20), step / 10))
+    asked = engine.asked
+    heard = [one for step in range(24, 31) for one in listener.hear(sound(0.1, False), step / 10)]
+    assert [(one.text, one.is_final) for one in heard] == [("2.0 seconds", True)]
+    assert engine.asked == asked, "nothing was left to recognize"
+
+
+def test_a_sentence_goes_on_after_a_pause() -> None:
+    listener = Listener(Script())
+    loud = [True] * 10 + [False] * 4 + [True] * 10 + [False] * 6
+    heard = [
+        one for step, is_loud in enumerate(loud, 1) for one in listener.hear(sound(0.1, is_loud), step / 10)
+    ]
+    # The scripted detector leaves silence out of a piece.
+    assert [one.text for one in heard if one.is_final] == ["2.0 seconds"]
 
 
 def test_a_source_that_falls_silent_ends_the_sentence() -> None:
@@ -229,8 +262,39 @@ class FakeVad:
         self.found.pop(0)
 
 
+class FakePause:
+    """One piece of speech from 8,000 to 20,000, as a detector sees it that waits for more, or not."""
+
+    def __init__(self, is_over: bool) -> None:
+        self.is_over = is_over
+        self.current_segment = self.front = SimpleNamespace(start=8_000, samples=[1.0] * 12_000)
+
+    def accept_waveform(self, samples: list[float]) -> None: ...
+    def empty(self) -> bool:
+        return not self.is_over
+
+    def is_speech_detected(self) -> bool:
+        return not self.is_over
+
+    def pop(self) -> None:
+        self.empty = lambda: True  # type: ignore[method-assign]
+
+
+def test_a_pause_gives_the_sound_that_the_finished_sentence_will_have() -> None:
+    vad = FakePause(is_over=False)
+    detector = _SileroDetector(vad, FakePause(is_over=True))
+    detector.feed([0.5] * 24_000)
+    assert detector.is_quiet and detector.resting() is None, "the soft end has not been heard yet"
+    detector.feed([0.5] * 6_000)
+    resting = detector.resting()
+    vad.is_over = True
+    [finished] = detector.take()
+    assert resting is not None and resting[0] == finished[0] == 8_000 - detector.LEAD
+    assert len(resting[1]) == len(finished[1]) == detector.LEAD + 12_000 + detector.TRAIL
+
+
 def test_the_soft_beginning_of_a_sentence_is_kept_and_no_sound_comes_twice() -> None:
-    detector = _SileroDetector(FakeVad())
+    detector = _SileroDetector(FakeVad(), FakeVad())
     detector.feed([0.5] * 60_000)
     assert len(detector.current() or []) == 1_000 + detector.LEAD
     pieces = detector.take()

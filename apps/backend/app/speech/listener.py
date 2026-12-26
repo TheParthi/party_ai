@@ -12,6 +12,8 @@ FIRST_PARTIAL_SECONDS = 0.5
 PARTIAL_EVERY_SECONDS = 0.6
 QUIET_SECONDS = 0.9
 """When a source stops sending while somebody speaks, the sentence ends here."""
+SAME_SECONDS = 0.1
+"""Two detectors find the end of the same words up to this far apart, because they listen in windows."""
 GAP_SECONDS = 1.5
 """When the sound is further behind the clock than this, its times are corrected."""
 
@@ -27,6 +29,19 @@ class Heard:
     is_final: bool
     work_ms: int
     """How long recognizing took."""
+
+
+@dataclass(frozen=True)
+class _Ready:
+    """The text of a sentence that is probably over, made while the silence after it is waited for."""
+
+    start: int
+    length: int
+    text: str
+    took: int
+
+    def is_of(self, start: int, length: int) -> bool:
+        return start == self.start and abs(length - self.length) <= SAME_SECONDS * RATE
 
 
 def to_samples(data: bytes) -> array[float]:
@@ -52,6 +67,7 @@ class Listener:
         self._next_partial = 0.0
         self._last_arrival = 0.0
         self._shown = ""
+        self._ready: _Ready | None = None
 
     def _seconds(self, sample: int) -> float:
         return round(sample / RATE + (self._offset or 0), 2)
@@ -97,6 +113,7 @@ class Listener:
         # A detector that was ended starts to count from zero again.
         self._detector = self._engine.detector()
         self._base = self._received
+        self._ready = None
         return found
 
     def _recognize(self, samples: object) -> tuple[str, int]:
@@ -107,7 +124,11 @@ class Listener:
     def _finals(self) -> list[Heard]:
         found = []
         for start, samples in self._detector.take():
-            text, took = self._recognize(samples)
+            ready, self._ready = self._ready, None
+            if ready and ready.is_of(start, len(samples)):
+                text, took = ready.text, ready.took
+            else:
+                text, took = self._recognize(samples)
             if text or self._shown:
                 first = self._base + start
                 begin, end = self._seconds(first), self._seconds(first + len(samples))
@@ -117,10 +138,21 @@ class Listener:
         return found
 
     def _partial(self, now: float) -> Heard | None:
-        samples = self._detector.current()
-        if samples is None or len(samples) < FIRST_PARTIAL_SECONDS * RATE or now < self._next_partial:
-            return None
-        text, took = self._recognize(samples)
+        if self._detector.is_quiet:
+            rest = self._detector.resting()
+            if rest is None or (self._ready and self._ready.is_of(rest[0], len(rest[1]))):
+                return None
+            samples = rest[1]
+            text, took = self._recognize(samples)
+            self._ready = _Ready(rest[0], len(samples), text, took)
+        else:
+            if now < self._next_partial:
+                return None
+            said = self._detector.current()
+            if said is None or len(said) < FIRST_PARTIAL_SECONDS * RATE:
+                return None
+            samples = said
+            text, took = self._recognize(samples)
         # Never spend more than a third of the time on texts that are about to change.
         self._next_partial = now + max(PARTIAL_EVERY_SECONDS, took / 1000 * 3)
         if not text or text == self._shown:

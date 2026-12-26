@@ -46,6 +46,15 @@ class Detector(Protocol):
         """What has been said so far of a piece that is not finished."""
         ...
 
+    @property
+    def is_quiet(self) -> bool:
+        """Whoever speaks has paused. The piece is not finished and may go on."""
+        ...
+
+    def resting(self) -> tuple[int, Sequence[float]] | None:
+        """In a pause: the piece as ``take`` will give it if nothing more is said."""
+        ...
+
 
 class Engine(Protocol):
     @property
@@ -62,8 +71,12 @@ class _SileroDetector:
     """Sound given from after it. Soft endings were lost."""
     KEPT = 30 * RATE
 
-    def __init__(self, vad: Any) -> None:
+    def __init__(self, vad: Any, scout: Any) -> None:
         self._vad = vad
+        self._scout = scout
+        """Hears the same sound and calls a much shorter silence the end, so a pause is known early."""
+        self._quiet_from = 0
+        """Where the last pause began."""
         self._rest = array("f")
         self._heard = array("f")
         self._heard_from = 0
@@ -80,8 +93,14 @@ class _SileroDetector:
             self._heard_from += old
         whole = len(self._rest) - len(self._rest) % self.WINDOW
         for start in range(0, whole, self.WINDOW):
-            self._vad.accept_waveform(self._rest[start : start + self.WINDOW].tolist())
+            window = self._rest[start : start + self.WINDOW].tolist()
+            self._vad.accept_waveform(window)
+            self._scout.accept_waveform(window)
         del self._rest[:whole]
+        while not self._scout.empty():
+            said = self._scout.front
+            self._quiet_from = said.start + len(said.samples)
+            self._scout.pop()
 
     def finish(self) -> None:
         self._vad.flush()
@@ -104,9 +123,27 @@ class _SileroDetector:
             found.append((begin, [*samples, *trail]))
         return found
 
+    @property
+    def is_quiet(self) -> bool:
+        return (
+            self._vad.is_speech_detected()
+            and not self._scout.is_speech_detected()
+            and self._quiet_from > self._vad.current_segment.start
+        )
+
+    def resting(self) -> tuple[int, Sequence[float]] | None:
+        end = self._quiet_from + self.TRAIL
+        if not self.is_quiet or self._heard_from + len(self._heard) < end:
+            return None
+        begin = self._lead_of(self._vad.current_segment.start)
+        return begin, self._heard[begin - self._heard_from : end - self._heard_from]
+
+    def _lead_of(self, start: int) -> int:
+        return min(start, max(start - self.LEAD, self._given, self._heard_from))
+
     def _with_lead(self, start: int, samples: Sequence[float]) -> tuple[int, Sequence[float]]:
-        begin = max(start - self.LEAD, self._given, self._heard_from)
-        if begin >= start:
+        begin = self._lead_of(start)
+        if begin == start:
             return start, samples
         lead = self._heard[begin - self._heard_from : start - self._heard_from]
         return begin, [*lead, *samples]
@@ -158,15 +195,19 @@ class SpeechEngine:
         import sherpa_onnx
 
         self._load()
-        config = sherpa_onnx.VadModelConfig()
-        config.silero_vad.model = str(self._folder / VAD_FILE)
-        config.silero_vad.threshold = 0.35
+
+        def after(silence: float) -> Any:
+            config = sherpa_onnx.VadModelConfig()
+            config.silero_vad.model = str(self._folder / VAD_FILE)
+            config.silero_vad.threshold = 0.35
+            config.silero_vad.min_silence_duration = silence
+            config.silero_vad.min_speech_duration = 0.25
+            config.silero_vad.max_speech_duration = 15
+            config.sample_rate = RATE
+            return sherpa_onnx.VoiceActivityDetector(config, buffer_size_in_seconds=60)
+
         # Shorter cuts sentences at a breath, and words are lost there; longer makes everybody wait.
-        config.silero_vad.min_silence_duration = 0.65
-        config.silero_vad.min_speech_duration = 0.25
-        config.silero_vad.max_speech_duration = 15
-        config.sample_rate = RATE
-        return _SileroDetector(sherpa_onnx.VoiceActivityDetector(config, buffer_size_in_seconds=60))
+        return _SileroDetector(after(0.65), after(0.1))
 
     def recognize(self, samples: Sequence[float]) -> str:
         recognizer = self._load()
