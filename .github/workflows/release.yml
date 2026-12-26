@@ -1,0 +1,117 @@
+# Makes everything that is given to people, on a clean Windows machine, with the project's own "npm run release":
+# the two extension packages, the server package, the Windows installer, the checksums and RELEASE.txt.
+#
+#   A tag v<version> on main   builds them and keeps them in a DRAFT release, which only the owner sees until
+#                              the owner publishes it. Nothing becomes public by itself.
+#   A pull request that changes this file or the release script
+#                              builds them as a rehearsal, shows their sizes, and throws them away.
+#   "Run workflow" by hand     the same rehearsal, for any branch.
+#
+# The packages are never uploaded as "artifacts" of a run: in a public repository everybody who is signed in to
+# GitHub can download those. A draft release is visible only to people who may write to the repository.
+#
+# The installer is NOT SIGNED here, exactly as on the development computer: docs/desktop/packaging.md#signing
+# How to release: docs/development/git-workflow.md
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+    branches: [develop]
+    paths:
+      - .github/workflows/release.yml
+      - infrastructure/scripts/release.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+  PYTHON_VERSION: '3.12'
+  # The same as in ci.yml.
+  RUST_VERSION: '1.100.1'
+
+jobs:
+  packages:
+    name: Packages
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      # For the draft release. Only the last step gets the token.
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Everything, so that a tag can be compared with main.
+          fetch-depth: 0
+      - name: The version, and for a tag that it is the right one
+        id: version
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "package.json says $version"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+              echo "::error::The tag is $GITHUB_REF_NAME, but package.json says $version. A release tag is v$version."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::The tag $GITHUB_REF_NAME is not on main. Releases are made from main."
+              exit 1
+            fi
+          fi
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+          rustup default "$RUST_VERSION"
+          rustc --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop/src-tauri
+          # A cache of its own: the installer is built for release, the checks in ci.yml for tests.
+          shared-key: release
+          cache-on-failure: true
+      - name: Node packages
+        run: npm ci
+      # release.mjs packs the extension with the Python of the backend's environment, and needs nothing else from it.
+      - name: A Python for packing
+        shell: bash
+        run: python -m venv apps/backend/.venv
+      - name: Everything that is given to people
+        shell: bash
+        env:
+          # The address the extension and the application start with. Set the repository variable
+          # PARTY_SERVER_URL when a server exists; without it they start with http://localhost:8200.
+          SERVER_URL: ${{ vars.PARTY_SERVER_URL }}
+        run: |
+          if [ -n "$SERVER_URL" ]; then export VITE_BACKEND_URL="$SERVER_URL"; fi
+          npm run release
+      - name: What was made
+        shell: bash
+        run: |
+          { echo '```'; cat release/*/RELEASE.txt; echo; cat release/*/SHA256SUMS.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: A draft that only the owner sees until it is published
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "release/$VERSION"/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --verify-tag \
+            --title "Party $VERSION" \
+            --notes-file "release/$VERSION/RELEASE.txt"
