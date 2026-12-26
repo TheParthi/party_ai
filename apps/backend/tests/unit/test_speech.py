@@ -41,6 +41,38 @@ QUESTIONS = [
     ("canan you explain about the DSA", C.GENERAL),
     ("Can you explain what polymorphism is", C.TECHNICAL),
     ("Can uh you tell me what a mutex is", C.TECHNICAL),
+    # Two words, or one that goes on from the question before it.
+    ("Explain closures.", C.GENERAL),
+    ("What's polymorphism?", C.TECHNICAL),
+    ("Introduce yourself.", C.PROJECT),
+    ("Why Docker?", C.TECHNICAL),
+    ("Worst case?", C.GENERAL),
+    ("Your strengths?", C.PROJECT),
+    ("Okay, and abstraction?", C.TECHNICAL),
+    ("And space complexity?", C.CODING),
+    ("Then what", C.GENERAL),
+    ("Elaborate.", C.CLARIFICATION),
+    ("TCP or UDP", C.TECHNICAL),
+    # Tasks and requests without a question word.
+    ("Reverse a linked list.", C.CODING),
+    ("Check whether a string is a palindrome.", C.CODING),
+    ("Swap two numbers without a third variable.", C.CODING),
+    ("Now do it without recursion.", C.CODING),
+    ("Differentiate between an abstract class and an interface", C.TECHNICAL),
+    ("Difference between a list and a tuple", C.GENERAL),
+    ("State the ACID properties", C.TECHNICAL),
+    ("Give an example of polymorphism", C.TECHNICAL),
+    ("Kindly explain the life cycle of a thread", C.TECHNICAL),
+    ("Take me through your resume", C.PROJECT),
+    ("Tell something about yourself", C.PROJECT),
+    ("Share one challenge you faced there", C.PROJECT),
+    ("Can you walk me through a project you are proud of", C.PROJECT),
+    # The question comes after something else.
+    ("Given an array of integers, return the two that add up to ten", C.CODING),
+    ("You have two tables, employee and department, write a query for the highest salary", C.CODING),
+    ("In Java, how do you start a thread", C.TECHNICAL),
+    ("How you will test this service", C.GENERAL),
+    ("What I want to understand is how your cache works", C.TECHNICAL),
 ]
 NOT_QUESTIONS = [
     "Good morning everyone",
@@ -63,6 +95,45 @@ NOT_QUESTIONS = [
     "Will be done by tomorrow",
     "Because you explain it so well",
     "I can give you the report",
+    "Okay thank you",
+    "Sounds good",
+    "Let us start",
+    # Two words with a question mark.
+    "What's up?",
+    "All good?",
+    "You there?",
+    "Next slide?",
+    # Cut before it says what is asked about.
+    "Tell me",
+    "Explain the",
+    "What's your",
+    "Can you tell me the name of",
+    "I was wondering whether the, um,",
+    # The answer is in the sentence.
+    "What we usually do is deploy on Tuesday nights",
+    "How the system works is that every order goes into a queue first",
+    "Why it failed is already documented",
+    "So what happened was, the certificate expired",
+    "Where the logs are stored depends on the configuration",
+    "The difference between them is small",
+    # Something to do, not something to say.
+    "Could you please mute your mic?",
+    "Can you share your screen now?",
+    "Give me a second to check",
+    "Find the link in the chat",
+    "Create a ticket for that",
+    "Implement it tomorrow",
+    "Write me an email",
+    "Do the needful and revert",
+    # They only begin like questions.
+    "Will send you the invite after this",
+    "Would love to see that in production",
+    "Don't worry, take your own time",
+    "Which reminds me, the licence expires next week",
+    "Tell me about it, same here",
+    "Who knows, it might just work",
+    "Design review got moved to Thursday",
+    "List of items is in the chat",
 ]
 
 
@@ -83,6 +154,14 @@ def test_a_question_soon_after_another_is_a_follow_up() -> None:
     follow = "And what happens when two of them write to the same variable"
     assert [found.category for found in finder.read(follow, 5, 9)] == [C.FOLLOW_UP]
     assert finder.read("Alright, thank you", 12, 13) == []
+
+
+def test_what_only_adds_to_a_question_belongs_to_it() -> None:
+    said = "What is a closure? Explain with an example. In Python."
+    [found] = QuestionFinder().read(said, 0, 5)
+    assert found.text == said
+    two = QuestionFinder().read("What is a closure? What is your notice period?", 0, 5)
+    assert [found.text for found in two] == ["What is a closure?", "What is your notice period?"]
 
 
 def test_a_question_cut_by_a_breath_is_put_together() -> None:

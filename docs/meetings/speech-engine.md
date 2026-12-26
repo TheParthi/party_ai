@@ -77,7 +77,7 @@ rooms will be harder than this voice. Run it yourself: `pytest -m live tests/liv
 |---|---|---|
 | Sound in the browser's tab | On the server | About 0.1 to 0.2 s, the difference between runs with and without the browser |
 | Somebody begins to speak | First words on screen | 0.53 to 0.61 s |
-| The sentence ends | Final text | 0.61 to 0.66 s, of which 0.5 s is waiting for silence (24 December). With the larger model and four threads 0.67 to 1.00 s |
+| The sentence ends | Final text | 0.61 to 0.66 s, of which 0.5 s is waiting for silence (24 December). With the larger model and four threads, from the last word (26 December): 0.73 to 0.88 s in a call that goes on, 0.84 s when the computer falls silent at once, up to 1.4 s when a live text had just been started |
 | | Recognizing alone | 42 to 151 ms for a sentence |
 | Final text | Question found | Below 1 ms |
 | Request for a suggestion | First words of it | **Not measured with a real provider.** With a scripted one that answers at once, about 0.1 s |
