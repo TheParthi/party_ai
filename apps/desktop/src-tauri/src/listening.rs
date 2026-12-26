@@ -2,7 +2,7 @@
 //!
 //! The sound is never written to a file. The connection is made here, so that the token does not reach a window.
 
-use std::sync::{Mutex, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -138,7 +138,60 @@ impl Shaper {
 type Sounds = async_mpsc::Sender<Vec<u8>>;
 type Orders = async_mpsc::UnboundedSender<Order>;
 
-fn open(source: Source, index: u8, chosen: Option<&str>, sounds: Sounds, orders: Orders) -> Result<Stream, String> {
+/// One source on its way to the server.
+///
+/// While the computer plays nothing, Windows gives no sound at all, not even silence. The server hears the end of a sentence
+/// by the silence after it, so that silence is added here. Without it the server waits longer, and the last sound of the
+/// sentence, less than one message, stays behind.
+struct Line {
+    shaper: Shaper,
+    sounds: Sounds,
+    rate: u32,
+    last: std::time::Instant,
+    added: Duration,
+}
+
+/// Whoever records gives sound to a line, and `keep_until` gives it silence.
+type SharedLine = Arc<Mutex<Line>>;
+
+impl Line {
+    /// Sound that is missing for less time than this is only late.
+    const LATE: Duration = Duration::from_millis(200);
+    /// More than ends a sentence. After it nothing is sent, so a computer that plays nothing uses up nothing.
+    const ENOUGH: Duration = Duration::from_millis(1_000);
+
+    fn new(index: u8, rate: u32, channels: u16, sounds: Sounds) -> Self {
+        // There is nothing to end before the first sound.
+        Self { shaper: Shaper::new(index, rate, channels), sounds, rate, last: std::time::Instant::now(), added: Self::ENOUGH }
+    }
+
+    fn hear(&mut self, sound: &[f32], now: std::time::Instant) {
+        (self.last, self.added) = (now, Duration::ZERO);
+        self.shaper.take(sound, |piece| drop(self.sounds.try_send(piece)));
+    }
+
+    fn fill(&mut self, now: std::time::Instant) {
+        let quiet = now.saturating_duration_since(self.last);
+        let missing = quiet.min(Self::ENOUGH).saturating_sub(self.added);
+        if quiet < Self::LATE || missing.is_zero() {
+            return;
+        }
+        self.added += missing;
+        let frames = (missing.as_secs_f64() * f64::from(self.rate)).round() as usize;
+        self.shaper.take(&vec![0.0; frames * self.shaper.channels], |piece| drop(self.sounds.try_send(piece)));
+    }
+}
+
+/// Waits until listening ends, and adds silence where it is missing.
+fn keep_until(closed: &mpsc::Receiver<()>, lines: &[SharedLine]) {
+    while closed.recv_timeout(Duration::from_millis(50)) == Err(mpsc::RecvTimeoutError::Timeout) {
+        for line in lines {
+            line.lock().unwrap().fill(std::time::Instant::now());
+        }
+    }
+}
+
+fn open(source: Source, index: u8, chosen: Option<&str>, sounds: Sounds, orders: Orders) -> Result<(Stream, SharedLine), String> {
     let (device, config) = match source {
         Source::Microphone => {
             let device = microphone(chosen)?;
@@ -156,10 +209,9 @@ fn open(source: Source, index: u8, chosen: Option<&str>, sounds: Sounds, orders:
     if config.sample_format() != SampleFormat::F32 {
         return Err(format!("This device uses a format that is not supported ({}).", config.sample_format()));
     }
-    let mut shaper = Shaper::new(index, config.sample_rate(), config.channels());
-    let heard = move |sound: &[f32], _: &cpal::InputCallbackInfo| {
-        shaper.take(sound, |piece| drop(sounds.try_send(piece)));
-    };
+    let line = Arc::new(Mutex::new(Line::new(index, config.sample_rate(), config.channels(), sounds)));
+    let given = line.clone();
+    let heard = move |sound: &[f32], _: &cpal::InputCallbackInfo| given.lock().unwrap().hear(sound, std::time::Instant::now());
     let failed = move |error: cpal::Error| {
         eprintln!("listening: {error}");
         let problem = match source {
@@ -172,7 +224,7 @@ fn open(source: Source, index: u8, chosen: Option<&str>, sounds: Sounds, orders:
     };
     let stream = device.build_input_stream(config.into(), heard, failed, None).map_err(|error| explain(&error))?;
     stream.play().map_err(|error| explain(&error))?;
-    Ok(stream)
+    Ok((stream, line))
 }
 
 /// Tests of the application must not listen to the person who works at the computer, so they give a recording instead.
@@ -190,17 +242,17 @@ fn play(recording: &[f32], sources: &[Source], sounds: &Sounds, closed: &mpsc::R
         let _ = closed.recv();
         return;
     };
-    let mut shaper = Shaper::new(index as u8, RATE, 1);
+    let line = Arc::new(Mutex::new(Line::new(index as u8, RATE, 1, sounds.clone())));
     let began = std::time::Instant::now();
     for (count, part) in (1..).zip(recording.chunks(PIECE)) {
-        shaper.take(part, |piece| drop(sounds.try_send(piece)));
+        line.lock().unwrap().hear(part, std::time::Instant::now());
         if closed.recv_timeout((began + Duration::from_millis(100) * count).saturating_duration_since(std::time::Instant::now()))
             != Err(mpsc::RecvTimeoutError::Timeout)
         {
             return;
         }
     }
-    let _ = closed.recv();
+    keep_until(closed, &[line]);
 }
 
 type Socket = WebSocketStream<MaybeTlsStream<tokio::net::TcpStream>>;
@@ -404,15 +456,16 @@ pub async fn listen_start(
             let _ = opened.send(Ok(()));
             return play(&recording, &wanted, &sound, &closed);
         }
-        let streams: Result<Vec<Stream>, String> = wanted
+        let opening: Result<Vec<(Stream, SharedLine)>, String> = wanted
             .iter()
             .enumerate()
             .map(|(index, source)| open(*source, index as u8, chosen.as_deref(), sound.clone(), order.clone()))
             .collect();
-        match streams {
-            Ok(streams) => {
+        match opening {
+            Ok(open) => {
+                let (streams, lines): (Vec<_>, Vec<_>) = open.into_iter().unzip();
                 let _ = opened.send(Ok(()));
-                let _ = closed.recv();
+                keep_until(&closed, &lines);
                 drop(streams);
             }
             Err(problem) => drop(opened.send(Err(problem))),
@@ -479,6 +532,62 @@ mod tests {
     #[test]
     fn tones_that_do_not_fit_are_left_out_instead_of_coming_back_wrong() {
         assert!(loudness(&shaped(48_000, 2, 1.0, 11_000.0)[1_600..]) < 0.01);
+    }
+
+    fn samples_of(sounds: &mut async_mpsc::Receiver<Vec<u8>>) -> Vec<i16> {
+        let mut samples = Vec::new();
+        while let Ok(piece) = sounds.try_recv() {
+            samples.extend(piece[1..].as_chunks::<2>().0.iter().map(|two| i16::from_le_bytes(*two)));
+        }
+        samples
+    }
+
+    #[test]
+    fn a_second_of_silence_follows_sound_that_stops() {
+        let (give, mut sounds) = async_mpsc::channel(100);
+        let mut line = Line::new(0, 48_000, 2, give);
+        let began = std::time::Instant::now();
+        let after = |ms: u64| began + Duration::from_millis(ms);
+        line.fill(after(5_000));
+        assert!(sounds.try_recv().is_err(), "before the first sound there is no sentence to end");
+
+        // 0.25 seconds, so half a message is left when the computer falls silent.
+        let tone: Vec<f32> = (0..12_000).flat_map(|i| [(f64::from(i) * 0.05).sin() as f32 * 0.5; 2]).collect();
+        line.hear(&tone, began);
+        assert_eq!(samples_of(&mut sounds).len(), 2 * PIECE);
+        line.fill(after(150));
+        assert!(sounds.try_recv().is_err(), "it may only be late");
+        line.fill(after(200));
+        let end = samples_of(&mut sounds);
+        assert_eq!(end.len(), 2 * PIECE);
+        assert!(
+            loudness(&end[..PIECE / 2 - 20]) > 0.3 && loudness(&end[PIECE / 2 + 20..]) < 0.001,
+            "the rest of the sound comes first"
+        );
+
+        for ms in (250..20_000).step_by(50) {
+            line.fill(after(ms));
+        }
+        let rest = samples_of(&mut sounds);
+        assert!(rest.iter().all(|sample| *sample == 0));
+        assert_eq!(
+            (2 + 2) * PIECE + rest.len(),
+            12 * PIECE,
+            "a quarter of a second of sound and one second of silence, in whole messages"
+        );
+    }
+
+    #[test]
+    fn sound_that_goes_on_stays_as_it_is() {
+        let (give, mut sounds) = async_mpsc::channel(100);
+        let mut line = Line::new(0, RATE, 1, give);
+        let began = std::time::Instant::now();
+        for step in 0..100 {
+            let now = began + Duration::from_millis(step * 10);
+            line.hear(&[0.25; 160], now);
+            line.fill(now + Duration::from_millis(9));
+        }
+        assert!(samples_of(&mut sounds)[20..].iter().all(|sample| (8_100..8_300).contains(sample)));
     }
 
     /// Opens what the computer plays, and throws it away. Left out by default, as a test should not touch the user's sound.

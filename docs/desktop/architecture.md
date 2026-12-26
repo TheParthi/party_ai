@@ -59,6 +59,9 @@ across two monitors is cut at the edge of the one it was clicked on. What covers
 that Rust opens itself, so the token does not reach the page. It connects again after a break, up to eight times, with a new
 token when needed. Sound older than 20 seconds is dropped. See [the speech engine](../meetings/speech-engine.md).
 
+Windows gives no sound at all while the computer plays nothing, not even silence. The server hears the end of a sentence by the silence after
+it, so `listening.rs` adds up to one second of silence when a source stops. After that it sends nothing, and a quiet computer uses up nothing.
+
 ## The bar and shortcuts
 
 `shortcuts.rs` has a thread of its own that registers the keys with Windows. `selection.rs` reads the selected text, and `panel.rs` keeps the
