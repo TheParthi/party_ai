@@ -59,19 +59,27 @@ docker compose -f docker-compose.yml -f infrastructure/deploy/server.yml --profi
 
 ## What was measured
 
-On 26 December 2026, from a home connection in India through `partyai.pages.dev`, with the 110M speech model:
+On 26 December 2026, from a home connection in India through `partyai.pages.dev`, with recorded computer voices, never a real call:
 
-| | |
-|---|---|
-| A small request | 0.18 to 0.3 s, now and then 0.7 s |
-| The text of a sentence after it ends | 0.34 to 0.69 s, six sentences of a computer voice, one listener |
-| Processor with one listener | about 15% of both cores. 20% is free for ever; above it the server uses saved CPU credits and slows down when they are gone |
-| Memory in use with everything running | 0.7 of 1.8 GB before anybody speaks |
-| Everything back after a restart of the server | about 35 s |
+| | Small speech model (110M) | Larger one (600M), used since 20:18 |
+|---|---|---|
+| Text after the end of a sentence, six sentences | 0.34 to 0.69 s | 0.27 to 1.00 s in two runs |
+| The same with two listeners at once, twelve sentences | not measured | 0.29 to 0.72 s, all right |
+| 24 sentences, from the last loud sound to the text (0.65 s of silence included) | half within 1.24 s | half within 1.13 s |
+| Wrong words of 222 | 5 | 1 |
+| Work for a sentence | 65 to 219 ms | 217 to 823 ms |
 
-Step 3 also installs this speech model. The larger one was added by hand on 26 December at 20:18 and is used since then: its publisher replaced the file on
-25 December, so the installer refuses it. The tested files are in the bucket, `models/speech/parakeet-600m-en.tar`. First run: 0.38 to 1.00 s after the end of
-a sentence, 226 to 743 ms of work for each. To go back: `SPEECH_MODEL=parakeet-110m-en` in `shared/.env`, then `docker compose up -d` as under Restore. Several listeners at once were not measured; `SPEECH_MAX_SESSIONS` is 2.
+A small request takes 0.2 to 0.5 s, now and then 1 s or more. After a restart of the server everything is back in about 35 s, after an update in 16 s.
+
+**How long it can listen.** The server earns 24 CPU credits an hour and keeps at most 576. At rest it uses 6. One listener uses about 35 more: a night of rest
+(about 180 credits) is enough for some 10 hours. Two at once keep both cores about 60% busy, which is 3 to 4 hours. Without credits listening gets slow. These
+hours are calculated from runs of two minutes; no long call was made. `SPEECH_MAX_SESSIONS` is 2.
+
+**Memory.** With two listeners the backend uses 1.0 of the 1.5 GB it may have, and about 0.35 of 1.8 GB stay free.
+
+Step 3 installs the small model. The larger one was added by hand, because its publisher replaced the file on 25 December and the installer refuses the new
+one. The tested files are in the bucket, `models/speech/parakeet-600m-en.tar`; Party uses the larger one when both are there. To go back:
+`SPEECH_MODEL=parakeet-110m-en` in `shared/.env`, then the last command under Restore.
 
 **A bigger server is not possible on the Free plan.** AWS refused `t4g.medium` on 26 December 2026 ("not available for free plan accounts"), although a dry run
 said yes. The stack went back by itself; Party was away for about two minutes. Allowed with 4 GB or more: only `c7i-flex.large` ($62 a month) and
