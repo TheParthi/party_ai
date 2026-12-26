@@ -31,6 +31,12 @@ The page never sees the refresh token. Rust signs in, keeps the token in Credent
 once would end the session, so they wait for each other. The desktop has a refresh cookie of its own name, so it and a browser on the
 same computer do not sign each other out. Changing the server ends the session.
 
+**Continue with Google** goes [through the website](../plans/google-sign-in.md), so the program never sees a password or anything of Google.
+`session.rs` asks the server for a sign-in, opens the page in the browser, and asks every two seconds whether the person has agreed there. The page
+of the program gets nothing but the code that both places show: the secret that picks up the session stays in Rust, as the tokens do. Only a page
+of the website that the server names in `/public/site` is opened. One sign-in waits at a time, and it ends with Cancel, after ten minutes, or
+when the server is changed. Meanwhile the card of the bar shrinks to a pill. It lies over everything, and would cover the page to sign in on.
+
 ## Requests
 
 The page asks Rust to send a request. Rust accepts only paths under `/api/v1/` of the chosen server, adds the access token, and passes the
@@ -74,6 +80,10 @@ bar: a second window without a frame, always in front, whose page is in `apps/de
 that size, so it never covers the screen around it. A shortcut becomes an *intent*, the same kind of message the extension
 uses, and waits until the bar's page is ready. When a conversation is saved in one window, the other refreshes its list. All windows are shown and hidden through `windows.rs`, because
 Tauri cannot show a window without giving it the keyboard. See [shortcuts](../quick-actions/shortcuts.md).
+
+The second line of the pill says what is left of the [plan](../plans/plans-and-limits.md) (`left.tsx`): "17 text, 1 picture, 12 min left". It is read
+again after every answer, every minute while it listens, and when the bar gets the keyboard. Where an answer is refused because nothing is left,
+the plans stand in its place, with a button that opens the payment in the browser.
 
 ## Design
 

@@ -4,12 +4,20 @@ import { AudioLines, Keyboard } from 'lucide-react'
 import { ApiError, readJson } from '@ui/lib/http'
 import type { Platform } from '@/platform'
 import { watchedTransport } from './connection'
-import { isPanel, native, onIntent, onSession } from './native'
+import { isPanel, native, onIntent, onSession, type PlainResponse } from './native'
 import { About, ThisComputer } from './views/this-computer'
 import { WaysIn } from './views/ways-in'
 
 /** The label of the access token this window used last. A renewal replaces only that one. */
 let used: string | null = null
+
+/** What the server said to somebody who signs in. The tokens in it have stayed in the Rust part. */
+async function entered(asked: Promise<PlainResponse>) {
+  const { status, headers, body } = await asked.catch((problem) => {
+    throw new ApiError(0, 'network', String(problem))
+  })
+  if (status !== 200) await readJson(new Response(body, { status, headers }))
+}
 
 export const platform: Platform = {
   kind: 'desktop',
@@ -23,11 +31,17 @@ export const platform: Platform = {
       return auth
     },
     setAuth: ({ accessToken, user }) => native.setUser(accessToken, user),
-    signIn: async (credentials) => {
-      const { status, headers, body } = await native.signIn(credentials).catch((problem) => {
-        throw new ApiError(0, 'network', String(problem))
-      })
-      if (status !== 200) await readJson(new Response(body, { status, headers }))
+    signIn: (credentials) => entered(native.signIn(credentials)),
+    signInWithBrowser: async (onCode, signal) => {
+      const id = crypto.randomUUID()
+      const stop = () => void native.stopWaiting(id)
+      signal.throwIfAborted()
+      signal.addEventListener('abort', stop, { once: true })
+      try {
+        await entered(native.signInWithBrowser(id, onCode))
+      } finally {
+        signal.removeEventListener('abort', stop)
+      }
     },
     renew: () => native.renew(used),
     signOut: () => native.signOut(),

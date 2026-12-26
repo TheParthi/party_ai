@@ -15,7 +15,7 @@ export const PROFILE = `browser-test${slot ? `-${slot}` : ''}`
 const PORT = 9333 + slot
 const target = fileURLToPath(new URL('../src-tauri/target/', import.meta.url))
 export const program = process.env.QA_PROGRAM || [join(target, 'debug/Party.exe'), join(target, 'release/Party.exe')].find(existsSync)
-/** Only a debug build takes a recording in place of the microphone. Any other would listen to whoever works at this computer. */
+/** Only a debug build takes a recording in place of the microphone, and a file in place of the browser. Any other would listen to whoever works at this computer. */
 export const takesRecording = /[\\/]target[\\/]debug[\\/]/.test(program ?? '')
 const identifier = `ai.quickassist.desktop.${PROFILE}`
 const folders = [join(process.env.APPDATA, identifier), join(process.env.LOCALAPPDATA, identifier)]
@@ -23,6 +23,8 @@ const settingsFile = join(folders[0], 'settings.json')
 
 /** Holds the title of the window that tests mean by "the program in front". A hidden desktop has none. */
 export const sourceFile = join(folders[0], 'source.txt')
+/** Gets the address of a page to sign in on, which would open on the screen of whoever works at this computer. */
+export const browserFile = join(folders[0], 'browser.txt')
 
 export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 export async function until(check, what, timeout = 10_000) {
@@ -56,7 +58,7 @@ export function writeSettings(settings) {
 export async function openApp({ args = [], sound = '', alone = false } = {}) {
   mustBeOffScreen()
   if (sound && !takesRecording) throw new Error('This program would use the real microphone. Listening is tested with the debug build only.')
-  const env = { ...process.env, QUICKASSIST_PROFILE: PROFILE, QUICKASSIST_TEST_SOURCE: sourceFile, QUICKASSIST_TEST_SOUND: sound, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }
+  const env = { ...process.env, QUICKASSIST_PROFILE: PROFILE, QUICKASSIST_TEST_SOURCE: sourceFile, QUICKASSIST_TEST_BROWSER: browserFile, QUICKASSIST_TEST_SOUND: sound, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }
   const child = spawn(program, args, { env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => (output += data))

@@ -17,7 +17,7 @@ export const USER: Schema<'UserOut'> = {
   has_password: true,
 }
 const CONFIG: Schema<'AssistantConfig'> = {
-  version: '0.18.2',
+  version: '0.18.3',
   ai_enabled: true,
   ready: ['GENERAL_TEXT', 'IMAGE', 'CODING'],
   max_message_chars: 1_000,
@@ -43,6 +43,22 @@ export const ALLOWANCE: Schema<'ProductAccess'> = {
   ends_at: null,
 }
 
+/** What the server tells everybody. */
+export const SITE = {
+  signup_enabled: true,
+  google_sign_in: true,
+  website_url: 'http://localhost:5200',
+  products: [
+    {
+      product: 'DESKTOP',
+      plans: [
+        { id: 'free', name: 'Free', is_free: true, is_recommended: false, price: '0', period_days: 30, text_limit: 20, image_limit: 5, audio_minutes: 15 },
+        { id: 'plus', name: 'Plus', is_free: false, is_recommended: true, price: '199.00', period_days: 30, text_limit: 500, image_limit: 100, audio_minutes: 300 },
+      ],
+    },
+  ],
+}
+
 type Events = { onmessage: (message: unknown) => void }
 export type HttpRequest = { id: string; method: string; url: string; token: string | null; headers: Record<string, string>; body: string | null }
 type Answer = { status?: number; headers?: Record<string, string>; body?: unknown }
@@ -64,7 +80,7 @@ export class Rust {
     answerCaptures: true,
     opacity: 95,
     barTheme: 'DARK',
-    version: '0.18.2',
+    version: '0.18.3',
   }
   auth: { accessToken: string; user: typeof USER } | null = { accessToken: 'session-1', user: USER }
   calls: { command: string; args: Record<string, unknown> }[] = []

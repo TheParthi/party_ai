@@ -106,6 +106,8 @@ fn main() {
             session::session_auth,
             session::session_set_user,
             session::session_sign_in,
+            session::session_sign_in_with_browser,
+            session::session_stop_waiting,
             session::session_renew,
             session::session_sign_out,
             session::session_forget,

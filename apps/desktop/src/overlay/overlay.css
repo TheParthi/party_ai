@@ -125,6 +125,20 @@ html.bar #root {
 .bar .state:hover {
   background: var(--lift);
 }
+/* What happens, and below it what is left of the plan, or what to look for. */
+.bar .lines {
+  display: grid;
+  line-height: 17px;
+  text-align: left;
+}
+.bar .left {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 14px;
+}
 .bar .chip {
   display: flex;
   align-items: center;
