@@ -731,6 +731,23 @@ test('Google and every other way to sign in are on the website, and the bar gets
   expect(rust.called('session_stop_waiting')).toHaveLength(1)
 })
 
+test.each([
+  ['cannot be reached', () => null],
+  ['is just starting', () => ({ status: 502, headers: { 'content-type': 'text/html' }, body: '<h1>Bad gateway</h1>' })],
+])('Google is offered as soon as a server that %s at first says so', async (_, reply) => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  onTestFinished(() => void vi.useRealTimers())
+  website()
+  rust.http['GET /public/site'] = reply
+  await start()
+  await screen.findByText('Sign in to continue')
+  await act(() => vi.advanceTimersByTimeAsync(3_000))
+  expect(screen.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument()
+  rust.http['GET /public/site'] = () => ({ body: SITE })
+  await act(() => vi.advanceTimersByTimeAsync(5_000))
+  expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+})
+
 test('somebody without a password comes back after the session has ended', async () => {
   const { agree, fail } = website()
   const signedIn = { accessToken: 'session-0', user: (await import('../test/rust')).USER }
