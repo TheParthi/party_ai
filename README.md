@@ -1,5 +1,7 @@
 # Party
 
+**Live: <https://partyai.pages.dev>**
+
 Party is an assistant in the side panel of Chrome and in a Windows application. It answers questions, and it explains, summarizes, improves
 or translates selected text and whole pages, answers questions about pictures and parts of the screen, and solves programming
 problems, explains, fixes and reviews code, and turns a meeting into text and suggests answers to its questions, with AI models from providers you choose. Your own backend holds the conversations and the provider keys.
